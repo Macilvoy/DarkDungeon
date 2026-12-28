@@ -1,7 +1,14 @@
 local character = require "game.domain.character"
 local items = require "game.domain.items"
+local classes = require "game.domain.classes"
 local M = {}
-local SAVE_VERSION = 5
+local SAVE_VERSION = 6
+local function copy_value(value)
+    if type(value) ~= "table" then return value end
+    local result = {}
+    for key, item in pairs(value) do result[copy_value(key)] = copy_value(item) end
+    return result
+end
 local function find_character(profile, id)
     for _, entry in ipairs(profile.roster) do if entry.id == id then return entry end end
 end
@@ -20,13 +27,17 @@ function M.recruit(profile, name, class_id)
     local id = "adventurer-" .. tostring(profile.next_character_id)
     local entry = character.create(id, name, class_id)
     profile.next_character_id = profile.next_character_id + 1
+    table.insert(entry.history, { type = "recruited", class_id = class_id })
     table.insert(profile.roster, entry)
     return entry
 end
 function M.rename(profile, id, name)
     local entry = assert(find_character(profile, id), "character not found")
     assert(type(name) == "string" and name:match("%S"), "name is required")
+    local previous = entry.name
     entry.name = name
+    entry.history = entry.history or {}
+    table.insert(entry.history, { type = "renamed", previous_name = previous, name = name })
     return entry
 end
 function M.equip(profile, id, item_id)
@@ -40,21 +51,36 @@ function M.equip(profile, id, item_id)
     profile.inventory[item_id] = count - 1
     if previous then profile.inventory[previous] = (profile.inventory[previous] or 0) + 1 end
     entry.equipment[definition.slot] = item_id
+    entry.history = entry.history or {}
+    table.insert(entry.history, { type = "equipped", item_id = item_id, slot = definition.slot })
     return entry
 end
-function M.deploy(profile, id)
+function M.deploy(profile, id, metadata)
     local entry = assert(find_character(profile, id), "character not found")
     assert(character.is_deployable(entry), "character is not available")
     entry.status = "deployed"
+    entry.history = entry.history or {}
+    metadata = metadata or {}
+    table.insert(entry.history, { type = "deployed", expedition_id = metadata.expedition_id, dungeon_id = metadata.dungeon_id })
     return entry
 end
-function M.return_from_expedition(profile, id, outcome)
+function M.return_from_expedition(profile, id, outcome, metadata)
     local entry = assert(find_character(profile, id), "character not found")
     assert(entry.status == "deployed", "character is not deployed")
     assert(outcome == "extracted" or outcome == "retreated" or outcome == "dead", "invalid outcome")
+    metadata = metadata or {}
+    entry.history = entry.history or {}
+    table.insert(entry.history, {
+        type = outcome, expedition_id = metadata.expedition_id, dungeon_id = metadata.dungeon_id,
+        cause = metadata.cause, objectives = copy_value(metadata.objectives), gold_reward = metadata.gold_reward or 0,
+    })
     if outcome == "dead" then
         entry.status = "dead"
-        table.insert(profile.memorial, { id = entry.id, name = entry.name, class_id = entry.class_id, level = entry.level })
+        table.insert(profile.memorial, {
+            id = entry.id, name = entry.name, class_id = entry.class_id, level = entry.level,
+            cause = metadata.cause or "Unknown", dungeon_id = metadata.dungeon_id,
+            expedition_id = metadata.expedition_id, history = copy_value(entry.history),
+        })
     else
         entry.status = "available"
     end
@@ -70,6 +96,7 @@ function M.validate(profile)
     assert(profile.version == SAVE_VERSION, "unsupported save version")
     assert(type(profile.roster) == "table" and type(profile.memorial) == "table", "invalid profile collections")
     assert(type(profile.inventory) == "table" and type(profile.expedition_results) == "table", "invalid profile state")
+    assert(type(profile.gold) == "number" and profile.gold >= 0, "invalid gold balance")
     assert(type(profile.recruitment_cycle) == "number" and profile.recruitment_cycle >= 0 and profile.recruitment_cycle == math.floor(profile.recruitment_cycle), "invalid recruitment cycle")
     assert(type(profile.recruitment_candidates) == "table", "invalid recruitment candidates")
     local candidate_ids = {}
@@ -77,7 +104,7 @@ function M.validate(profile)
         assert(type(candidate.id) == "string" and not candidate_ids[candidate.id], "duplicate or invalid candidate id")
         candidate_ids[candidate.id] = true
         assert(type(candidate.name) == "string" and candidate.name:match("%S"), "invalid candidate name")
-        assert(require("game.domain.classes").get(candidate.class_id), "invalid candidate class")
+        assert(classes.get(candidate.class_id), "invalid candidate class")
     end
     if profile.next_expedition_id ~= nil then
         assert(type(profile.next_expedition_id) == "number" and profile.next_expedition_id >= 1 and profile.next_expedition_id == math.floor(profile.next_expedition_id), "invalid next expedition id")
@@ -87,6 +114,11 @@ function M.validate(profile)
         assert(type(entry.id) == "string" and not ids[entry.id], "duplicate or invalid character id")
         ids[entry.id] = true
         assert(entry.status == "available" or entry.status == "deployed" or entry.status == "dead", "invalid character status")
+        assert(type(entry.history) == "table", "character history is missing")
+    end
+    for _, record in ipairs(profile.memorial) do
+        assert(type(record.id) == "string" and type(record.name) == "string", "invalid memorial record")
+        assert(type(record.cause) == "string" and type(record.history) == "table", "memorial history is missing")
     end
     if profile.active_expedition then
         local run = profile.active_expedition
