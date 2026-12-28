@@ -140,7 +140,7 @@ The first launch requires the player to recruit their first character. Later, re
 
 ### Progression and attachment
 
-Characters may gain experience, levels, class abilities, equipment specialization, traits, and cosmetic options. Their expedition history should record meaningful accomplishments and notable events. A memorial should preserve the identity and story of fallen characters without restoring them to active play.
+Characters may gain experience, levels, class abilities, equipment specialization, traits, and cosmetic options. Their expedition history records recruitment, deployment, level-ups, extraction, retreat, and death. A memorial preserves each fallen character's cause of death, dungeon, expedition identifier, and recorded history without restoring them to active play.
 
 ## 6. Permadeath, injury, and expedition outcomes
 
