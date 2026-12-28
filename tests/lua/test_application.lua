@@ -15,7 +15,7 @@ end
 test("application saves and resumes an active solo expedition", function()
     local stored
     local adapter = {
-        save = function(_, key, value) stored = copy(value); return true end,
+        save = function(key, value) stored = copy(value); return true end,
         load = function() return copy(stored) end
     }
     local app = application.new(adapter)
@@ -55,7 +55,7 @@ test("failed persistence rolls back the in-memory profile mutation", function()
     local stored
     local fail = false
     local adapter = {
-        save = function(_, key, value)
+        save = function(key, value)
             if fail then return false end
             stored = copy(value)
             return true
