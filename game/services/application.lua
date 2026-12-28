@@ -114,6 +114,9 @@ function M.use_bandage(app)
     return mutate(app, function() return solo.use_bandage(app.profile, active_run(app)) end)
 end
 
+function M.open_door(app, destination_room_id)
+    return mutate(app, function() return solo.open_door(app.profile, active_run(app), destination_room_id) end)
+end
 function M.collect_room_loot(app)
     return mutate(app, function() return solo.collect_room_loot(active_run(app)) end)
 end

@@ -71,6 +71,11 @@ function M.use_bandage(profile, session)
     if session.combat then session.combat.state = "enemy_turn" end
     return healed
 end
+function M.open_door(profile, session, destination_room_id)
+    assert(session.state == "active", "expedition is not active")
+    if session.combat then assert(session.combat.state == "won", "must resolve the current encounter before opening doors") end
+    return expedition.open_door(profile, session, destination_room_id)
+end
 function M.collect_room_loot(session)
     assert(session.state == "active", "expedition is not active")
     if session.combat then assert(session.combat.state == "won", "cannot loot before defeating the room enemy") end

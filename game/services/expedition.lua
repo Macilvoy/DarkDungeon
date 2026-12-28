@@ -11,7 +11,7 @@ function M.start(profile, character_id, dungeon_id)
     return { id = "expedition-" .. tostring(run_number),
         character_id = character_id, dungeon_id = dungeon_id, room_id = dungeon.start_room,
         visited = { [dungeon.start_room] = true }, discovered = {}, collected_rooms = {}, loot = {},
-        objectives = objectives, state = "active" }
+        objectives = objectives, unlocked_doors = {}, state = "active" }
 end
 function M.move(session, room_id)
     assert(session.state == "active", "expedition is not active")
@@ -20,9 +20,35 @@ function M.move(session, room_id)
     local connected = false
     for _, id in ipairs(room.connections) do if id == room_id then connected = true end end
     assert(connected, "room is not connected")
+    local door = room.doors and room.doors[room_id]
+    if door and door.locked then
+        assert(session.unlocked_doors and session.unlocked_doors[room_id], "door is locked")
+    end
     session.room_id = room_id
     session.visited[room_id] = true
     return dungeon.rooms[room_id]
+end
+function M.open_door(profile, session, destination_room_id)
+    assert(session.state == "active", "expedition is not active")
+    local dungeon = dungeons.get(session.dungeon_id)
+    local room = dungeon.rooms[session.room_id]
+    local connected = false
+    for _, id in ipairs(room.connections) do if id == destination_room_id then connected = true end end
+    assert(connected, "room is not connected")
+    local door = room.doors and room.doors[destination_room_id]
+    assert(door and door.locked, "there is no locked door to open")
+    session.unlocked_doors = session.unlocked_doors or {}
+    if session.unlocked_doors[destination_room_id] then return false end
+    local key_id = assert(door.key_id, "locked door has no key definition")
+    local source = session.loot[key_id] and session.loot[key_id] > 0 and "loot" or "inventory"
+    local count = source == "loot" and session.loot[key_id] or (profile.inventory[key_id] or 0)
+    assert(count > 0, "required key is missing")
+    if door.consume_key then
+        if source == "loot" then session.loot[key_id] = count - 1
+        else profile.inventory[key_id] = count - 1 end
+    end
+    session.unlocked_doors[destination_room_id] = true
+    return true
 end
 function M.discover(session)
     assert(session.state == "active", "expedition is not active")

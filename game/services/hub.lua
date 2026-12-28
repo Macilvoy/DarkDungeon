@@ -25,6 +25,7 @@ end
 function M.buy_item(profile, item_id, amount)
     local definition = assert(items.get(item_id), "unknown item")
     assert(type(amount) == "number" and amount > 0 and amount == math.floor(amount), "amount must be a positive integer")
+    assert(type(definition.cost) == "number" and definition.cost > 0, "item is not purchasable")
     local cost = amount * definition.cost
     assert(profile.gold >= cost, "not enough gold")
     profiles.add_item(profile, item_id, amount)
