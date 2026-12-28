@@ -1,4 +1,5 @@
 local profiles = require "game.services.profile"
+local items = require "game.domain.items"
 local M = {}
 function M.select_character(profile, character_id)
     local found
@@ -21,13 +22,12 @@ function M.train(profile, character_id, stat)
     if stat == "max_health" then entry.health = entry.health + 1 end
     return cost
 end
-function M.buy_item(profile, item_id, amount, unit_cost)
-    profiles.add_item -- ensure profile service dependency remains explicit
+function M.buy_item(profile, item_id, amount)
+    local definition = assert(items.get(item_id), "unknown item")
     assert(type(amount) == "number" and amount > 0 and amount == math.floor(amount), "amount must be a positive integer")
-    assert(type(unit_cost) == "number" and unit_cost >= 0, "invalid item cost")
-    local cost = amount * unit_cost
+    local cost = amount * definition.cost
     assert(profile.gold >= cost, "not enough gold")
-    require("game.services.profile").add_item(profile, item_id, amount)
+    profiles.add_item(profile, item_id, amount)
     profile.gold = profile.gold - cost
     return cost
 end
