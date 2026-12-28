@@ -106,6 +106,14 @@ function M.collect_room_loot(session)
     if not room.loot or session.collected_rooms[session.room_id] then return false end
     for item, amount in pairs(room.loot) do session.loot[item] = (session.loot[item] or 0) + amount end
     session.collected_rooms[session.room_id] = true
+    for objective_id, definition in pairs(dungeons.get(session.dungeon_id).objectives or {}) do
+        if definition.type == "collect_item" and not session.objectives[objective_id] then
+            local required = definition.count or 1
+            if (session.loot[definition.item_id] or 0) >= required then
+                M.complete_objective(session, objective_id)
+            end
+        end
+    end
     return true
 end
 local function finish(profile, session, operation_id, outcome, cause)
