@@ -7,7 +7,7 @@ local function find_character(profile, id)
 end
 function M.new()
     return { version = SAVE_VERSION, next_character_id = 1, roster = {}, memorial = {},
-        inventory = { bandage = 2, rusty_sword = 1, leather_armor = 1 }, expedition_results = {} }
+        inventory = { bandage = 2, rusty_sword = 1, leather_armor = 1 }, gold = 100, expedition_results = {} }
 end
 function M.recruit(profile, name, class_id)
     local id = "adventurer-" .. tostring(profile.next_character_id)
