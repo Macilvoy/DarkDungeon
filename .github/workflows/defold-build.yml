@@ -24,6 +24,8 @@ jobs:
         run: lua5.1 tests/lua/test_application.lua
       - name: Run save migration and recovery tests
         run: lua5.1 tests/lua/test_save_recovery.lua
+      - name: Run recruitment system tests
+        run: lua5.1 tests/lua/test_recruitment.lua
   html5-build:
     name: Compile and bundle HTML5
     runs-on: ubuntu-latest
