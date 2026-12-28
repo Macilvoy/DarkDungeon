@@ -14,12 +14,12 @@ Recruit and develop adventurers, prepare expeditions, explore hostile dungeons, 
 The repository contains the Defold bootstrap, automated HTML5 build validation, and a growing systems foundation:
 - Data-driven Knight, Rogue, and Cleric definitions.
 - Character creation, naming, stats, experience, and lifecycle.
-- Recruitment, roster, equipment transfer, inventory, deployment, permadeath, and memorial records.
+- Persistent candidate-based recruitment, first-hire/later-hire costs, an eight-living-adventurer roster cap, equipment transfer, inventory, deployment, permadeath, and memorial records.
 - Versioned profile, explicit save migration, and primary/backup recovery.
 - Hub training and fixed-price purchases.
 - Catacombs navigation, a provisional primary objective, key-gated sanctum door, encounter combat, consumables, loot, objective rewards on extraction, retreat, and permadeath integrated in a solo-run application service.
 - Four-player party cap, ready checks, and dungeon voting (local rules only).
-- Lua 5.1 regression and solo-loop integration tests run in CI.
+- Lua 5.1 domain, recruitment, save-recovery, application, and solo-loop integration tests run in CI.
 
 This remains a systems prototype: content is small, turn-based pacing is provisional, the Defold presentation is still a bootstrap, and online matchmaking/authority are not implemented. See docs/ROADMAP.md for remaining work.
 

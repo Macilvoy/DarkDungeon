@@ -20,14 +20,14 @@ local function adapter_for(primary, backup)
     function adapter.save_backup(key, value) adapter.backup = copy(value); return true end
     return adapter
 end
-test("version one profiles migrate and persist as version four", function()
+test("version one profiles migrate and persist as version five", function()
     local old = profiles.new()
     old.version = 1
     old.next_expedition_id = nil
     local adapter = adapter_for(old, nil)
     local loaded = saves.load(adapter)
-    assert(loaded.version == 4 and loaded.next_expedition_id == 1)
-    assert(adapter.primary.version == 4)
+    assert(loaded.version == 5 and loaded.next_expedition_id == 1)
+    assert(adapter.primary.version == 5)
     assert(adapter.backup.version == 1)
 end)
 test("version two active expeditions migrate their objective progress", function()
@@ -41,9 +41,9 @@ test("version two active expeditions migrate their objective progress", function
     }
     local adapter = adapter_for(old, nil)
     local loaded = saves.load(adapter)
-    assert(loaded.version == 4)
+    assert(loaded.version == 5)
     assert(loaded.active_expedition.objectives.silence_grave_watcher == true)
-    assert(adapter.primary.version == 4 and adapter.backup.version == 2)
+    assert(adapter.primary.version == 5 and adapter.backup.version == 2)
 end)
 test("version three active expeditions migrate and preserve an unlocked door", function()
     local old = profiles.new()
@@ -58,9 +58,20 @@ test("version three active expeditions migrate and preserve an unlocked door", f
     }
     local adapter = adapter_for(old, nil)
     local loaded = saves.load(adapter)
-    assert(loaded.version == 4)
+    assert(loaded.version == 5)
     assert(loaded.active_expedition.unlocked_doors.sanctum == true)
-    assert(adapter.primary.version == 4 and adapter.backup.version == 3)
+    assert(adapter.primary.version == 5 and adapter.backup.version == 3)
+end)
+test("version four profiles migrate recruitment state", function()
+    local old = profiles.new()
+    old.version = 4
+    old.recruitment_cycle = nil
+    old.recruitment_candidates = nil
+    local adapter = adapter_for(old, nil)
+    local loaded = saves.load(adapter)
+    assert(loaded.version == 5 and loaded.recruitment_cycle == 0)
+    assert(type(loaded.recruitment_candidates) == "table" and #loaded.recruitment_candidates == 0)
+    assert(adapter.primary.version == 5 and adapter.backup.version == 4)
 end)
 test("corrupt primary profile recovers from a valid backup", function()
     local backup = profiles.new()
@@ -68,8 +79,8 @@ test("corrupt primary profile recovers from a valid backup", function()
     backup.next_expedition_id = nil
     local adapter = adapter_for({ version = 99 }, backup)
     local loaded = saves.load(adapter)
-    assert(loaded.version == 4 and loaded.next_expedition_id == 1)
-    assert(adapter.primary.version == 4)
+    assert(loaded.version == 5 and loaded.next_expedition_id == 1)
+    assert(adapter.primary.version == 5)
     assert(adapter.backup.version == 1)
 end)
 test("missing primary and backup create a new profile", function()

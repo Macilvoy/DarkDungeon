@@ -44,7 +44,7 @@ The hub is the persistent management space. Its initial functions:
 - Visit a memorial for fallen adventurers.
 - Select solo or multiplayer expedition.
 
-The first launch begins with recruitment. The player chooses their first adventurer from a small candidate selection; the exact candidate generation and recruitment economy remain to be tuned.
+The first launch begins with recruitment. The player chooses their first adventurer from a small candidate selection. The current systems prototype presents one Knight, Rogue, and Cleric candidate at a time; the first recruit is free, later recruits cost 50 gold, and the active roster is capped at eight living adventurers. Candidate names rotate through a fixed deterministic pool so saves remain reproducible. These are provisional prototype rules for testing, not locked balance.
 
 ### Expedition
 
@@ -136,7 +136,7 @@ Start with a smaller class subset for the first playable build. Class identity s
 
 ### Recruitment
 
-The first launch requires the player to recruit their first character. Later, recruitment expands the roster and replaces losses. Candidate quality, recruitment costs, refresh rules, and roster limits are open balance decisions.
+The first launch requires the player to recruit their first character. Later, recruitment expands the roster and replaces losses. Candidate quality, recruitment costs, refresh rules, and roster limits remain open balance decisions; the current values are explicitly provisional.
 
 ### Progression and attachment
 
