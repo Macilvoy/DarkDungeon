@@ -3,15 +3,16 @@ local profiles = require "game.services.profile"
 local M = {}
 function M.start(profile, character_id, dungeon_id)
     local dungeon = assert(dungeons.get(dungeon_id), "unknown dungeon")
-    profiles.deploy(profile, character_id)
     local run_number = profile.next_expedition_id or 1
+    local expedition_id = "expedition-" .. tostring(run_number)
+    profiles.deploy(profile, character_id, { expedition_id = expedition_id, dungeon_id = dungeon_id })
     profile.next_expedition_id = run_number + 1
     local objectives = {}
     for objective_id in pairs(dungeon.objectives or {}) do objectives[objective_id] = false end
-    return { id = "expedition-" .. tostring(run_number),
-        character_id = character_id, dungeon_id = dungeon_id, room_id = dungeon.start_room,
-        visited = { [dungeon.start_room] = true }, discovered = {}, collected_rooms = {}, loot = {},
-        objectives = objectives, unlocked_doors = {}, state = "active" }
+    return { id = expedition_id, character_id = character_id, dungeon_id = dungeon_id,
+        room_id = dungeon.start_room, visited = { [dungeon.start_room] = true },
+        discovered = {}, collected_rooms = {}, loot = {}, objectives = objectives,
+        unlocked_doors = {}, state = "active" }
 end
 function M.move(session, room_id)
     assert(session.state == "active", "expedition is not active")
@@ -21,9 +22,7 @@ function M.move(session, room_id)
     for _, id in ipairs(room.connections) do if id == room_id then connected = true end end
     assert(connected, "room is not connected")
     local door = room.doors and room.doors[room_id]
-    if door and door.locked then
-        assert(session.unlocked_doors and session.unlocked_doors[room_id], "door is locked")
-    end
+    if door and door.locked then assert(session.unlocked_doors and session.unlocked_doors[room_id], "door is locked") end
     session.room_id = room_id
     session.visited[room_id] = true
     return dungeon.rooms[room_id]
@@ -77,25 +76,27 @@ function M.collect_room_loot(session)
     session.collected_rooms[session.room_id] = true
     return true
 end
-local function finish(profile, session, operation_id, outcome)
+local function finish(profile, session, operation_id, outcome, cause)
     assert(type(operation_id) == "string" and operation_id ~= "", "operation id required")
     assert(session.state == "active", "expedition is not active")
     assert(not profile.expedition_results[operation_id], "outcome already committed")
-    profiles.return_from_expedition(profile, session.character_id, outcome)
-    if outcome == "extracted" or outcome == "retreated" then
-        for item, amount in pairs(session.loot) do profiles.add_item(profile, item, amount) end
-    end
     local objective_results, gold_reward = {}, 0
     local definitions = dungeons.get(session.dungeon_id).objectives or {}
     for objective_id, definition in pairs(definitions) do
         local completed = session.objectives and session.objectives[objective_id] == true or false
         objective_results[objective_id] = completed
-        if completed and outcome == "extracted" and definition.reward then
-            gold_reward = gold_reward + (definition.reward.gold or 0)
-        end
+        if completed and outcome == "extracted" and definition.reward then gold_reward = gold_reward + (definition.reward.gold or 0) end
     end
     if gold_reward > 0 then profile.gold = (profile.gold or 0) + gold_reward end
-    local result = { operation_id = operation_id, character_id = session.character_id, outcome = outcome,
+    profiles.return_from_expedition(profile, session.character_id, outcome, {
+        expedition_id = session.id, dungeon_id = session.dungeon_id, objectives = objective_results,
+        gold_reward = gold_reward, cause = cause,
+    })
+    if outcome == "extracted" or outcome == "retreated" then
+        for item, amount in pairs(session.loot) do profiles.add_item(profile, item, amount) end
+    end
+    local result = { operation_id = operation_id, expedition_id = session.id, dungeon_id = session.dungeon_id,
+        character_id = session.character_id, outcome = outcome, cause = cause,
         loot = session.loot, objectives = objective_results, gold_reward = gold_reward }
     profile.expedition_results[operation_id] = result
     session.state = "resolved"
@@ -109,7 +110,7 @@ end
 function M.retreat(profile, session, operation_id)
     return finish(profile, session, operation_id, "retreated")
 end
-function M.character_died(profile, session, operation_id)
-    return finish(profile, session, operation_id, "dead")
+function M.character_died(profile, session, operation_id, cause)
+    return finish(profile, session, operation_id, "dead", cause)
 end
 return M

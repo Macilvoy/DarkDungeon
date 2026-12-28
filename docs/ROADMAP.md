@@ -18,10 +18,10 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Roster lifecycle and deployment guards.
 - [x] Equipment definitions, inventory counts, and equip/unequip transfer.
 - [x] Experience and basic level progression.
-- [x] Permanent death and memorial records.
+- [x] Permanent death, character history, and detailed memorial records.
 - [x] Versioned profile shape and persistence adapter boundary.
 - [x] Pure Lua regression tests wired into CI.
-- [x] Version 1 to version 5 save migration, including active expedition objective/door state and recruitment candidate state.
+- [x] Version 1 to version 6 save migration, including active expedition, recruitment, character-history, and memorial metadata.
 - [x] Primary/backup save recovery with explicit failure when both copies are invalid.
 - [ ] Character traits, injuries, abilities, and full progression balance.
 
@@ -33,7 +33,8 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Item storage and fixed-price item purchases.
 - [x] Consumable use and equipment-derived combat bonuses.
 - [x] Persistent recruitment candidate generation, first-hire/later-hire costs, and eight-living-adventurer roster limit (provisional values).
-- [ ] Facility upgrades and memorial queries.
+- [x] Character expedition history, detailed memorial records, and defensive memorial/history queries.
+- [ ] Facility upgrades.
 - [ ] Economy transaction rules and duplicate-operation protection.
 
 ## Phase 3 — Dungeon and solo expedition systems
