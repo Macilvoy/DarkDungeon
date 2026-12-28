@@ -1,0 +1,68 @@
+package.path = "./?.lua;./?/init.lua;" .. package.path
+local profiles = require "game.services.profile"
+local application = require "game.services.application"
+local controls = require "game.services.dev_controls"
+
+local function copy(value)
+    if type(value) ~= "table" then return value end
+    local result = {}
+    for key, item in pairs(value) do result[copy(key)] = copy(item) end
+    return result
+end
+local function test(name, callback)
+    local ok, err = pcall(callback)
+    if not ok then error(name .. ": " .. tostring(err)) end
+    print("PASS " .. name)
+end
+
+test("keyboard command adapter can complete a solo Catacombs run", function()
+    local stored
+    local adapter = {
+        save = function(key, value) stored = copy(value); return true end,
+        load = function() return copy(stored) end,
+    }
+    local app = application.new(adapter)
+    assert(controls.execute(app, "recruit"):match("Recruited"))
+    assert(controls.execute(app, "buy_kit"):match("Purchased"))
+    assert(controls.execute(app, "start"):match("Started"))
+    assert(controls.execute(app, "crypt"):match("Flooded Crypt"))
+    while app.active_run.combat.state ~= "won" do
+        controls.execute(app, "attack")
+        if app.active_run.combat.state == "enemy_turn" then controls.execute(app, "enemy") end
+    end
+    assert(controls.execute(app, "loot"):match("Collected"))
+    assert(controls.execute(app, "door"):match("Unlocked"))
+    assert(controls.execute(app, "sanctum"):match("Silent Sanctum"))
+    controls.execute(app, "loot")
+    assert(controls.execute(app, "extract"):match("Extracted"))
+    assert(app.active_run == nil)
+    assert(app.profile.roster[1].status == "available")
+    assert(controls.status(app):match("workflow=prepared"))
+end)
+
+test("keyboard command adapter supports optional hazard handling and blocks invalid actions", function()
+    local profile = profiles.new()
+    local hero = profiles.recruit(profile, "Mara", "knight")
+    profiles.equip(profile, hero.id, "rusty_sword")
+    profiles.add_item(profile, "disarm_kit", 1)
+    local stored
+    local adapter = {
+        save = function(key, value) stored = copy(value); return true end,
+        load = function() return copy(stored) end,
+    }
+    local app = application.new(adapter)
+    app.profile = profile
+    application.select_character(app, hero.id)
+    controls.execute(app, "start")
+    controls.execute(app, "ossuary")
+    while app.active_run.combat.state ~= "won" do
+        controls.execute(app, "attack")
+        if app.active_run.combat.state == "enemy_turn" then controls.execute(app, "enemy") end
+    end
+    assert(controls.status(app):match("hazard=Collapsing Bone Shelf state=armed"))
+    assert(controls.execute(app, "disarm"):match("disarmed"))
+    assert(not pcall(controls.execute, app, "sanctum"))
+    assert(not pcall(controls.execute, app, "unknown"))
+end)
+
+print("All debug control flow tests passed.")
