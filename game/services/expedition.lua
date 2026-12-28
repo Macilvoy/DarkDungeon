@@ -29,9 +29,9 @@ end
 function M.collect_room_loot(session)
     assert(session.state == "active", "expedition is not active")
     local room = dungeons.get(session.dungeon_id).rooms[session.room_id]
-    if not room.loot then return false end
+    if not room.loot or session.collected_rooms[session.room_id] then return false end
     for item, amount in pairs(room.loot) do session.loot[item] = (session.loot[item] or 0) + amount end
-    room.loot = nil
+    session.collected_rooms[session.room_id] = true
     return true
 end
 local function finish(profile, session, operation_id, outcome)
