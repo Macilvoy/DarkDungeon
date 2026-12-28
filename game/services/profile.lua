@@ -66,7 +66,7 @@ function M.validate(profile)
     for _, entry in ipairs(profile.roster) do
         assert(type(entry.id) == "string" and not ids[entry.id], "duplicate or invalid character id")
         ids[entry.id] = true
-        assert(entry.status == "available" or entry.status == "deployed" or entry.status == "critical" or entry.status == "dead", "invalid character status")
+        assert(entry.status == "available" or entry.status == "deployed" or entry.status == "dead", "invalid character status")
     end
     return true
 end
