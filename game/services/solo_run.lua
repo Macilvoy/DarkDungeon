@@ -52,7 +52,7 @@ function M.enemy_attack(profile, session)
     local character = character_for(profile, session.character_id)
     local damage = combat.enemy_attack(encounter, character, equipment_bonus(character, "defense"))
     if encounter.state == "player_down" then
-        session.death_result = expedition.character_died(profile, session, "death-" .. session.id, "Killed by " .. encounter.enemy.name)
+        session.death_result = expedition.character_died(profile, session, "death-" .. session.id)
     end
     return damage, encounter.state, session.death_result
 end

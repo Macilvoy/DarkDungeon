@@ -3,7 +3,6 @@ local saves = require "game.services.save_service"
 local hub = require "game.services.hub"
 local solo = require "game.services.solo_run"
 local recruitment = require "game.services.recruitment"
-local memorial = require "game.services.memorial"
 local M = {}
 
 local function copy(value)
@@ -147,15 +146,6 @@ function M.retreat(app, operation_id)
     end)
 end
 
-function M.memorial_entries(app)
-    return memorial.list(app.profile)
-end
-function M.memorial_record(app, character_id)
-    return memorial.find(app.profile, character_id)
-end
-function M.character_history(app, character_id)
-    return memorial.history(app.profile, character_id)
-end
 function M.current_room(app)
     return solo.current_room(active_run(app))
 end
