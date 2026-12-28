@@ -62,17 +62,6 @@ test("version three active expeditions migrate and preserve an unlocked door", f
     assert(loaded.active_expedition.unlocked_doors.sanctum == true)
     assert(adapter.primary.version == 5 and adapter.backup.version == 3)
 end)
-test("version five profiles migrate recruitment state", function()
-    local old = profiles.new()
-    old.version = 4
-    old.recruitment_cycle = nil
-    old.recruitment_candidates = nil
-    local adapter = adapter_for(old, nil)
-    local loaded = saves.load(adapter)
-    assert(loaded.version == 5 and loaded.recruitment_cycle == 0)
-    assert(type(loaded.recruitment_candidates) == "table" and #loaded.recruitment_candidates == 0)
-    assert(adapter.primary.version == 5 and adapter.backup.version == 5)
-end)
 test("version four profiles migrate recruitment state", function()
     local old = profiles.new()
     old.version = 4
