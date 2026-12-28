@@ -29,20 +29,26 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 ## Phase 2 — Hub and economy systems
 - [ ] Hub workflow state machine and selected character.
 - [x] Training actions and costs.
-- [x] Item storage and fixed-price item purchases.\n- [ ] Consumable use and equipment stat derivation.
+- [x] Item storage and fixed-price item purchases.
+- [x] Consumable use and equipment-derived combat bonuses.
 - [ ] Recruitment candidate generation, costs, and roster limits.
 - [ ] Facility upgrades and memorial queries.
 - [ ] Economy transaction rules and duplicate-operation protection.
 
 ## Phase 3 — Dungeon and solo expedition systems
-- [x] Initial data-driven Catacombs rooms and connections.\n- [ ] Objective definitions and additional dungeon content.
-- [ ] Exploration movement and interaction state (logic only; no final presentation).
-- [x] Room navigation and one-time discovery state.\n- [ ] Doors, keys, traps, and environmental events.
+- [x] Initial data-driven Catacombs rooms and connections.
+- [ ] Objective definitions and additional dungeon content.
+- [x] Room navigation and one-time discovery state.
 - [x] Initial enemy definition and encounter turn state.
-- [x] Basic player/enemy attack resolution; turn-based pacing remains provisional.\n- [ ] Status effects and richer enemy behavior.
-- [x] Room loot, retreat, and exit-gated extraction.\n- [ ] Supplies, consumable effects, and objective rewards.
+- [x] Basic player/enemy attack resolution; turn-based pacing remains provisional.
+- [x] Integrated solo encounter flow, encounter-gated movement/looting, and combat rewards.
+- [x] Consumable use during expeditions; combat consumables consume the player's action.
+- [x] Room loot, retreat, and exit-gated extraction.
 - [x] Operation-keyed expedition outcome application.
-- [ ] End-to-end recruit → prepare → deploy → resolve → extract/die → return tests.
+- [ ] Exploration interaction state, doors, keys, traps, and environmental events.
+- [ ] Status effects and richer enemy behavior.
+- [ ] Supplies and objective rewards.
+- [x] Automated tests for a complete solo expedition success/death path.
 
 ## Phase 4 — Multiplayer domain and trust model
 - [x] Party membership cap, readiness, and dungeon vote domain model (local rules only).
@@ -79,4 +85,4 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [ ] Native mobile packaging and QA.
 
 ## Current next action
-Continue systems work: complete hub/economy operations, then dungeon/encounter/expedition rules. Keep all visual implementation out of scope until Phase 6.
+Continue systems work: integrate the solo-run service with the application/session and save lifecycle, then implement save migration and recovery. Keep all visual implementation out of scope until Phase 6.

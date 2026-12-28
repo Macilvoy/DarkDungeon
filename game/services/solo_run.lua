@@ -1,0 +1,82 @@
+local combat = require "game.domain.combat"
+local dungeons = require "game.domain.dungeons"
+local expedition = require "game.services.expedition"
+local items = require "game.domain.items"
+local characters = require "game.domain.character"
+local M = {}
+local function character_for(profile, id)
+    for _, entry in ipairs(profile.roster) do if entry.id == id then return entry end end
+    error("character not found")
+end
+local function equipment_bonus(character, field)
+    local total = 0
+    for _, item_id in pairs(character.equipment or {}) do
+        local definition = items.get(item_id)
+        if definition then total = total + (definition[field] or 0) end
+    end
+    return total
+end
+function M.start(profile, character_id, dungeon_id)
+    local session = expedition.start(profile, character_id, dungeon_id)
+    session.combat, session.encounter_wins, session.experience_awarded = nil, 0, 0
+    return session
+end
+function M.move(session, room_id)
+    assert(session.state == "active", "expedition is not active")
+    if session.combat then assert(session.combat.state == "won", "must resolve the current encounter first") end
+    local room = expedition.move(session, room_id)
+    session.combat = room.enemy and combat.new(room.enemy) or nil
+    return room, session.combat
+end
+function M.player_attack(profile, session)
+    assert(session.state == "active", "expedition is not active")
+    local encounter = assert(session.combat, "there is no active encounter")
+    local character = character_for(profile, session.character_id)
+    local damage = combat.player_attack(encounter, character, equipment_bonus(character, "power"))
+    if encounter.state == "won" then
+        session.encounter_wins = session.encounter_wins + 1
+        characters.add_experience(character, 25)
+        session.experience_awarded = session.experience_awarded + 25
+    end
+    return damage, encounter.state
+end
+function M.enemy_attack(profile, session)
+    assert(session.state == "active", "expedition is not active")
+    local encounter = assert(session.combat, "there is no active encounter")
+    local character = character_for(profile, session.character_id)
+    local damage = combat.enemy_attack(encounter, character, equipment_bonus(character, "defense"))
+    if encounter.state == "player_down" then
+        session.death_result = expedition.character_died(profile, session, "death-" .. session.id)
+    end
+    return damage, encounter.state, session.death_result
+end
+function M.use_bandage(profile, session)
+    assert(session.state == "active", "expedition is not active")
+    local character = character_for(profile, session.character_id)
+    assert(character.health > 0, "a dead character cannot use items")
+    local definition = assert(items.get("bandage"), "bandage definition missing")
+    if session.combat then assert(session.combat.state == "player_turn", "cannot use a consumable outside the player's turn") end
+    local count = profile.inventory.bandage or 0
+    assert(count > 0, "no bandages available")
+    assert(character.health < character.stats.max_health, "character is already at full health")
+    local healed = math.min(definition.healing, character.stats.max_health - character.health)
+    profile.inventory.bandage = count - 1
+    character.health = character.health + healed
+    if session.combat then session.combat.state = "enemy_turn" end
+    return healed
+end
+function M.collect_room_loot(session)
+    assert(session.state == "active", "expedition is not active")
+    if session.combat then assert(session.combat.state == "won", "cannot loot before defeating the room enemy") end
+    return expedition.collect_room_loot(session)
+end
+function M.extract(profile, session, operation_id)
+    if session.combat then assert(session.combat.state == "won", "cannot extract during an unresolved encounter") end
+    return expedition.extract(profile, session, operation_id)
+end
+function M.retreat(profile, session, operation_id)
+    if session.combat then assert(session.combat.state == "won", "cannot retreat during an unresolved encounter") end
+    return expedition.retreat(profile, session, operation_id)
+end
+function M.current_room(session) return dungeons.get(session.dungeon_id).rooms[session.room_id] end
+return M
