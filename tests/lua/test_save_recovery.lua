@@ -86,6 +86,23 @@ test("version five profiles migrate character and memorial history", function()
     assert(type(loaded.memorial[1].history) == "table" and loaded.memorial[1].cause == "Unknown")
     assert(adapter.primary.version == 7 and adapter.backup.version == 5)
 end)
+test("version seven active expeditions migrate hazard state safely", function()
+    local old = profiles.new()
+    old.version = 6
+    local hero = profiles.recruit(old, "Sera", "rogue")
+    hero.status = "deployed"
+    old.active_expedition = {
+        id = "expedition-12", character_id = hero.id, dungeon_id = "catacombs",
+        room_id = "ossuary", state = "active",
+        objectives = { silence_grave_watcher = false },
+        unlocked_doors = {}, visited = { entrance = true, ossuary = true }
+    }
+    local adapter = adapter_for(old, nil)
+    local loaded = saves.load(adapter)
+    assert(loaded.version == 7)
+    assert(loaded.active_expedition.hazards.ossuary == "disarmed")
+    assert(adapter.primary.version == 7 and adapter.backup.version == 7)
+end)
 test("version six active expeditions migrate hazard state safely", function()
     local old = profiles.new()
     old.version = 6
