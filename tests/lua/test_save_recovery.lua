@@ -73,6 +73,19 @@ test("version four profiles migrate recruitment state", function()
     assert(type(loaded.recruitment_candidates) == "table" and #loaded.recruitment_candidates == 0)
     assert(adapter.primary.version == 6 and adapter.backup.version == 4)
 end)
+test("version six profiles migrate character and memorial history", function()
+    local old = profiles.new()
+    old.version = 5
+    local hero = profiles.recruit(old, "Dain", "knight")
+    hero.history = nil
+    old.memorial = { { id = "legacy-dead", name = "Old Mara", class_id = "rogue", level = 3 } }
+    local adapter = adapter_for(old, nil)
+    local loaded = saves.load(adapter)
+    assert(loaded.version == 6)
+    assert(type(loaded.roster[1].history) == "table" and #loaded.roster[1].history == 0)
+    assert(type(loaded.memorial[1].history) == "table" and loaded.memorial[1].cause == "Unknown")
+    assert(adapter.primary.version == 6 and adapter.backup.version == 6)
+end)
 test("version five profiles migrate character and memorial history", function()
     local old = profiles.new()
     old.version = 5
