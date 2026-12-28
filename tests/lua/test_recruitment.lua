@@ -68,6 +68,25 @@ test("roster cap counts living adventurers and allows replacement after death", 
     assert(#recruitment.get_candidates(profile) == 0)
     profiles.validate(profile)
 end)
+test("legacy rosters above the new cap remain loadable", function()
+    local profile = profiles.new()
+    profile.version = 4
+    local character = require "game.domain.character"
+    for i = 1, 9 do
+        table.insert(profile.roster, character.create("legacy-" .. tostring(i), "Legacy " .. tostring(i), "knight"))
+    end
+    local stored
+    local adapter = {
+        save = function(key, value) stored = copy(value); return true end,
+        load = function() return copy(profile) end,
+        save_backup = function(key, value) return true end,
+        load_backup = function() return nil end
+    }
+    local loaded = application.new(adapter)
+    assert(loaded.profile.version == profiles.SAVE_VERSION)
+    assert(#loaded.profile.roster == 9 and profiles.roster_count(loaded.profile) == 9)
+    assert(#application.recruitment_candidates(loaded) == 0)
+end)
 test("insufficient gold does not consume a candidate", function()
     local profile = profiles.new()
     local candidates = recruitment.get_candidates(profile)

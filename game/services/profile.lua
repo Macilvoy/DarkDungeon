@@ -72,7 +72,6 @@ function M.validate(profile)
     assert(type(profile.inventory) == "table" and type(profile.expedition_results) == "table", "invalid profile state")
     assert(type(profile.recruitment_cycle) == "number" and profile.recruitment_cycle >= 0 and profile.recruitment_cycle == math.floor(profile.recruitment_cycle), "invalid recruitment cycle")
     assert(type(profile.recruitment_candidates) == "table", "invalid recruitment candidates")
-    assert(M.roster_count(profile) <= 8, "roster exceeds its limit")
     local candidate_ids = {}
     for _, candidate in ipairs(profile.recruitment_candidates) do
         assert(type(candidate.id) == "string" and not candidate_ids[candidate.id], "duplicate or invalid candidate id")
