@@ -1,4 +1,4 @@
 key_trigger {
-  input: KEY_ESCAPE
+  input: KEY_ESC
   action: "quit"
 }
