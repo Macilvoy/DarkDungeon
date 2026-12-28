@@ -40,7 +40,8 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 ## Phase 3 — Dungeon and solo expedition systems
 - [x] Initial data-driven Catacombs rooms and connections.
 - [x] Data-driven primary objective and extraction-gated objective reward for the Catacombs fixture.
-- [ ] Additional objective types and dungeon content.
+- [x] Optional Ossuary side branch with a Bone Archer encounter and iron-sword loot.
+- [ ] Additional objective types and further dungeon content.
 - [x] Room navigation and one-time discovery state.
 - [x] Initial enemy definition and encounter turn state.
 - [x] Basic player/enemy attack resolution; turn-based pacing remains provisional.
@@ -71,7 +72,7 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Persist and resume an active solo expedition after reload.
 - [x] Roll back in-memory state when a save adapter reports failure.
 - [x] Complete local browser save/load and schema migration boundary.
-- [x] Deterministic combat simulation matrix covering all initial classes, five equipment loadouts, three starting-health levels, and zero-to-two bandages.
+- [x] Deterministic combat simulation matrix covering both Catacombs encounters, all initial classes, five equipment loadouts, three starting-health levels, and zero-to-two bandages (270 scenarios).
 - [ ] Accessibility and input behavior requirements.
 - [ ] Performance and failure-recovery checks.
 

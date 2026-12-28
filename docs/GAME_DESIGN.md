@@ -197,7 +197,7 @@ Possible objectives:
 Initial thematic dungeon candidates:
 - **Catacombs:** undead, tombs, narrow corridors, and traps.
 
-The first Catacombs systems fixture has a provisional primary objective: defeat the Grave Watcher in the Flooded Crypt. Its prototype reward is 25 gold, granted only when the adventurer extracts. The crypt also contains a key that unlocks the sanctum door; the key is consumed when used. These objective, reward, and lock rules are placeholders for playtesting, not locked economy or combat balance.
+The first Catacombs systems fixture has a provisional primary objective: defeat the Grave Watcher in the Flooded Crypt. Its prototype reward is 25 gold, granted only when the adventurer extracts. The crypt also contains a key that unlocks the sanctum door; the key is consumed when used. An optional route through the Bone Ossuary leads to a Bone Archer guarding an iron sword. The side encounter can be skipped. These objective, reward, and lock rules are placeholders for playtesting, not locked economy or combat balance.
 - **Blighted Village:** disease, abandoned homes, and hostile inhabitants.
 - **Sunken Temple:** occult threats, rituals, and curses.
 - **Forgotten Mine:** subterranean creatures, unstable tunnels, and valuable materials.
@@ -219,7 +219,7 @@ Combat systems to explore:
 - Limited healing and consumables.
 - Enemy behavior patterns and boss mechanics.
 
-The design goal is not inflated enemy health. Difficulty should come from meaningful threats, limited resources, enemy combinations, uncertainty, and the cost of mistakes. A deterministic prototype balance sweep currently compares the three initial classes across five equipment loadouts, three starting-health levels, and zero-to-two bandages. Its purpose is to expose extreme outcomes and regressions, not to declare final balance or lock turn-based combat.
+The design goal is not inflated enemy health. Difficulty should come from meaningful threats, limited resources, enemy combinations, uncertainty, and the cost of mistakes. A deterministic prototype balance sweep currently compares the Grave Watcher and Bone Archer encounters across the three initial classes, five equipment loadouts, three starting-health levels, and zero-to-two bandages (270 scenarios). Its purpose is to expose extreme outcomes and regressions, not to declare final balance or lock turn-based combat.
 
 ## 9. Survival and supplies
 
