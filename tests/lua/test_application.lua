@@ -75,9 +75,10 @@ test("failed persistence rolls back the in-memory profile mutation", function()
         load = function() return copy(stored) end
     }
     local app = application.new(adapter)
-    application.recruit(app, "Oren", "rogue")
+    local candidates = application.recruitment_candidates(app)
+    application.recruit_candidate(app, candidates[2].id)
     fail = true
-    assert(not pcall(application.recruit, app, "Ilya", "cleric"))
+    assert(not pcall(application.recruit_candidate, app, candidates[1].id))
     assert(#app.profile.roster == 1)
     assert(app.profile.next_character_id == 2)
 end)
