@@ -22,7 +22,9 @@ The repository contains the Defold bootstrap, automated HTML5 build validation, 
 - Deterministic 270-scenario combat balance simulator across both Catacombs encounters, including defensive responses: `lua5.1 scripts/combat_balance.lua` (add `--full` for scenario rows).
 - Lua 5.1 domain, recruitment, save-recovery, application, memorial/history, solo-loop, and combat-balance tests run in CI.
 
-This remains a systems prototype: content is small, turn-based pacing is provisional, the Defold presentation is still a bootstrap, and online matchmaking/authority are not implemented. See docs/ROADMAP.md for remaining work.
+A temporary keyboard-driven debug playthrough is available in the Defold console (see the controls printed at launch). It exercises recruitment, preparation, combat, dungeon interactions, and extraction without adding final art or UI.
+
+This remains a systems prototype: content is small, turn-based pacing is provisional, the production presentation is still deferred, and online matchmaking/authority are not implemented. See docs/ROADMAP.md for remaining work.
 
 ## Development
 1. Install Defold from https://defold.com/download/.
