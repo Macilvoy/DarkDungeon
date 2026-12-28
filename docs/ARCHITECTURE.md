@@ -32,14 +32,14 @@ Will own hub screens, exploration view, combat encounter view, transitions, HUD,
 ## 3. Current implementation
 - game/domain/classes.lua: initial data-driven class definitions.
 - game/domain/character.lua: character creation, availability, damage, and experience progression.
-- game/domain/items.lua: initial item definitions.
+- game/domain/items.lua: initial item definitions.\n- game/domain/dungeons.lua: initial Catacombs room graph and enemy seed data.\n- game/domain/combat.lua: small turn-state combat resolver; turn-based pacing remains provisional.
 - game/services/profile.lua: profile, recruitment, naming, equipment transfer, deployment, extraction/retreat/death, memorial, and validation.
-- game/services/party.lua: four-player cap, readiness, and dungeon voting. A tied vote remains unresolved; no tie rule has been invented.
+- game/services/party.lua: four-player cap, readiness, and dungeon voting. A tied vote remains unresolved; no tie rule has been invented.\n- game/services/hub.lua: available-character selection, paid stat training, and fixed-price item purchases.\n- game/services/expedition.lua: room navigation, one-time discovery/loot, exit-gated extraction, retreat, permadeath resolution, and operation-keyed outcomes.
 - game/services/save_service.lua: version-checked profile persistence boundary.
 - platform/defold_save.lua: Defold sys.save/sys.load adapter.
 - tests/lua/test_gameplay.lua: Lua 5.1 regression tests, run by CI.
 
-This is a foundation, not a complete game loop. Dungeon, combat, economy, and online-authority services remain planned.
+This is still an early systems prototype, not a complete game loop. The dungeon graph, combat resolver, and hub economy are deliberately small test fixtures. Objective progression, richer enemy logic, consumable effects, complete application wiring, and online-authority services remain planned.
 
 ## 4. Persistence
 The prototype profile has a schema version and stable character IDs. The persistence service validates the profile before saving and after loading. The adapter is replaceable for tests and future platforms.
