@@ -30,7 +30,7 @@ function M.apply_damage(entry, amount)
     assert(type(amount) == "number" and amount >= 0, "damage must be non-negative")
     local dealt = math.max(0, amount - entry.stats.defense)
     entry.health = math.max(0, entry.health - dealt)
-    if entry.health == 0 then entry.status = "critical" end
+    if entry.health == 0 then entry.condition = "critical" end
     return dealt
 end
 return M
