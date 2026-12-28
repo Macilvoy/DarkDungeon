@@ -41,12 +41,12 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Initial data-driven Catacombs rooms and connections.
 - [x] Data-driven primary objective and extraction-gated objective reward for the Catacombs fixture.
 - [x] Optional Ossuary side branch with a Bone Archer encounter and iron-sword loot.
-- [ ] Additional objective types and further dungeon content.
+- [x] Additional objective type: recover a named item from an optional branch, with reward granted only after extraction.
+- [ ] Further dungeon content and additional objective types (rescue, interact, survive, boss, etc.).
 - [x] Room navigation and one-time discovery state.
 - [x] Initial enemy definition and encounter turn state.
 - [x] Basic player/enemy attack resolution; turn-based pacing remains provisional.
 - [x] Data-driven enemy intent telegraphs and a Guard action that reduces the next incoming hit.
-- [x] Data-driven enemy intent telegraphs and a guard action that reduces the next incoming hit.
 - [x] Integrated solo encounter flow, encounter-gated movement/looting, and combat rewards.
 - [x] Consumable use during expeditions; combat consumables consume the player's action.
 - [x] Room loot, retreat, and exit-gated extraction.
