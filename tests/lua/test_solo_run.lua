@@ -69,7 +69,7 @@ end)
 test("objective reward is granted only after extraction", function()
     local profile = profiles.new()
     local hero = profiles.recruit(profile, "Tomas", "knight")
-    profiles.equip(profile, hero.id, "iron_sword")
+    profiles.equip(profile, hero.id, "rusty_sword")
     local run = solo.start(profile, hero.id, "catacombs")
     solo.move(run, "crypt")
     while run.combat.state ~= "won" do
