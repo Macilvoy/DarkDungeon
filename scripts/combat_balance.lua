@@ -103,7 +103,8 @@ function M.format_rows(report)
     return table.concat(lines, "\n")
 end
 
-if ... == nil then
+local module_name = ...
+if module_name == nil or module_name == "--full" then
     local report = M.run()
     print(M.format_summary(report))
     if arg and arg[1] == "--full" then print(M.format_rows(report)) end
