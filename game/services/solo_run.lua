@@ -76,6 +76,9 @@ function M.open_door(profile, session, destination_room_id)
     if session.combat then assert(session.combat.state == "won", "must resolve the current encounter before opening doors") end
     return expedition.open_door(profile, session, destination_room_id)
 end
+function M.inspect_hazard(session)
+    return expedition.inspect_hazard(session)
+end
 function M.resolve_hazard(profile, session, action)
     assert(session.state == "active", "expedition is not active")
     if session.combat then assert(session.combat.state == "won", "must resolve the current encounter before handling hazards") end

@@ -11,7 +11,7 @@ function M.start(profile, character_id, dungeon_id)
     for objective_id in pairs(dungeon.objectives or {}) do objectives[objective_id] = false end
     return { id = expedition_id, character_id = character_id, dungeon_id = dungeon_id,
         room_id = dungeon.start_room, visited = { [dungeon.start_room] = true },
-        discovered = {}, collected_rooms = {}, loot = {}, objectives = {},
+        discovered = {}, collected_rooms = {}, loot = {}, objectives = objectives,
         unlocked_doors = {}, hazards = {}, state = "active" }
 end
 function M.move(session, room_id)
@@ -54,6 +54,15 @@ function M.open_door(profile, session, destination_room_id)
     end
     session.unlocked_doors[destination_room_id] = true
     return true
+end
+function M.inspect_hazard(session)
+    assert(session.state == "active", "expedition is not active")
+    local room = dungeons.get(session.dungeon_id).rooms[session.room_id]
+    if not room.hazard then return nil end
+    return {
+        id = room.hazard.id, name = room.hazard.name, warning = room.hazard.warning,
+        damage = room.hazard.damage, state = session.hazards and session.hazards[session.room_id] or "armed",
+    }
 end
 function M.resolve_hazard(profile, session, action)
     assert(session.state == "active", "expedition is not active")
