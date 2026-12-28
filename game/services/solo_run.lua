@@ -76,6 +76,23 @@ function M.open_door(profile, session, destination_room_id)
     if session.combat then assert(session.combat.state == "won", "must resolve the current encounter before opening doors") end
     return expedition.open_door(profile, session, destination_room_id)
 end
+function M.inspect_hazard(session)
+    return expedition.inspect_hazard(session)
+end
+function M.resolve_hazard(profile, session, action)
+    assert(session.state == "active", "expedition is not active")
+    if session.combat then assert(session.combat.state == "won", "must resolve the current encounter before handling hazards") end
+    local hazard, state = expedition.resolve_hazard(profile, session, action)
+    if not hazard then return { status = state or "resolved", damage = 0 } end
+    if action == "disarm" then return { status = "disarmed", damage = 0 } end
+    local character = character_for(profile, session.character_id)
+    local damage = characters.apply_environmental_damage(character, hazard.damage)
+    local death_result
+    if character.health == 0 then
+        death_result = expedition.character_died(profile, session, "hazard-" .. session.id, "Killed by " .. hazard.name)
+    end
+    return { status = death_result and "dead" or "triggered", damage = damage, death_result = death_result }
+end
 function M.collect_room_loot(session)
     assert(session.state == "active", "expedition is not active")
     if session.combat then assert(session.combat.state == "won", "cannot loot before defeating the room enemy") end

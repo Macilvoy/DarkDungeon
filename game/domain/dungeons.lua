@@ -30,6 +30,11 @@ M.definitions = {
                 connections = { "entrance", "crypt" },
                 discovery = "The bones are stacked too neatly. Something has been feeding here.",
                 enemy = { id = "bone_archer", name = "Bone Archer", health = 14, power = 7, defense = 0 },
+                hazard = {
+                    id = "collapsing_bone_shelf", name = "Collapsing Bone Shelf",
+                    warning = "The stacked bones lean over a cracked floor. One careless step could bring the shelf down.",
+                    damage = 4,
+                },
                 loot = { iron_sword = 1 },
             },
             sanctum = { name = "Silent Sanctum", connections = { "crypt" }, exit = true, loot = { rusty_sword = 1 } },

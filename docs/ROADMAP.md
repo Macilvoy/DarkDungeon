@@ -21,7 +21,7 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Permanent death, character history, and detailed memorial records.
 - [x] Versioned profile shape and persistence adapter boundary.
 - [x] Pure Lua regression tests wired into CI.
-- [x] Version 1 to version 6 save migration, including active expedition, recruitment, character-history, and memorial metadata.
+- [x] Version 1 to version 7 save migration, including active expedition, recruitment, character-history, memorial, and hazard state.
 - [x] Primary/backup save recovery with explicit failure when both copies are invalid.
 - [ ] Character traits, injuries, abilities, and full progression balance.
 
@@ -50,7 +50,8 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Room loot, retreat, and exit-gated extraction.
 - [x] Operation-keyed expedition outcome application and unique expedition identifiers.
 - [x] Data-driven locked sanctum door, quest key, key consumption, and persisted unlock state.
-- [ ] Traps and environmental events.
+- [x] Telegraphed Ossuary shelf hazard with disarm-kit or damage resolution and persisted state.
+- [ ] Additional trap types and environmental events.
 - [ ] Status effects and richer enemy behavior.
 - [x] Objective completion tracking and extraction-gated prototype reward.
 - [ ] Supplies and additional objective reward types.
