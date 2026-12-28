@@ -92,6 +92,32 @@ test("guard action persists across application reload", function()
     application.retreat(resumed, "app-guard-retreat")
 end)
 
+test("guard action persists across application reload", function()
+    local stored
+    local adapter = {
+        save = function(key, value) stored = copy(value); return true end,
+        load = function() return copy(stored) end
+    }
+    local app = application.new(adapter)
+    local candidates = application.recruitment_candidates(app)
+    local hero = application.recruit_candidate(app, candidates[2].id)
+    application.select_character(app, hero.id)
+    application.start_expedition(app, "catacombs")
+    application.move(app, "ossuary")
+    assert(app.active_run.combat.enemy.intent == "aimed_shot")
+    application.defend(app)
+    local resumed = application.new(adapter)
+    assert(resumed.active_run.combat.guarding == true)
+    local damage, state = application.enemy_attack(resumed)
+    assert(damage == 5 and state == "player_turn")
+    assert(resumed.active_run.combat.enemy.intent == "strike")
+    while resumed.active_run.combat.state ~= "won" do
+        application.player_attack(resumed)
+        if resumed.active_run.combat.state == "enemy_turn" then application.enemy_attack(resumed) end
+    end
+    application.retreat(resumed, "app-guard-retreat")
+end)
+
 test("Ossuary hazard disarm state survives application reload", function()
     local stored
     local adapter = {
