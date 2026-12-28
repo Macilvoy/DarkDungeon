@@ -4,7 +4,9 @@ local M = {}
 function M.start(profile, character_id, dungeon_id)
     local dungeon = assert(dungeons.get(dungeon_id), "unknown dungeon")
     profiles.deploy(profile, character_id)
-    return { id = "expedition-" .. tostring(profile.next_character_id) .. "-" .. tostring(#profile.expedition_results + 1),
+    local run_number = profile.next_expedition_id or 1
+    profile.next_expedition_id = run_number + 1
+    return { id = "expedition-" .. tostring(run_number),
         character_id = character_id, dungeon_id = dungeon_id, room_id = dungeon.start_room,
         visited = { [dungeon.start_room] = true }, discovered = {}, collected_rooms = {}, loot = {}, state = "active" }
 end
