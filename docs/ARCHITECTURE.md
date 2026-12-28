@@ -41,7 +41,7 @@ Will own hub screens, exploration view, combat encounter view, transitions, HUD,
 - game/services/expedition.lua: room navigation, one-time discovery/loot, objective completion, extraction-gated objective rewards, retreat, permadeath resolution, and operation-keyed outcomes.
 - game/services/solo_run.lua: application-level encounter integration, equipment bonuses, encounter-gated navigation and looting, consumable use, combat rewards, and automatic death commitment.
 - game/services/application.lua: hub operations, solo expedition lifecycle, save-on-mutation, active-run restoration, and in-memory rollback on reported save failure.
-- game/services/save_migrations.lua: explicit version 1 to version 2 profile migration.
+- game/services/save_migrations.lua: explicit version 1 to version 3 profile and active-expedition migration.
 - game/services/save_service.lua: validated save/load, previous-good backup, and explicit primary/backup recovery.
 - platform/defold_save.lua: primary and backup sys.save/sys.load adapter.
 - tests/lua/test_gameplay.lua, tests/lua/test_solo_run.lua, and tests/lua/test_application.lua: Lua 5.1 regression and integration tests.
@@ -51,7 +51,7 @@ The Catacombs and combat values are prototype fixtures, not final balance. Turn-
 ## 4. Persistence
 The profile has a schema version and stable character and expedition identifiers. The application service persists each successful operation and stores the active expedition inside the profile so a browser reload can resume it. A save failure rolls the in-memory profile back to its pre-operation snapshot.
 
-Schema version 1 migrates to version 2. A validated previous-good backup supports primary-save recovery; if both copies are invalid, loading fails explicitly rather than silently resetting the roster. Backup/restore and migration still need browser-level QA before release. A client-side save is acceptable for solo prototyping but is never authoritative for online characters.
+Schema versions 1 and 2 migrate to version 3, including reconstruction of objective progress for older active expeditions. A validated previous-good backup supports primary-save recovery; if both copies are invalid, loading fails explicitly rather than silently resetting the roster. Backup/restore and migration still need browser-level QA before release. A client-side save is acceptable for solo prototyping but is never authoritative for online characters.
 
 ## 5. Multiplayer trust boundaries
 The party module currently models local party rules only. It does not provide matchmaking, transport, authentication, or security. For online play, a trusted service must own player and character ownership, party membership/readiness/voting, session state, combat outcomes, death, extraction, loot, and persistent profile updates.

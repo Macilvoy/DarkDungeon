@@ -32,11 +32,13 @@ test("application saves and resumes an active solo expedition", function()
     assert(resumed.active_run.id == run.id)
     assert(resumed.active_run.room_id == "crypt")
     assert(resumed.active_run.combat.state == "enemy_turn")
+    assert(resumed.active_run.objectives.silence_grave_watcher == false)
     application.enemy_attack(resumed)
     while resumed.active_run.combat.state ~= "won" do
         application.player_attack(resumed)
         if resumed.active_run.combat.state == "enemy_turn" then application.enemy_attack(resumed) end
     end
+    assert(resumed.active_run.objectives.silence_grave_watcher == true)
     application.collect_room_loot(resumed)
     application.move(resumed, "sanctum")
     application.collect_room_loot(resumed)

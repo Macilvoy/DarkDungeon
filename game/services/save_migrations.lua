@@ -1,15 +1,47 @@
+local dungeons = require "game.domain.dungeons"
 local M = {}
-local CURRENT_VERSION = 2
+local CURRENT_VERSION = 3
+
+local function migrate_to_v2(profile)
+    if profile.next_expedition_id == nil then profile.next_expedition_id = 1 end
+    if profile.expedition_results == nil then profile.expedition_results = {} end
+    profile.version = 2
+end
+
+local function migrate_to_v3(profile)
+    local run = profile.active_expedition
+    if run and type(run.objectives) ~= "table" then
+        run.objectives = {}
+        local dungeon = assert(dungeons.get(run.dungeon_id), "active expedition references an unknown dungeon")
+        for objective_id, definition in pairs(dungeon.objectives or {}) do
+            local completed = false
+            if definition.type == "defeat_enemy" then
+                completed = (run.encounter_wins or 0) > 0
+                if not completed and run.combat and run.combat.state == "won" then
+                    completed = run.combat.enemy and run.combat.enemy.id == definition.enemy_id or false
+                end
+            end
+            run.objectives[objective_id] = completed
+        end
+    end
+    profile.version = 3
+end
+
 function M.migrate(profile)
     assert(type(profile) == "table", "save profile must be a table")
-    if profile.version == 1 then
-        if profile.next_expedition_id == nil then profile.next_expedition_id = 1 end
-        if profile.expedition_results == nil then profile.expedition_results = {} end
-        profile.version = CURRENT_VERSION
-        return profile, true
+    local changed = false
+    while profile.version ~= CURRENT_VERSION do
+        if profile.version == 1 then
+            migrate_to_v2(profile)
+        elseif profile.version == 2 then
+            migrate_to_v3(profile)
+        else
+            error("unsupported save version: " .. tostring(profile.version))
+        end
+        changed = true
     end
-    assert(profile.version == CURRENT_VERSION, "unsupported save version: " .. tostring(profile.version))
-    return profile, false
+    return profile, changed
 end
+
 M.CURRENT_VERSION = CURRENT_VERSION
 return M

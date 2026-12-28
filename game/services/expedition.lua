@@ -35,6 +35,7 @@ function M.complete_objective(session, objective_id)
     assert(session.state == "active", "expedition is not active")
     local definitions = dungeons.get(session.dungeon_id).objectives or {}
     assert(definitions[objective_id], "unknown expedition objective")
+    session.objectives = session.objectives or {}
     if session.objectives[objective_id] then return false end
     session.objectives[objective_id] = true
     return true
