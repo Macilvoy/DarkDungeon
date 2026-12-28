@@ -33,7 +33,7 @@ Will own hub screens, exploration view, combat encounter view, transitions, HUD,
 - game/domain/classes.lua: initial data-driven Knight, Rogue, and Cleric definitions.
 - game/domain/character.lua: character creation, availability, damage, and experience progression.
 - game/domain/items.lua: initial item definitions and equipment bonuses.
-- game/domain/dungeons.lua: initial Catacombs room graph, enemy seed data, provisional primary objective/reward, and key-gated sanctum door.
+- game/domain/dungeons.lua: initial Catacombs room graph, Grave Watcher and optional Bone Archer encounters, provisional primary objective/reward, and key-gated sanctum door.
 - game/domain/combat.lua: combat turn resolver with equipment-derived defense input; turn-based pacing remains provisional.
 - game/services/profile.lua: profile, roster capacity, naming, equipment transfer, deployment, character history, extraction/retreat/death, memorial snapshots, and validation.
 - game/services/memorial.lua: defensive queries for memorial entries, individual records, and character history.
@@ -42,7 +42,7 @@ Will own hub screens, exploration view, combat encounter view, transitions, HUD,
 - game/services/hub.lua: available-character selection, paid stat training, and fixed-price item purchases.
 - game/services/expedition.lua: room navigation, one-time discovery/loot, key-gated doors, objective completion, extraction-gated objective rewards, retreat, permadeath resolution, and operation-keyed outcomes.
 - game/services/solo_run.lua: application-level encounter integration, equipment bonuses, encounter-gated navigation and looting, consumable use, combat rewards, and automatic death commitment.
-- scripts/combat_balance.lua: deterministic combat simulation across classes, equipment loadouts, starting health, and supply counts.
+- scripts/combat_balance.lua: deterministic combat simulation across both Catacombs encounters, classes, equipment loadouts, starting health, and supply counts.
 - game/services/application.lua: hub operations, solo expedition lifecycle, save-on-mutation, active-run restoration, and in-memory rollback on reported save failure.
 - game/services/save_migrations.lua: explicit version 1 to version 6 profile, active-expedition, recruitment-candidate, character-history, and memorial migration.
 - game/services/save_service.lua: validated save/load, previous-good backup, and explicit primary/backup recovery.
@@ -65,7 +65,7 @@ Clients send intents, not authoritative outcomes. Use a versioned protocol and t
 - Pure Lua 5.1 tests for domain invariants and service behavior.
 - Defold Bob HTML5 compile/package job.
 - Deterministic dungeon/combat fixtures for solo integration.
-- Combat balance sweep with survival/death coverage across the initial class/equipment/supply matrix.
+- Combat balance sweep with survival/death coverage across both encounters and the initial class/equipment/supply matrix.
 - Save/load/resume tests with an isolated adapter.
 - Browser integration tests after presentation wiring exists.
 - Authoritative multiplayer integration tests before online release.
