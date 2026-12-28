@@ -2,6 +2,10 @@ package.path = "./?.lua;./?/init.lua;" .. package.path
 local profiles = require "game.services.profile"
 local saves = require "game.services.save_service"
 local parties = require "game.services.party"
+local hub = require "game.services.hub"
+local expeditions = require "game.services.expedition"
+local dungeons = require "game.domain.dungeons"
+local combat = require "game.domain.combat"
 local characters = require "game.domain.character"
 local function test(name, callback)
     local ok, err = pcall(callback)
@@ -56,5 +60,45 @@ test("duplicate character ids rejected", function()
     local hero = profiles.recruit(profile, "Mara", "knight")
     table.insert(profile.roster, hero)
     assert(not pcall(profiles.validate, profile))
+end)
+test("hub selection, training and purchases", function()
+    local profile = profiles.new()
+    local hero = profiles.recruit(profile, "Mara", "knight")
+    assert(hub.select_character(profile, hero.id) == hero)
+    assert(hub.train(profile, hero.id, "power") == 25)
+    assert(hero.stats.power == 8 and profile.gold == 75)
+    assert(hub.buy_item(profile, "bandage", 2) == 20)
+    assert(profile.inventory.bandage == 4 and profile.gold == 55)
+    assert(not pcall(hub.train, profile, hero.id, "speed"))
+end)
+test("combat turns and enemy defeat", function()
+    local hero = require("game.domain.character").create("test-hero", "Mara", "knight")
+    local encounter = combat.new(dungeons.get("catacombs").rooms.crypt.enemy)
+    for round = 1, 3 do
+        combat.player_attack(encounter, hero, 2)
+        if encounter.state == "enemy_turn" then combat.enemy_attack(encounter, hero) end
+    end
+    assert(encounter.state == "won" and encounter.enemy.health == 0)
+    assert(hero.health < hero.stats.max_health)
+end)
+test("dungeon navigation, discovery, loot and extraction are isolated", function()
+    local profile = profiles.new()
+    local hero = profiles.recruit(profile, "Ilya", "rogue")
+    local run = expeditions.start(profile, hero.id, "catacombs")
+    assert(not pcall(expeditions.move, run, "sanctum"))
+    assert(expeditions.discover(run) ~= nil)
+    assert(expeditions.discover(run) == nil)
+    expeditions.move(run, "crypt")
+    assert(expeditions.collect_room_loot(run))
+    assert(not expeditions.collect_room_loot(run))
+    expeditions.move(run, "sanctum")
+    expeditions.collect_room_loot(run)
+    local result = expeditions.extract(profile, run, "outcome-001")
+    assert(result.outcome == "extracted" and hero.status == "available")
+    assert(profile.inventory.bandage == 3 and profile.inventory.rusty_sword == 2)
+    assert(not pcall(expeditions.extract, profile, run, "outcome-001"))
+    local second = expeditions.start(profile, hero.id, "catacombs")
+    expeditions.move(second, "crypt")
+    assert(expeditions.collect_room_loot(second))
 end)
 print("All Dark Dungeon gameplay tests passed.")
