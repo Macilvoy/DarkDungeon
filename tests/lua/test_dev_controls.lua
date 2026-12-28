@@ -55,6 +55,10 @@ test("keyboard command adapter supports optional hazard handling and blocks inva
     application.select_character(app, hero.id)
     controls.execute(app, "start")
     controls.execute(app, "ossuary")
+    assert(controls.status(app):match("intent=aimed_shot"))
+    controls.execute(app, "attack")
+    local enemy_message = controls.execute(app, "enemy")
+    assert(enemy_message:match("aimed_shot"), "debug feedback should report the enemy's telegraphed action")
     while app.active_run.combat.state ~= "won" do
         controls.execute(app, "attack")
         if app.active_run.combat.state == "enemy_turn" then controls.execute(app, "enemy") end
