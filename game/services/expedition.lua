@@ -6,7 +6,7 @@ function M.start(profile, character_id, dungeon_id)
     profiles.deploy(profile, character_id)
     return { id = "expedition-" .. tostring(profile.next_character_id) .. "-" .. tostring(#profile.expedition_results + 1),
         character_id = character_id, dungeon_id = dungeon_id, room_id = dungeon.start_room,
-        visited = { [dungeon.start_room] = true }, discovered = {}, loot = {}, state = "active" }
+        visited = { [dungeon.start_room] = true }, discovered = {}, collected_rooms = {}, loot = {}, state = "active" }
 end
 function M.move(session, room_id)
     assert(session.state == "active", "expedition is not active")
