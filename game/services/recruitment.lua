@@ -21,7 +21,7 @@ local function generate(profile)
     end
 end
 function M.get_candidates(profile)
-    if #profile.roster >= MAX_ROSTER_SIZE then return {} end
+    if profiles.roster_count(profile) >= MAX_ROSTER_SIZE then return {} end
     if type(profile.recruitment_candidates) ~= "table" then profile.recruitment_candidates = {} end
     if #profile.recruitment_candidates == 0 then generate(profile) end
     local cost = #profile.roster == 0 and 0 or RECRUITMENT_COST
@@ -32,7 +32,7 @@ function M.get_candidates(profile)
     return result
 end
 function M.recruit_candidate(profile, candidate_id)
-    assert(#profile.roster < MAX_ROSTER_SIZE, "roster is full")
+    assert(profiles.roster_count(profile) < MAX_ROSTER_SIZE, "roster is full")
     local index, candidate
     for i, entry in ipairs(profile.recruitment_candidates or {}) do
         if entry.id == candidate_id then index, candidate = i, entry; break end

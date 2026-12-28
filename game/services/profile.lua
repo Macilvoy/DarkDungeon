@@ -10,8 +10,13 @@ function M.new()
         inventory = { bandage = 2, rusty_sword = 1, leather_armor = 1 }, gold = 100, expedition_results = {},
         recruitment_cycle = 0, recruitment_candidates = {} }
 end
+function M.roster_count(profile)
+    local count = 0
+    for _, entry in ipairs(profile.roster) do if entry.status ~= "dead" then count = count + 1 end end
+    return count
+end
 function M.recruit(profile, name, class_id)
-    assert(#profile.roster < 8, "roster is full")
+    assert(M.roster_count(profile) < 8, "roster is full")
     local id = "adventurer-" .. tostring(profile.next_character_id)
     local entry = character.create(id, name, class_id)
     profile.next_character_id = profile.next_character_id + 1
@@ -67,7 +72,7 @@ function M.validate(profile)
     assert(type(profile.inventory) == "table" and type(profile.expedition_results) == "table", "invalid profile state")
     assert(type(profile.recruitment_cycle) == "number" and profile.recruitment_cycle >= 0 and profile.recruitment_cycle == math.floor(profile.recruitment_cycle), "invalid recruitment cycle")
     assert(type(profile.recruitment_candidates) == "table", "invalid recruitment candidates")
-    assert(#profile.roster <= 8, "roster exceeds its limit")
+    assert(M.roster_count(profile) <= 8, "roster exceeds its limit")
     local candidate_ids = {}
     for _, candidate in ipairs(profile.recruitment_candidates) do
         assert(type(candidate.id) == "string" and not candidate_ids[candidate.id], "duplicate or invalid candidate id")
