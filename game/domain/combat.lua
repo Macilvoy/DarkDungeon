@@ -13,9 +13,9 @@ function M.player_attack(encounter, character, weapon_bonus)
     if encounter.enemy.health == 0 then encounter.state = "won" else encounter.state = "enemy_turn" end
     return damage
 end
-function M.enemy_attack(encounter, character)
+function M.enemy_attack(encounter, character, armor_bonus)
     assert(encounter.state == "enemy_turn", "not the enemy's turn")
-    local damage = math.max(0, encounter.enemy.power - character.stats.defense)
+    local damage = math.max(0, encounter.enemy.power - character.stats.defense - (armor_bonus or 0))
     character.health = math.max(0, character.health - damage)
     if character.health == 0 then character.condition = "critical" end
     encounter.rounds = encounter.rounds + 1
