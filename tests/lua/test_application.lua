@@ -93,6 +93,33 @@ test("guard action persists across application reload", function()
 end)
 
 
+test("legacy active combat saves without intent metadata still resolve", function()
+    local stored = {
+        version = 7, next_character_id = 2, next_expedition_id = 2,
+        roster = {}, memorial = {}, inventory = {}, gold = 100, expedition_results = {},
+        recruitment_cycle = 0, recruitment_candidates = {}
+    }
+    local profiles = require "game.services.profile"
+    local hero = profiles.recruit(stored, "Legacy", "knight")
+    hero.status = "deployed"
+    stored.active_expedition = {
+        id = "expedition-legacy", character_id = hero.id, dungeon_id = "catacombs",
+        room_id = "crypt", state = "active", objectives = { silence_grave_watcher = false },
+        unlocked_doors = {}, hazards = {},
+        combat = {
+            enemy = { id = "grave_watcher", name = "Grave Watcher", health = 10, power = 5, defense = 1 },
+            state = "enemy_turn", rounds = 0, log = {}
+        }
+    }
+    local adapter = {
+        save = function(key, value) stored = copy(value); return true end,
+        load = function() return copy(stored) end
+    }
+    local app = application.new(adapter)
+    local damage, state = application.enemy_attack(app)
+    assert(damage == 1 and state == "player_turn")
+end)
+
 test("Ossuary hazard disarm state survives application reload", function()
     local stored
     local adapter = {

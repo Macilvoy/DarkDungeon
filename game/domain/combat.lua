@@ -21,6 +21,7 @@ function M.player_attack(encounter, character, weapon_bonus)
     assert(encounter.enemy.health > 0, "enemy is already defeated")
     local damage = math.max(1, character.stats.power + (weapon_bonus or 0) - encounter.enemy.defense)
     encounter.enemy.health = math.max(0, encounter.enemy.health - damage)
+    encounter.log = encounter.log or {}
     table.insert(encounter.log, { actor = "player", action = "attack", damage = damage })
     if encounter.enemy.health == 0 then encounter.state = "won" else encounter.state = "enemy_turn" end
     return damage
@@ -29,6 +30,7 @@ function M.defend(encounter)
     assert(encounter.state == "player_turn", "not the player's turn")
     encounter.guarding = true
     encounter.state = "enemy_turn"
+    encounter.log = encounter.log or {}
     table.insert(encounter.log, { actor = "player", action = "defend" })
     return true
 end
@@ -42,8 +44,9 @@ function M.enemy_attack(encounter, character, armor_bonus)
     if guarded then damage = math.ceil(damage / 2); encounter.guarding = false end
     character.health = math.max(0, character.health - damage)
     if character.health == 0 then character.condition = "critical" end
-    encounter.rounds = encounter.rounds + 1
-    encounter.enemy_turns = encounter.enemy_turns + 1
+    encounter.rounds = (encounter.rounds or 0) + 1
+    encounter.enemy_turns = (encounter.enemy_turns or 0) + 1
+    encounter.log = encounter.log or {}
     table.insert(encounter.log, { actor = "enemy", action = "attack", intent = intent, guarded = guarded, damage = damage })
     local sequence = encounter.enemy.intent_sequence
     if sequence and #sequence > 0 then encounter.enemy.intent = sequence[(encounter.enemy_turns % #sequence) + 1] end
