@@ -13,3 +13,6 @@ game_binding = /input/game.input_bindingc
 width = 1280
 height = 720
 high_dpi = 1
+
+[html5]
+scale_mode = fit
