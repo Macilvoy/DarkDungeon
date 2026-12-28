@@ -1,7 +1,7 @@
 local character = require "game.domain.character"
 local items = require "game.domain.items"
 local M = {}
-local SAVE_VERSION = 1
+local SAVE_VERSION = 2
 local function find_character(profile, id)
     for _, entry in ipairs(profile.roster) do if entry.id == id then return entry end end
 end

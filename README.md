@@ -15,7 +15,7 @@ The repository contains the Defold bootstrap, automated HTML5 build validation, 
 - Data-driven Knight, Rogue, and Cleric definitions.
 - Character creation, naming, stats, experience, and lifecycle.
 - Recruitment, roster, equipment transfer, inventory, deployment, permadeath, and memorial records.
-- Versioned profile and replaceable save adapter.
+- Versioned profile, explicit save migration, and primary/backup recovery.
 - Hub training and fixed-price purchases.
 - Catacombs navigation, encounter combat, consumables, loot, retreat, extraction, and permadeath integrated in a solo-run application service.
 - Four-player party cap, ready checks, and dungeon voting (local rules only).

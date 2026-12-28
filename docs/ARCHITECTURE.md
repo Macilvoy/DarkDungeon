@@ -41,7 +41,9 @@ Will own hub screens, exploration view, combat encounter view, transitions, HUD,
 - game/services/expedition.lua: room navigation, one-time discovery/loot, exit-gated extraction, retreat, permadeath resolution, and operation-keyed outcomes.
 - game/services/solo_run.lua: application-level encounter integration, equipment bonuses, encounter-gated navigation and looting, consumable use, combat rewards, and automatic death commitment.
 - game/services/application.lua: hub operations, solo expedition lifecycle, save-on-mutation, active-run restoration, and in-memory rollback on reported save failure.
-- game/services/save_service.lua: version-checked profile persistence boundary.
+- game/services/save_migrations.lua: explicit version 1 to version 2 profile migration.
+- game/services/save_service.lua: validated save/load, previous-good backup, and explicit primary/backup recovery.
+- platform/defold_save.lua: primary and backup sys.save/sys.load adapter.
 - platform/defold_save.lua: Defold sys.save/sys.load adapter.
 - tests/lua/test_gameplay.lua, tests/lua/test_solo_run.lua, and tests/lua/test_application.lua: Lua 5.1 regression and integration tests.
 

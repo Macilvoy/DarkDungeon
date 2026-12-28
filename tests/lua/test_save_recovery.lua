@@ -1,0 +1,70 @@
+package.path = "./?.lua;./?/init.lua;" .. package.path
+local profiles = require "game.services.profile"
+local saves = require "game.services.save_service"
+local function copy(value)
+    if type(value) ~= "table" then return value end
+    local result = {}
+    for key, item in pairs(value) do result[copy(key)] = copy(item) end
+    return result
+end
+local function test(name, callback)
+    local ok, err = pcall(callback)
+    if not ok then error(name .. ": " .. tostring(err)) end
+    print("PASS " .. name)
+end
+local function adapter_for(primary, backup)
+    local adapter = { primary = copy(primary), backup = copy(backup) }
+    function adapter.load(key) return copy(adapter.primary) end
+    function adapter.save(key, value) adapter.primary = copy(value); return true end
+    function adapter.load_backup(key) return copy(adapter.backup) end
+    function adapter.save_backup(key, value) adapter.backup = copy(value); return true end
+    return adapter
+end
+test("version one profiles migrate and persist as version two", function()
+    local old = profiles.new()
+    old.version = 1
+    old.next_expedition_id = nil
+    local adapter = adapter_for(old, nil)
+    local loaded = saves.load(adapter)
+    assert(loaded.version == 2 and loaded.next_expedition_id == 1)
+    assert(adapter.primary.version == 2)
+    assert(adapter.backup.version == 1)
+end)
+test("corrupt primary profile recovers from a valid backup", function()
+    local backup = profiles.new()
+    backup.version = 1
+    backup.next_expedition_id = nil
+    local adapter = adapter_for({ version = 99 }, backup)
+    local loaded = saves.load(adapter)
+    assert(loaded.version == 2 and loaded.next_expedition_id == 1)
+    assert(adapter.primary.version == 2)
+    assert(adapter.backup.version == 1)
+end)
+test("missing primary and backup create a new profile", function()
+    local adapter = adapter_for(nil, nil)
+    local loaded = saves.load(adapter)
+    assert(loaded.version == profiles.SAVE_VERSION and #loaded.roster == 0)
+end)
+test("two invalid save copies produce an explicit recovery error", function()
+    local adapter = adapter_for({ version = 99 }, { version = 88 })
+    assert(not pcall(saves.load, adapter))
+end)
+test("save snapshots the previous valid profile before replacement", function()
+    local old = profiles.new()
+    local adapter = adapter_for(old, nil)
+    local updated = copy(old)
+    updated.gold = 250
+    assert(saves.save(adapter, updated))
+    assert(adapter.primary.gold == 250)
+    assert(adapter.backup.gold == 100)
+end)
+test("backup write failure prevents replacing the primary save", function()
+    local old = profiles.new()
+    local adapter = adapter_for(old, nil)
+    adapter.save_backup = function() return false end
+    local updated = copy(old)
+    updated.gold = 999
+    assert(saves.save(adapter, updated) == false)
+    assert(adapter.primary.gold == 100)
+end)
+print("All save migration and recovery tests passed.")
