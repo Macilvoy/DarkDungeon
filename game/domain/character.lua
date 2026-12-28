@@ -21,6 +21,8 @@ function M.add_experience(entry, amount)
     while entry.experience >= entry.level * 100 do
         entry.experience = entry.experience - entry.level * 100
         entry.level = entry.level + 1
+        entry.history = entry.history or {}
+        table.insert(entry.history, { type = "level_up", level = entry.level })
         entry.stats.max_health = entry.stats.max_health + 2
         entry.stats.power = entry.stats.power + 1
         entry.health = math.min(entry.stats.max_health, entry.health + 2)

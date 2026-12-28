@@ -1,7 +1,13 @@
 local character = require "game.domain.character"
 local items = require "game.domain.items"
 local M = {}
-local SAVE_VERSION = 5
+local SAVE_VERSION = 6
+local function copy_value(value)
+    if type(value) ~= "table" then return value end
+    local result = {}
+    for key, item in pairs(value) do result[copy_value(key)] = copy_value(item) end
+    return result
+end
 local function find_character(profile, id)
     for _, entry in ipairs(profile.roster) do if entry.id == id then return entry end end
 end
@@ -20,6 +26,7 @@ function M.recruit(profile, name, class_id)
     local id = "adventurer-" .. tostring(profile.next_character_id)
     local entry = character.create(id, name, class_id)
     profile.next_character_id = profile.next_character_id + 1
+    table.insert(entry.history, { type = "recruited", class_id = class_id })
     table.insert(profile.roster, entry)
     return entry
 end
@@ -42,19 +49,33 @@ function M.equip(profile, id, item_id)
     entry.equipment[definition.slot] = item_id
     return entry
 end
-function M.deploy(profile, id)
+function M.deploy(profile, id, metadata)
     local entry = assert(find_character(profile, id), "character not found")
     assert(character.is_deployable(entry), "character is not available")
     entry.status = "deployed"
+    entry.history = entry.history or {}
+    metadata = metadata or {}
+    table.insert(entry.history, { type = "deployed", expedition_id = metadata.expedition_id, dungeon_id = metadata.dungeon_id })
     return entry
 end
-function M.return_from_expedition(profile, id, outcome)
+function M.return_from_expedition(profile, id, outcome, metadata)
     local entry = assert(find_character(profile, id), "character not found")
     assert(entry.status == "deployed", "character is not deployed")
     assert(outcome == "extracted" or outcome == "retreated" or outcome == "dead", "invalid outcome")
+    metadata = metadata or {}
+    entry.history = entry.history or {}
+    local event = {
+        type = outcome, expedition_id = metadata.expedition_id, dungeon_id = metadata.dungeon_id,
+        cause = metadata.cause, objectives = copy_value(metadata.objectives), gold_reward = metadata.gold_reward or 0,
+    }
+    table.insert(entry.history, event)
     if outcome == "dead" then
         entry.status = "dead"
-        table.insert(profile.memorial, { id = entry.id, name = entry.name, class_id = entry.class_id, level = entry.level })
+        table.insert(profile.memorial, {
+            id = entry.id, name = entry.name, class_id = entry.class_id, level = entry.level,
+            cause = metadata.cause or "Unknown", dungeon_id = metadata.dungeon_id,
+            expedition_id = metadata.expedition_id, history = copy_value(entry.history),
+        })
     else
         entry.status = "available"
     end
@@ -87,6 +108,11 @@ function M.validate(profile)
         assert(type(entry.id) == "string" and not ids[entry.id], "duplicate or invalid character id")
         ids[entry.id] = true
         assert(entry.status == "available" or entry.status == "deployed" or entry.status == "dead", "invalid character status")
+        assert(type(entry.history) == "table", "character history is missing")
+    end
+    for _, record in ipairs(profile.memorial) do
+        assert(type(record.id) == "string" and type(record.name) == "string", "invalid memorial record")
+        assert(type(record.history) == "table", "memorial history is missing")
     end
     if profile.active_expedition then
         local run = profile.active_expedition
