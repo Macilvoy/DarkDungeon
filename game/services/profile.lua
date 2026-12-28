@@ -1,0 +1,74 @@
+local character = require "game.domain.character"
+local items = require "game.domain.items"
+local M = {}
+local SAVE_VERSION = 1
+local function find_character(profile, id)
+    for _, entry in ipairs(profile.roster) do if entry.id == id then return entry end end
+end
+function M.new()
+    return { version = SAVE_VERSION, next_character_id = 1, roster = {}, memorial = {},
+        inventory = { bandage = 2, rusty_sword = 1, leather_armor = 1 }, expedition_results = {} }
+end
+function M.recruit(profile, name, class_id)
+    local id = "adventurer-" .. tostring(profile.next_character_id)
+    local entry = character.create(id, name, class_id)
+    profile.next_character_id = profile.next_character_id + 1
+    table.insert(profile.roster, entry)
+    return entry
+end
+function M.rename(profile, id, name)
+    local entry = assert(find_character(profile, id), "character not found")
+    assert(type(name) == "string" and name:match("%S"), "name is required")
+    entry.name = name
+    return entry
+end
+function M.equip(profile, id, item_id)
+    local entry = assert(find_character(profile, id), "character not found")
+    assert(character.is_deployable(entry), "character is not available")
+    local definition = assert(items.get(item_id), "unknown item")
+    assert(definition.slot ~= "consumable", "consumables cannot be equipped")
+    local count = profile.inventory[item_id] or 0
+    assert(count > 0, "item not owned")
+    local previous = entry.equipment[definition.slot]
+    profile.inventory[item_id] = count - 1
+    if previous then profile.inventory[previous] = (profile.inventory[previous] or 0) + 1 end
+    entry.equipment[definition.slot] = item_id
+    return entry
+end
+function M.deploy(profile, id)
+    local entry = assert(find_character(profile, id), "character not found")
+    assert(character.is_deployable(entry), "character is not available")
+    entry.status = "deployed"
+    return entry
+end
+function M.return_from_expedition(profile, id, outcome)
+    local entry = assert(find_character(profile, id), "character not found")
+    assert(entry.status == "deployed", "character is not deployed")
+    assert(outcome == "extracted" or outcome == "retreated" or outcome == "dead", "invalid outcome")
+    if outcome == "dead" then
+        entry.status = "dead"
+        table.insert(profile.memorial, { id = entry.id, name = entry.name, class_id = entry.class_id, level = entry.level })
+    else
+        entry.status = "available"
+    end
+    return entry
+end
+function M.add_item(profile, item_id, amount)
+    assert(items.get(item_id), "unknown item")
+    assert(type(amount) == "number" and amount > 0 and amount == math.floor(amount), "amount must be a positive integer")
+    profile.inventory[item_id] = (profile.inventory[item_id] or 0) + amount
+end
+function M.validate(profile)
+    assert(type(profile) == "table", "profile must be a table")
+    assert(profile.version == SAVE_VERSION, "unsupported save version")
+    assert(type(profile.roster) == "table" and type(profile.memorial) == "table", "invalid profile collections")
+    local ids = {}
+    for _, entry in ipairs(profile.roster) do
+        assert(type(entry.id) == "string" and not ids[entry.id], "duplicate or invalid character id")
+        ids[entry.id] = true
+        assert(entry.status == "available" or entry.status == "deployed" or entry.status == "critical" or entry.status == "dead", "invalid character status")
+    end
+    return true
+end
+M.SAVE_VERSION = SAVE_VERSION
+return M
