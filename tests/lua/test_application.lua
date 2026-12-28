@@ -66,6 +66,32 @@ test("application saves and resumes an active solo expedition", function()
     assert(#application.memorial_entries(loaded) == 0)
 end)
 
+test("Ossuary hazard disarm state survives application reload", function()
+    local stored
+    local adapter = {
+        save = function(key, value) stored = copy(value); return true end,
+        load = function() return copy(stored) end
+    }
+    local app = application.new(adapter)
+    local candidates = application.recruitment_candidates(app)
+    local hero = application.recruit_candidate(app, candidates[1].id)
+    application.select_character(app, hero.id)
+    application.buy_item(app, "disarm_kit", 1)
+    application.start_expedition(app, "catacombs")
+    application.move(app, "ossuary")
+    while app.active_run.combat.state ~= "won" do
+        application.player_attack(app)
+        if app.active_run.combat.state == "enemy_turn" then application.enemy_attack(app) end
+    end
+    assert(application.inspect_hazard(app).state == "armed")
+    assert(application.resolve_hazard(app, "disarm").status == "disarmed")
+    local resumed = application.new(adapter)
+    assert(resumed.active_run.hazards.ossuary == "disarmed")
+    application.collect_room_loot(resumed)
+    application.retreat(resumed, "app-ossuary-retreat")
+    assert(resumed.profile.inventory.iron_sword == 1)
+end)
+
 test("failed persistence rolls back the in-memory profile mutation", function()
     local stored
     local fail = false
