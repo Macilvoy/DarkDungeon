@@ -26,10 +26,10 @@ This remains a systems prototype: content is small, turn-based pacing is provisi
 ## Development
 1. Install Defold from https://defold.com/download/.
 2. Clone this repository and open game.project.
-3. Run pure domain tests with Lua 5.1: lua5.1 tests/lua/test_gameplay.lua and lua5.1 tests/lua/test_solo_run.lua.
+3. Run the Lua 5.1 suites: tests/lua/test_gameplay.lua, test_solo_run.lua, test_application.lua, test_save_recovery.lua, and test_recruitment.lua.
 4. Build the HTML5 target in Defold.
 
-GitHub Actions runs both Lua regression suites and the Defold HTML5 build on pushes and pull requests.
+GitHub Actions runs all five Lua regression/integration suites and the Defold HTML5 build on pushes and pull requests.
 
 ## Principles
 - Windows is the initial development environment; keep platform-specific APIs behind adapters.
