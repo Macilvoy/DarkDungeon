@@ -114,9 +114,9 @@ end
 
 function M.enemy_attack(app)
     return mutate(app, function()
-        local damage, state, result = solo.enemy_attack(app.profile, active_run(app))
+        local damage, state, result, intent = solo.enemy_attack(app.profile, active_run(app))
         if result then app.profile.active_expedition = nil end
-        return damage, state, result
+        return damage, state, result, intent
     end)
 end
 
