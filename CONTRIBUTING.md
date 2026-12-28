@@ -43,6 +43,10 @@ The starter project deliberately has no external art, audio, network service, or
 
 ## Pull requests and validation
 
+Every push to `main` and every pull request runs the GitHub Actions workflow `.github/workflows/defold-build.yml`. It downloads the current stable Defold Bob builder, resolves project dependencies, compiles the resources, and bundles the HTML5 target. Treat a failed workflow as a blocking project-build failure; inspect its job log and the `defold-html5-build-diagnostics` artifact before considering the change ready.
+
+The automated build is an editor-independent compile/package check. It does not replace visual playtesting in the Defold editor or browser.
+
 Before merging a gameplay change:
 - Build the project in Defold.
 - Test the changed flow manually.
