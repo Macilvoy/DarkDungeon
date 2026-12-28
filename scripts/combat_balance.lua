@@ -60,9 +60,9 @@ function M.run()
     local report = { total = 0, wins = 0, deaths = 0, max_actions = 0, defends = 0, by_class = {}, by_encounter = {}, rows = {} }
     local scenario_id = 0
     for _, encounter_room in ipairs(ENCOUNTERS) do
-        report.by_encounter[encounter_room] = { total = 0, wins = 0, deaths = 0, max_actions = 0 }
+        report.by_encounter[encounter_room] = { total = 0, wins = 0, deaths = 0, max_actions = 0, defends = 0 }
         for _, class_id in ipairs(classes.list()) do
-            report.by_class[class_id] = report.by_class[class_id] or { total = 0, wins = 0, deaths = 0, max_actions = 0 }
+            report.by_class[class_id] = report.by_class[class_id] or { total = 0, wins = 0, deaths = 0, max_actions = 0, defends = 0 }
             for _, loadout in ipairs(LOADOUTS) do
                 for _, health_ratio in ipairs(HEALTH_RATIOS) do
                     for _, bandages in ipairs(BANDAGE_COUNTS) do
@@ -74,6 +74,8 @@ function M.run()
                         local class_stats = report.by_class[class_id]
                         local encounter_stats = report.by_encounter[encounter_room]
                         class_stats.total, encounter_stats.total = class_stats.total + 1, encounter_stats.total + 1
+                        class_stats.defends = class_stats.defends + row.defends
+                        encounter_stats.defends = encounter_stats.defends + row.defends
                         if row.outcome == "survived" then
                             report.wins = report.wins + 1
                             class_stats.wins, encounter_stats.wins = class_stats.wins + 1, encounter_stats.wins + 1
@@ -98,22 +100,22 @@ function M.format_summary(report)
         local row = report.by_encounter[encounter]
         table.insert(lines, string.format("%s | %d | %d | %d | %d | %d", encounter, row.total, row.wins, row.deaths, row.max_actions, row.defends or 0))
     end
-    table.insert(lines, "Class | Scenarios | Survived | Deaths | Max actions")
+    table.insert(lines, "Class | Scenarios | Survived | Deaths | Max actions | Defends")
     for _, class_id in ipairs({ "knight", "rogue", "cleric" }) do
         local row = report.by_class[class_id]
-        table.insert(lines, string.format("%s | %d | %d | %d | %d", class_id, row.total, row.wins, row.deaths, row.max_actions))
+        table.insert(lines, string.format("%s | %d | %d | %d | %d | %d", class_id, row.total, row.wins, row.deaths, row.max_actions, row.defends))
     end
-    table.insert(lines, string.format("TOTAL | %d | %d | %d | %d", report.total, report.wins, report.deaths, report.max_actions))
+    table.insert(lines, string.format("TOTAL | %d | %d | %d | %d | %d", report.total, report.wins, report.deaths, report.max_actions, report.defends))
     table.insert(lines, "Matrix: two encounters, five equipment loadouts, three starting-health levels, and zero to two bandages.")
     return table.concat(lines, "\n")
 end
 
 function M.format_rows(report)
-    local lines = { "encounter,class,loadout,health_ratio,bandages,outcome,actions,remaining_health,bandages_used" }
+    local lines = { "encounter,class,loadout,health_ratio,bandages,outcome,actions,remaining_health,bandages_used,defends" }
     for _, row in ipairs(report.rows) do
         table.insert(lines, table.concat({
             row.encounter, row.class_id, row.loadout, tostring(row.health_ratio), tostring(row.starting_bandages),
-            row.outcome, tostring(row.actions), tostring(row.remaining_health), tostring(row.bandages_used)
+            row.outcome, tostring(row.actions), tostring(row.remaining_health), tostring(row.bandages_used), tostring(row.defends)
         }, ","))
     end
     return table.concat(lines, "\n")
