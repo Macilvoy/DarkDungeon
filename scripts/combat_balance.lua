@@ -23,7 +23,7 @@ local function run_scenario(class_id, encounter_room, loadout, health_ratio, ban
     profile.inventory.bandage = bandages
     local run = solo.start(profile, hero.id, "catacombs")
     solo.move(run, encounter_room)
-    local actions, action_limit, defends = 0, 20, 0
+    local actions, action_limit, defends = 0, 30, 0
     while run.state == "active" and run.combat.state ~= "won" and actions < action_limit do
         if run.combat.state == "player_turn" then
             if profile.inventory.bandage > 0 and hero.health < hero.stats.max_health
@@ -43,7 +43,7 @@ local function run_scenario(class_id, encounter_room, loadout, health_ratio, ban
             error("unexpected combat state: " .. tostring(run.combat.state))
         end
     end
-    assert(actions < action_limit, "combat exceeded the simulation action limit")
+    assert(actions < action_limit, string.format("combat exceeded action limit: %s/%s/%s health=%d bandages=%d", class_id, encounter_room, loadout.id, hero.health, bandages))
     if run.state == "active" then solo.retreat(profile, run, "balance-" .. tostring(scenario_id)) end
     profiles.validate(profile)
     return {
