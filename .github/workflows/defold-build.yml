@@ -18,6 +18,8 @@ jobs:
           sudo apt-get install --yes lua5.1
       - name: Run gameplay domain tests
         run: lua5.1 tests/lua/test_gameplay.lua
+      - name: Run solo expedition integration tests
+        run: lua5.1 tests/lua/test_solo_run.lua
   html5-build:
     name: Compile and bundle HTML5
     runs-on: ubuntu-latest

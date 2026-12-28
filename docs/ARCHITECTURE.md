@@ -30,16 +30,21 @@ Isolate local persistence, browser lifecycle, mobile lifecycle, input, networkin
 Will own hub screens, exploration view, combat encounter view, transitions, HUD, animation, and audio/visual feedback. It must display domain state rather than independently grant rewards or decide death/extraction outcomes. Visual implementation is intentionally postponed until the systems phases are complete.
 
 ## 3. Current implementation
-- game/domain/classes.lua: initial data-driven class definitions.
+- game/domain/classes.lua: initial data-driven Knight, Rogue, and Cleric definitions.
 - game/domain/character.lua: character creation, availability, damage, and experience progression.
-- game/domain/items.lua: initial item definitions.\n- game/domain/dungeons.lua: initial Catacombs room graph and enemy seed data.\n- game/domain/combat.lua: small turn-state combat resolver; turn-based pacing remains provisional.
+- game/domain/items.lua: initial item definitions and equipment bonuses.
+- game/domain/dungeons.lua: initial Catacombs room graph and enemy seed data.
+- game/domain/combat.lua: combat turn resolver with equipment-derived defense input; turn-based pacing remains provisional.
 - game/services/profile.lua: profile, recruitment, naming, equipment transfer, deployment, extraction/retreat/death, memorial, and validation.
-- game/services/party.lua: four-player cap, readiness, and dungeon voting. A tied vote remains unresolved; no tie rule has been invented.\n- game/services/hub.lua: available-character selection, paid stat training, and fixed-price item purchases.\n- game/services/expedition.lua: room navigation, one-time discovery/loot, exit-gated extraction, retreat, permadeath resolution, and operation-keyed outcomes.
+- game/services/party.lua: four-player cap, readiness, and dungeon voting. A tied vote remains unresolved; no tie rule has been invented.
+- game/services/hub.lua: available-character selection, paid stat training, and fixed-price item purchases.
+- game/services/expedition.lua: room navigation, one-time discovery/loot, exit-gated extraction, retreat, permadeath resolution, and operation-keyed outcomes.
+- game/services/solo_run.lua: application-level encounter integration, equipment bonuses, encounter-gated navigation and looting, consumable use, combat rewards, and automatic death commitment.
 - game/services/save_service.lua: version-checked profile persistence boundary.
 - platform/defold_save.lua: Defold sys.save/sys.load adapter.
-- tests/lua/test_gameplay.lua: Lua 5.1 regression tests, run by CI.
+- tests/lua/test_gameplay.lua and tests/lua/test_solo_run.lua: Lua 5.1 regression and solo-loop integration tests.
 
-This is still an early systems prototype, not a complete game loop. The dungeon graph, combat resolver, and hub economy are deliberately small test fixtures. Objective progression, richer enemy logic, consumable effects, complete application wiring, and online-authority services remain planned.
+The Catacombs and combat values are prototype fixtures, not final balance. Turn-based pacing remains provisional. This is a systems prototype; presentation and online authority are not yet implemented.
 
 ## 4. Persistence
 The prototype profile has a schema version and stable character IDs. The persistence service validates the profile before saving and after loading. The adapter is replaceable for tests and future platforms.
@@ -54,8 +59,8 @@ Clients send intents, not authoritative outcomes. Use a versioned protocol and t
 ## 6. Testing strategy
 - Pure Lua 5.1 tests for domain invariants and service behavior.
 - Defold Bob HTML5 compile/package job.
-- Add deterministic dungeon/combat fixtures as those modules arrive.
-- Add browser integration tests after application/presentation wiring exists.
-- Add authoritative multiplayer integration tests before online release.
+- Deterministic dungeon/combat fixtures for solo integration.
+- Browser integration tests after application/presentation wiring exists.
+- Authoritative multiplayer integration tests before online release.
 
 High-risk invariants: dead characters cannot be deployed; characters cannot be deployed twice; outcomes cannot be committed twice; rewards cannot be duplicated; clients cannot grant items or experience; a character cannot belong to two active expeditions; stale sessions cannot overwrite newer state.

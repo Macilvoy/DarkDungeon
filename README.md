@@ -11,23 +11,25 @@ A 1–4 player cooperative dark-fantasy dungeon RPG about building a roster of a
 Recruit and develop adventurers, prepare expeditions, explore hostile dungeons, fight, collect loot, and try to extract alive. Character death is permanent. Exploration is intended to be first-person; combat has a distinct encounter view. Visual and audio work is deliberately deferred until gameplay systems are implemented and tested.
 
 ## Development status
-The repository contains the Defold bootstrap, automated HTML5 build validation, and the first systems foundation:
+The repository contains the Defold bootstrap, automated HTML5 build validation, and a growing systems foundation:
 - Data-driven Knight, Rogue, and Cleric definitions.
 - Character creation, naming, stats, experience, and lifecycle.
 - Recruitment, roster, equipment transfer, inventory, deployment, permadeath, and memorial records.
 - Versioned profile and replaceable save adapter.
-- Four-player party cap, ready checks, and dungeon voting.
-- Lua 5.1 regression tests run in CI.
+- Hub training and fixed-price purchases.
+- Catacombs navigation, encounter combat, consumables, loot, retreat, extraction, and permadeath integrated in a solo-run application service.
+- Four-player party cap, ready checks, and dungeon voting (local rules only).
+- Lua 5.1 regression and solo-loop integration tests run in CI.
 
-Dungeon generation, combat, hub economy, a complete solo expedition, online matchmaking, and authoritative multiplayer are not complete yet. See docs/ROADMAP.md for remaining work.
+This remains a systems prototype: content is small, turn-based pacing is provisional, the Defold presentation is still a bootstrap, and online matchmaking/authority are not implemented. See docs/ROADMAP.md for remaining work.
 
 ## Development
 1. Install Defold from https://defold.com/download/.
 2. Clone this repository and open game.project.
-3. Run pure domain tests with Lua 5.1: lua5.1 tests/lua/test_gameplay.lua.
+3. Run pure domain tests with Lua 5.1: lua5.1 tests/lua/test_gameplay.lua and lua5.1 tests/lua/test_solo_run.lua.
 4. Build the HTML5 target in Defold.
 
-GitHub Actions runs both the Lua regression tests and Defold HTML5 build on pushes and pull requests.
+GitHub Actions runs both Lua regression suites and the Defold HTML5 build on pushes and pull requests.
 
 ## Principles
 - Windows is the initial development environment; keep platform-specific APIs behind adapters.
