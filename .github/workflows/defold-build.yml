@@ -22,6 +22,8 @@ jobs:
         run: lua5.1 tests/lua/test_solo_run.lua
       - name: Run application/session persistence tests
         run: lua5.1 tests/lua/test_application.lua
+      - name: Run save migration and recovery tests
+        run: lua5.1 tests/lua/test_save_recovery.lua
   html5-build:
     name: Compile and bundle HTML5
     runs-on: ubuntu-latest

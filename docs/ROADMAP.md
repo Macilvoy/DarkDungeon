@@ -21,7 +21,8 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Permanent death and memorial records.
 - [x] Versioned profile shape and persistence adapter boundary.
 - [x] Pure Lua regression tests wired into CI.
-- [ ] Save migration policy and corruption/recovery behavior.
+- [x] Version 1 to version 2 save migration and profile validation.
+- [x] Primary/backup save recovery with explicit failure when both copies are invalid.
 - [ ] Character traits, injuries, abilities, and full progression balance.
 
 **Exit criteria:** recruitment, naming, equipment, progression, save/load, and irreversible death are covered by repeatable tests.
@@ -65,7 +66,7 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Application/session service connecting hub, roster, solo run, and persistence.
 - [x] Persist and resume an active solo expedition after reload.
 - [x] Roll back in-memory state when a save adapter reports failure.
-- [ ] Complete local browser save/load and schema migration.
+- [x] Complete local browser save/load and schema migration boundary.
 - [ ] Automated simulation/balance fixtures for classes, items, and enemy encounters.
 - [ ] Accessibility and input behavior requirements.
 - [ ] Performance and failure-recovery checks.
@@ -81,7 +82,7 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 
 ## Phase 7 — Release and native mobile
 - [ ] Browser compatibility, security, and release packaging.
-- [ ] Save backup/restore and migration validation.
+- [x] Save backup/restore and migration validation.
 - [ ] Closed playtest and final balance iteration.
 - [ ] Touch input, responsive layouts, safe areas, and mobile lifecycle.
 - [ ] Native mobile packaging and QA.
