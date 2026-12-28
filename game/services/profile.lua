@@ -1,7 +1,7 @@
 local character = require "game.domain.character"
 local items = require "game.domain.items"
 local M = {}
-local SAVE_VERSION = 3
+local SAVE_VERSION = 4
 local function find_character(profile, id)
     for _, entry in ipairs(profile.roster) do if entry.id == id then return entry end end
 end
@@ -26,7 +26,7 @@ function M.equip(profile, id, item_id)
     local entry = assert(find_character(profile, id), "character not found")
     assert(character.is_deployable(entry), "character is not available")
     local definition = assert(items.get(item_id), "unknown item")
-    assert(definition.slot ~= "consumable", "consumables cannot be equipped")
+    assert(definition.slot == "weapon" or definition.slot == "armor" or definition.slot == "accessory", "item cannot be equipped")
     local count = profile.inventory[item_id] or 0
     assert(count > 0, "item not owned")
     local previous = entry.equipment[definition.slot]
@@ -76,6 +76,7 @@ function M.validate(profile)
         local run = profile.active_expedition
         assert(type(run) == "table" and run.state == "active" and type(run.character_id) == "string", "invalid active expedition")
         assert(type(run.objectives) == "table", "active expedition objectives are missing")
+        assert(type(run.unlocked_doors) == "table", "active expedition door state is missing")
         local deployed = find_character(profile, run.character_id)
         assert(deployed and deployed.status == "deployed", "active expedition character must be deployed")
     end

@@ -40,6 +40,10 @@ test("application saves and resumes an active solo expedition", function()
     end
     assert(resumed.active_run.objectives.silence_grave_watcher == true)
     application.collect_room_loot(resumed)
+    assert(application.open_door(resumed, "sanctum"))
+    local after_unlock = application.new(adapter)
+    assert(after_unlock.active_run.unlocked_doors.sanctum == true)
+    resumed = after_unlock
     application.move(resumed, "sanctum")
     application.collect_room_loot(resumed)
     local result = application.extract(resumed, "app-extract-1")
@@ -51,6 +55,7 @@ test("application saves and resumes an active solo expedition", function()
     assert(loaded.active_run == nil)
     assert(loaded.profile.roster[1].status == "available")
     assert(loaded.profile.inventory.bandage == 3)
+    assert((loaded.profile.inventory.crypt_key or 0) == 0)
 end)
 
 test("failed persistence rolls back the in-memory profile mutation", function()

@@ -4,6 +4,7 @@ M.definitions = {
     iron_sword = { name = "Iron Sword", slot = "weapon", power = 4, cost = 60 },
     leather_armor = { name = "Leather Armor", slot = "armor", defense = 1, cost = 30 },
     bandage = { name = "Bandage", slot = "consumable", healing = 8, stackable = true, cost = 10 },
+    crypt_key = { name = "Crypt Key", slot = "quest", stackable = false },
 }
 function M.get(item_id) return M.definitions[item_id] end
 return M

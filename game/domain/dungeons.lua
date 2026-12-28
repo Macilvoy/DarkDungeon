@@ -14,7 +14,13 @@ M.definitions = {
         },
         rooms = {
             entrance = { name = "Buried Gate", connections = { "crypt" }, discovery = "A cracked memorial names the dead." },
-            crypt = { name = "Flooded Crypt", connections = { "entrance", "sanctum" }, enemy = { id = "grave_watcher", name = "Grave Watcher", health = 18, power = 5, defense = 1 }, loot = { bandage = 1 } },
+            crypt = {
+                name = "Flooded Crypt",
+                connections = { "entrance", "sanctum" },
+                doors = { sanctum = { locked = true, key_id = "crypt_key", consume_key = true } },
+                enemy = { id = "grave_watcher", name = "Grave Watcher", health = 18, power = 5, defense = 1 },
+                loot = { bandage = 1, crypt_key = 1 },
+            },
             sanctum = { name = "Silent Sanctum", connections = { "crypt" }, exit = true, loot = { rusty_sword = 1 } },
         },
     },

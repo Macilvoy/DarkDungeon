@@ -1,13 +1,11 @@
 local dungeons = require "game.domain.dungeons"
 local M = {}
-local CURRENT_VERSION = 3
-
+local CURRENT_VERSION = 4
 local function migrate_to_v2(profile)
     if profile.next_expedition_id == nil then profile.next_expedition_id = 1 end
     if profile.expedition_results == nil then profile.expedition_results = {} end
     profile.version = 2
 end
-
 local function migrate_to_v3(profile)
     local run = profile.active_expedition
     if run and type(run.objectives) ~= "table" then
@@ -26,22 +24,25 @@ local function migrate_to_v3(profile)
     end
     profile.version = 3
 end
-
+local function migrate_to_v4(profile)
+    local run = profile.active_expedition
+    if run and type(run.unlocked_doors) ~= "table" then
+        run.unlocked_doors = {}
+        if run.visited and run.visited.sanctum then run.unlocked_doors.sanctum = true end
+    end
+    profile.version = 4
+end
 function M.migrate(profile)
     assert(type(profile) == "table", "save profile must be a table")
     local changed = false
     while profile.version ~= CURRENT_VERSION do
-        if profile.version == 1 then
-            migrate_to_v2(profile)
-        elseif profile.version == 2 then
-            migrate_to_v3(profile)
-        else
-            error("unsupported save version: " .. tostring(profile.version))
-        end
+        if profile.version == 1 then migrate_to_v2(profile)
+        elseif profile.version == 2 then migrate_to_v3(profile)
+        elseif profile.version == 3 then migrate_to_v4(profile)
+        else error("unsupported save version: " .. tostring(profile.version)) end
         changed = true
     end
     return profile, changed
 end
-
 M.CURRENT_VERSION = CURRENT_VERSION
 return M
