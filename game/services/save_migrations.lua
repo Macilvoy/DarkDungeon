@@ -59,8 +59,15 @@ local function migrate_to_v7(profile)
 end
 local function migrate_to_v8(profile)
     local run = profile.active_expedition
-    if run and type(run.objectives) == "table" and run.objectives.discover_ossuary == nil then
-        run.objectives.discover_ossuary = run.discovered and run.discovered.ossuary == true or false
+    if run then
+        if type(run.visited) ~= "table" then run.visited = {} end
+        if type(run.discovered) ~= "table" then run.discovered = {} end
+        if type(run.collected_rooms) ~= "table" then run.collected_rooms = {} end
+        if type(run.loot) ~= "table" then run.loot = {} end
+        if type(run.hazards) ~= "table" then run.hazards = {} end
+        if type(run.objectives) == "table" and run.objectives.discover_ossuary == nil then
+            run.objectives.discover_ossuary = run.discovered.ossuary == true
+        end
     end
     profile.version = 8
 end

@@ -124,6 +124,8 @@ function M.validate(profile)
         local run = profile.active_expedition
         assert(type(run) == "table" and run.state == "active" and type(run.character_id) == "string", "invalid active expedition")
         assert(type(run.objectives) == "table", "active expedition objectives are missing")
+        assert(type(run.visited) == "table" and type(run.discovered) == "table", "active expedition room state is missing")
+        assert(type(run.collected_rooms) == "table" and type(run.loot) == "table", "active expedition loot state is missing")
         assert(type(run.unlocked_doors) == "table", "active expedition door state is missing")
         assert(type(run.hazards) == "table", "active expedition hazard state is missing")
         for room_id, state in pairs(run.hazards) do
