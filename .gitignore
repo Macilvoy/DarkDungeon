@@ -1,5 +1,6 @@
 # Defold generated/build output
 build/
+dist/
 .cache/
 *.dSYM/
 
