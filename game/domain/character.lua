@@ -35,4 +35,11 @@ function M.apply_damage(entry, amount)
     if entry.health == 0 then entry.condition = "critical" end
     return dealt
 end
+function M.apply_environmental_damage(entry, amount)
+    assert(type(amount) == "number" and amount >= 0, "environmental damage must be non-negative")
+    local dealt = math.min(entry.health, amount)
+    entry.health = math.max(0, entry.health - dealt)
+    if entry.health == 0 then entry.condition = "critical" end
+    return dealt
+end
 return M

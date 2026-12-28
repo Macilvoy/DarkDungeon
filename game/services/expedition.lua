@@ -11,13 +11,16 @@ function M.start(profile, character_id, dungeon_id)
     for objective_id in pairs(dungeon.objectives or {}) do objectives[objective_id] = false end
     return { id = expedition_id, character_id = character_id, dungeon_id = dungeon_id,
         room_id = dungeon.start_room, visited = { [dungeon.start_room] = true },
-        discovered = {}, collected_rooms = {}, loot = {}, objectives = objectives,
-        unlocked_doors = {}, state = "active" }
+        discovered = {}, collected_rooms = {}, loot = {}, objectives = {},
+        unlocked_doors = {}, hazards = {}, state = "active" }
 end
 function M.move(session, room_id)
     assert(session.state == "active", "expedition is not active")
     local dungeon = dungeons.get(session.dungeon_id)
     local room = dungeon.rooms[session.room_id]
+    if room.hazard then
+        assert(session.hazards and session.hazards[session.room_id], "must resolve the room hazard before leaving")
+    end
     local connected = false
     for _, id in ipairs(room.connections) do if id == room_id then connected = true end end
     assert(connected, "room is not connected")
@@ -52,6 +55,25 @@ function M.open_door(profile, session, destination_room_id)
     session.unlocked_doors[destination_room_id] = true
     return true
 end
+function M.resolve_hazard(profile, session, action)
+    assert(session.state == "active", "expedition is not active")
+    local room = dungeons.get(session.dungeon_id).rooms[session.room_id]
+    local hazard = assert(room.hazard, "there is no hazard in this room")
+    session.hazards = session.hazards or {}
+    if session.hazards[session.room_id] then return nil, session.hazards[session.room_id] end
+    if action == "disarm" then
+        local count = profile.inventory.disarm_kit or 0
+        assert(count > 0, "a disarm kit is required")
+        if count == 1 then profile.inventory.disarm_kit = nil
+        else profile.inventory.disarm_kit = count - 1 end
+        session.hazards[session.room_id] = "disarmed"
+    elseif action == "trigger" then
+        session.hazards[session.room_id] = "triggered"
+    else
+        error("unknown hazard action")
+    end
+    return hazard, session.hazards[session.room_id]
+end
 function M.discover(session)
     assert(session.state == "active", "expedition is not active")
     local room = dungeons.get(session.dungeon_id).rooms[session.room_id]
@@ -71,6 +93,7 @@ end
 function M.collect_room_loot(session)
     assert(session.state == "active", "expedition is not active")
     local room = dungeons.get(session.dungeon_id).rooms[session.room_id]
+    if room.hazard then assert(session.hazards and session.hazards[session.room_id], "must resolve the room hazard before looting") end
     if not room.loot or session.collected_rooms[session.room_id] then return false end
     for item, amount in pairs(room.loot) do session.loot[item] = (session.loot[item] or 0) + amount end
     session.collected_rooms[session.room_id] = true

@@ -127,6 +127,14 @@ end
 function M.open_door(app, destination_room_id)
     return mutate(app, function() return solo.open_door(app.profile, active_run(app), destination_room_id) end)
 end
+function M.resolve_hazard(app, action)
+    return mutate(app, function()
+        local result = solo.resolve_hazard(app.profile, active_run(app), action)
+        if result.death_result then app.profile.active_expedition = nil end
+        return result
+    end)
+end
+
 function M.collect_room_loot(app)
     return mutate(app, function() return solo.collect_room_loot(active_run(app)) end)
 end
