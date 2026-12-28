@@ -196,6 +196,8 @@ Possible objectives:
 
 Initial thematic dungeon candidates:
 - **Catacombs:** undead, tombs, narrow corridors, and traps.
+
+The first Catacombs systems fixture has a provisional primary objective: defeat the Grave Watcher in the Flooded Crypt. Its prototype reward is 25 gold, granted only when the adventurer extracts. The objective and reward values are placeholders for playtesting, not locked economy or combat balance.
 - **Blighted Village:** disease, abandoned homes, and hostile inhabitants.
 - **Sunken Temple:** occult threats, rituals, and curses.
 - **Forgotten Mine:** subterranean creatures, unstable tunnels, and valuable materials.
