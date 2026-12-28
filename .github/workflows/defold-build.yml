@@ -28,6 +28,8 @@ jobs:
         run: lua5.1 tests/lua/test_recruitment.lua
       - name: Run memorial/history tests
         run: lua5.1 tests/lua/test_memorial.lua
+      - name: Run deterministic combat balance fixtures
+        run: lua5.1 tests/lua/test_balance.lua
   html5-build:
     name: Compile and bundle HTML5
     runs-on: ubuntu-latest
