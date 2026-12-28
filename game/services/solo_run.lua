@@ -55,12 +55,14 @@ function M.use_bandage(profile, session)
     local character = character_for(profile, session.character_id)
     assert(character.health > 0, "a dead character cannot use items")
     local definition = assert(items.get("bandage"), "bandage definition missing")
+    if session.combat then assert(session.combat.state == "player_turn", "cannot use a consumable outside the player's turn") end
     local count = profile.inventory.bandage or 0
     assert(count > 0, "no bandages available")
     assert(character.health < character.stats.max_health, "character is already at full health")
     local healed = math.min(definition.healing, character.stats.max_health - character.health)
     profile.inventory.bandage = count - 1
     character.health = character.health + healed
+    if session.combat then session.combat.state = "enemy_turn" end
     return healed
 end
 function M.collect_room_loot(session)
