@@ -19,6 +19,15 @@ Codex is not required or part of this workflow.
 
 The starter project deliberately has no external art, audio, network service, or third-party runtime dependency.
 
+## Browser build and testing
+
+- In Defold, use **Project → Build HTML5** for a quick local browser test.
+- For a distributable build, use **Project → Bundle…** and select **HTML5**.
+- Serve the resulting bundle over HTTP when testing it outside the editor. For example, open PowerShell in the exported bundle directory and run:
+  `python -m http.server 8000`
+  Then visit `http://localhost:8000`.
+- Do not test an HTML5 bundle by opening `index.html` directly with a `file://` URL. Browser loading of WebAssembly and related resources requires an HTTP server.
+
 ## Working agreements
 
 - Keep changes focused and commit-sized.
