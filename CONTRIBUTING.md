@@ -1,0 +1,48 @@
+# Contributing and local development
+
+## Required tools
+
+- Windows 10/11 for the initial development workflow.
+- Current stable Defold editor: https://defold.com/download/
+- Git for Windows.
+- A GitHub account with access to https://github.com/Macilvoy/DarkDungeon.
+
+Codex is not required or part of this workflow.
+
+## Open and run
+
+1. Clone the repository:
+   `git clone https://github.com/Macilvoy/DarkDungeon.git`
+2. Open `game.project` from the repository root in Defold.
+3. Use Defold's **Project → Build** / **Project → Build and Run** commands.
+4. The initial bootstrap should start and print a short startup message in the console. Escape requests application exit.
+
+The starter project deliberately has no external art, audio, network service, or third-party runtime dependency.
+
+## Working agreements
+
+- Keep changes focused and commit-sized.
+- Update the GDD when player-facing rules change.
+- Update the architecture document when module boundaries, persistence, networking, or platform strategy change.
+- Update the roadmap when milestones or acceptance criteria change.
+- Record decisions that materially constrain future work in `docs/DECISIONS.md`.
+- Do not commit secrets, API keys, credentials, local save files, generated build output, or private player data.
+- Prefer complete, runnable features over disconnected snippets.
+- Keep platform-specific behavior behind adapters; gameplay rules must not depend directly on browser or mobile APIs.
+- Preserve Windows as the current development environment while keeping the project portable.
+- Use temporary placeholder art only where needed. Do not treat placeholders as final visual direction.
+
+## Pull requests and validation
+
+Before merging a gameplay change:
+- Build the project in Defold.
+- Test the changed flow manually.
+- Test at the intended browser viewport(s) when web-facing behavior changes.
+- Check that a character death, reward, or extraction cannot be applied twice.
+- Update relevant documentation.
+
+Multiplayer/server changes additionally require tests for duplicate messages, reconnects, stale sessions, and malicious client claims before they are considered release-ready.
+
+## Asset policy
+
+Track source assets and runtime-ready assets when licensing permits. Keep a short source/license note for externally sourced assets. Do not add generated final artwork to this repository until the art direction and asset ownership are clear.

@@ -1,0 +1,15 @@
+; Dark Dungeon - Defold project configuration
+[project]
+title = Dark Dungeon
+version = 0.1.0
+
+[bootstrap]
+main_collection = /main/main.collection
+
+[input]
+game_binding = /input/game.input_binding
+
+[display]
+width = 1280
+height = 720
+high_dpi = 1

@@ -1,0 +1,17 @@
+# Defold generated/build output
+build/
+.cache/
+*.dSYM/
+
+# Editor / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Local-only configuration and secrets
+.env
+.env.*
+!.env.example
+*.local

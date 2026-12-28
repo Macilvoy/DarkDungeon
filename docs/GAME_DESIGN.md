@@ -1,0 +1,355 @@
+# Dark Dungeon — Game Design Document
+
+**Status:** Draft 0.2  
+**Purpose:** Shared product definition for the first playable prototype.  
+**Audience:** Design, gameplay, art, and engineering.
+
+## 1. High concept
+
+Dark Dungeon is a 2D dark-fantasy cooperative dungeon RPG for 1–4 players. Players recruit and manage a persistent roster of adventurers, prepare expeditions, explore dangerous dungeons, fight enemies, recover rewards, and attempt to return alive.
+
+Characters are not disposable loadout slots. Players name, customize, equip, train, and develop them. If a character dies, that character is permanently lost. The emotional target is the tension of a high-risk XCOM 2 mission: a veteran's death should matter because the player remembers the investment and the history behind that character.
+
+The game combines:
+- *Darkest Dungeon*: party/roster management, classes, progression, tactical pressure, and expedition rewards.
+- *Fear & Hunger*: oppressive atmosphere, unsettling discoveries, brutal encounters, and consequential survival decisions.
+- *Dark and Darker*: equipment preparation, dungeon expeditions, multiplayer grouping, and extraction-oriented risk/reward.
+- *XCOM 2*: attachment to developed characters and meaningful permanent losses.
+- *Vermis*: bleak, mysterious medieval-fantasy illustration language.
+
+These are inspirations, not specifications to copy. Dark Dungeon must develop its own setting, characters, mechanics, and visual identity.
+
+## 2. Design pillars
+
+1. **Attachment creates stakes.** Characters have names, appearance, class identity, progression, and a persistent history.
+2. **Danger is communicated, not arbitrary.** Players should be able to read clues and make informed but difficult decisions.
+3. **Every expedition asks for commitment.** Supplies, equipment, health, information, and time are limited.
+4. **Survival is an achievement.** Returning alive with loot is meaningful even when the main objective is incomplete.
+5. **Cooperation creates both strength and responsibility.** Party members can help one another, but shared danger and individual loss remain real.
+6. **Atmosphere supports mechanics.** Camera, lighting, sound, interface, and encounter pacing reinforce vulnerability.
+
+## 3. Player experience and session loop
+
+### Hub
+
+The hub is the persistent management space. Its initial functions:
+- Recruit new adventurers.
+- View and manage the character roster.
+- Inspect character class, attributes, traits, level, injuries, and history.
+- Rename and customize supported appearance options.
+- Equip weapons, armor, accessories, and consumables.
+- Train or improve characters.
+- Manage storage and expedition resources.
+- Upgrade facilities as the progression system expands.
+- Visit a memorial for fallen adventurers.
+- Select solo or multiplayer expedition.
+
+The first launch begins with recruitment. The player chooses their first adventurer from a small candidate selection; the exact candidate generation and recruitment economy remain to be tuned.
+
+### Expedition
+
+1. Choose solo or create/join a party.
+2. Select one character per player for the initial multiplayer model (provisional).
+3. Ready up in the party lobby.
+4. Select a dungeon. In groups, players vote; ties are resolved by a transparent deterministic rule or random selection (to be decided).
+5. Load the expedition and explore.
+6. Encounter enemies, hazards, discoveries, and objectives.
+7. Decide whether to continue, retreat, or extract when the game rules permit.
+8. Resolve character outcomes, loot, experience, and persistent changes.
+9. Return to the hub and prepare again.
+
+### Repeat loop
+
+Recruit → prepare → group → choose destination → explore/fight → extract or fail → resolve permanent consequences → improve the roster/hub → repeat.
+
+## 4. Camera and presentation — defining requirement
+
+The game uses two distinct gameplay camera modes. This replaces the earlier side-view/side-scrolling exploration proposal.
+
+### 4.1 Exploration: first-person view
+
+- The camera represents the active adventurer's eyes and looks forward into the environment.
+- No visible hands, weapons, or first-person arms.
+- The player sees the corridor, room, doorway, object, or threat in front of them.
+- Composition should feel claustrophobic, oppressive, and menacing rather than like a wide tactical map.
+- Visibility is intentionally constrained by architecture, darkness, fog, light sources, and sightlines.
+- Environmental clues, distant movement, silhouettes, sound, and subtle animation foreshadow danger.
+- Exploration should make the player feel physically present and vulnerable.
+- Interaction prompts should be diegetic or restrained; avoid filling the view with conventional HUD clutter.
+
+The desired reference is the first-person fantasy presentation in the article/video reference supplied by the creator, but without visible hands. The target is an unsettling first-person dungeon perspective, not a direct recreation of another game's assets or scenes.
+
+### 4.2 Combat: encounter view
+
+- Combat transitions into a dedicated encounter composition inspired by the battle presentation of *Fear & Hunger*.
+- The camera is positioned behind the adventurer and faces what is in front of them: the threat/enemy side of the encounter.
+- The active adventurer is visible as a complete character, not just a first-person weapon or hands.
+- When a character takes an action, that character receives clear visual focus and performs the action.
+- Enemies must remain visually readable; attack intent, damage, status effects, and action results need clear feedback.
+- The active character's class, equipment, injuries, and appearance should be visible enough to reinforce player attachment.
+- The switch into combat should be a deliberate dramatic beat; returning to exploration should restore the first-person viewpoint.
+
+Exact camera angle, perspective distortion, party arrangement, enemy layout, and animation style will be proven in an early visual prototype.
+
+### 4.3 Art direction
+
+- 2D-first production approach with layered depth and carefully composed perspective scenes; use 2.5D techniques only where they materially improve depth or lighting.
+- Dramatic illustrated character art inspired by the mood and silhouette language of *Darkest Dungeon*.
+- Bleak, mysterious, medieval illustration influence from *Vermis*.
+- Restrained palette, strong silhouettes, worn materials, deliberate negative space, and selective high-contrast effects.
+- Avoid generic glossy fantasy, excessive UI decoration, and bright saturated environments.
+- No final generated artwork is being created as part of this repository setup. Placeholder art is acceptable for prototypes.
+
+## 5. Characters and roster
+
+### Character identity
+
+Each persistent character should support:
+- Unique persistent ID.
+- Player ownership.
+- Name chosen or edited by the player.
+- Class.
+- Appearance/skin configuration.
+- Base attributes and derived combat statistics.
+- Level and experience.
+- Equipped items and inventory references.
+- Abilities.
+- Traits/quirks (later milestone).
+- Injuries/conditions (later milestone).
+- Recruitment origin and expedition history.
+- Lifecycle status: available, deployed, dead, or other explicitly modeled state.
+
+Names and cosmetic appearance must not affect server authority or be trusted as identifiers.
+
+### Initial class candidates
+
+The following are candidate archetypes, not a locked launch roster:
+
+- **Knight:** durable frontline defender; protection and reliable melee.
+- **Rogue:** mobility, precision, traps, and opportunistic damage.
+- **Cleric:** healing, protection, and supernatural resistance.
+- **Occultist:** curses, rituals, and high-risk supernatural abilities.
+- **Ranger:** ranged damage, scouting, and hunting utility.
+- **Barbarian:** aggressive melee damage and high-risk attacks.
+
+Start with a smaller class subset for the first playable build. Class identity should come from distinct decisions and abilities, not just different numerical bonuses.
+
+### Recruitment
+
+The first launch requires the player to recruit their first character. Later, recruitment expands the roster and replaces losses. Candidate quality, recruitment costs, refresh rules, and roster limits are open balance decisions.
+
+### Progression and attachment
+
+Characters may gain experience, levels, class abilities, equipment specialization, traits, and cosmetic options. Their expedition history should record meaningful accomplishments and notable events. A memorial should preserve the identity and story of fallen characters without restoring them to active play.
+
+## 6. Permadeath, injury, and expedition outcomes
+
+### Permadeath
+
+- A confirmed dead character is permanently unavailable for future play.
+- Death removes the character from the active roster and prevents revival through ordinary progression systems.
+- Their memorial record may remain.
+- Character death and reward resolution must be idempotent: retries or duplicate messages cannot duplicate rewards or reverse death.
+- A failed expedition does not automatically imply every deployed character dies. Outcomes must be resolved per character according to explicit rules.
+
+### Downed state and rescue
+
+A provisional design is to distinguish a downed/critical state from final death. Teammates may have a limited opportunity to stabilize, rescue, or extract a downed character. The rules, time window, and whether revival is possible during combat are not yet locked.
+
+### Equipment loss
+
+The fate of equipment on death is an open decision. Options include loss, recoverable corpse/container loot, or partial recovery. The chosen rule must be clear before an expedition begins and must not permit duplication.
+
+### Expedition outcomes
+
+At minimum:
+- Successful objective + extraction.
+- Partial objective + extraction.
+- Retreat/escape.
+- Character death.
+- Total party failure.
+- Disconnect/abandonment resolution in multiplayer.
+
+The game should reward survival and meaningful accomplishments without making every failed objective a total loss.
+
+## 7. Dungeon exploration and content
+
+Dungeons are made of connected spaces, corridors, rooms, thresholds, and points of interest. The initial implementation may use handcrafted layouts; procedural generation is not a prerequisite for the first playable build.
+
+Possible interactions:
+- Doors, locks, keys, and hidden passages.
+- Traps and environmental hazards.
+- Chests, caches, and relics.
+- Altars, rituals, and cursed objects.
+- NPCs, prisoners, and remnants of previous expeditions.
+- Secret rooms and optional objectives.
+- Environmental puzzles and mechanisms.
+
+Possible objectives:
+- Retrieve an artifact.
+- Defeat a named enemy or boss.
+- Rescue someone.
+- Destroy or activate an object.
+- Recover a missing expedition's remains.
+- Gather a rare resource.
+- Explore and map a dangerous region.
+
+Initial thematic dungeon candidates:
+- **Catacombs:** undead, tombs, narrow corridors, and traps.
+- **Blighted Village:** disease, abandoned homes, and hostile inhabitants.
+- **Sunken Temple:** occult threats, rituals, and curses.
+- **Forgotten Mine:** subterranean creatures, unstable tunnels, and valuable materials.
+
+These are placeholders for setting development, not confirmed final locations.
+
+## 8. Combat
+
+Combat is a distinct mode with the encounter camera described above. Combat pacing is not yet confirmed. A turn-based tactical model is the current recommended prototype because it supports deliberate decisions, readable class roles, and high-stakes consequences, but real-time or hybrid alternatives remain open until the combat prototype is reviewed.
+
+Combat systems to explore:
+- Class-specific actions and abilities.
+- Weapon and armor properties.
+- Enemy intent and readable telegraphs.
+- Positioning or target selection appropriate to the chosen camera model.
+- Damage types, armor, resistances, and critical effects.
+- Bleeding, poison, infection, curses, and other conditions.
+- Injuries and lasting consequences.
+- Limited healing and consumables.
+- Enemy behavior patterns and boss mechanics.
+
+The design goal is not inflated enemy health. Difficulty should come from meaningful threats, limited resources, enemy combinations, uncertainty, and the cost of mistakes.
+
+## 9. Survival and supplies
+
+Potential expedition supplies:
+- Food and water (if hunger/thirst are included).
+- Light sources.
+- Healing items and bandages.
+- Antidotes and disease treatment.
+- Keys, tools, and ritual components.
+- Ammunition or class-specific consumables.
+
+Supply pressure should create decisions, not busywork. The exact survival meters and their frequency need prototype testing before they become permanent systems.
+
+## 10. Loot, economy, and hub progression
+
+Potential rewards:
+- Currency.
+- Weapons, armor, accessories.
+- Consumables.
+- Crafting materials.
+- Relics and unique items.
+- Recruitment resources.
+- Facility upgrade materials.
+- Cosmetic unlocks.
+
+Reward categories should support distinct goals: character survival/progression, roster recovery, equipment improvement, and long-term hub development. Avoid an economy that makes permanent death trivial to bypass.
+
+Hub facilities may include recruitment, training, storage, crafting, healing/recovery, and memorial services. Facility upgrades should unlock options and choices rather than only increase numbers.
+
+## 11. Multiplayer
+
+### Scope
+
+- 1–4 players per expedition.
+- Solo play is a first-class mode, not merely multiplayer with missing players.
+- Provisional model: each player brings and controls one adventurer.
+- Party matchmaking should evoke the discovery/social feeling of *Dark Souls*, while using a reliable session-based online system rather than imitating its networking implementation.
+
+### Party flow
+
+1. Player chooses solo or multiplayer.
+2. Player creates/joins matchmaking or an invite-only party.
+3. Each player selects an available character.
+4. Party enters a preparation lobby.
+5. Each participant marks ready.
+6. Party chooses a dungeon through voting.
+7. A tie is resolved by a documented rule.
+8. Server creates/starts the expedition session.
+9. Players explore and resolve encounters.
+10. Server commits outcomes and returns survivors/rewards to persistent profiles.
+
+### Cooperative rules to decide
+
+- Downed player rescue and final death timing.
+- Whether a disconnected player can reconnect.
+- How a disconnected character behaves while absent.
+- Loot ownership, sharing, and trading.
+- Whether all surviving players must extract together.
+- Party dissolution and leader transfer.
+- AFK and abandonment handling.
+
+The server must resolve these rules consistently. Clients must not be able to claim a successful extraction, revive a dead character, or grant themselves loot.
+
+## 12. Platforms and accessibility
+
+- First target: browser game.
+- Engine: Defold.
+- Development environment: Windows.
+- Later target: native mobile app.
+- Use input abstraction for keyboard/mouse and touch.
+- Design interfaces to scale across desktop and mobile aspect ratios.
+- Keep gameplay rules independent of platform-specific APIs.
+- Consider reduced-motion, readable text, scalable UI, and remappable controls as the interface matures.
+
+## 13. First playable scope
+
+The first playable build should validate the distinctive game experience rather than attempt the whole roadmap.
+
+Required:
+- Defold boot and browser build.
+- Basic hub shell.
+- First-launch recruitment with a small candidate set.
+- One playable class initially, with data-driven room for more.
+- Character identity, name, and placeholder appearance.
+- Basic equipment selection.
+- One small handcrafted dungeon.
+- First-person exploration camera with no hands.
+- One transition into the combat presentation.
+- One complete adventurer model/sprite placeholder visible during their action.
+- One or two enemy types.
+- A small set of combat actions.
+- Basic loot and extraction.
+- Persistent local prototype save.
+- Permanent character death and a replacement recruitment flow.
+
+Not required for this milestone:
+- Online matchmaking.
+- Full roster of classes.
+- Procedural dungeon generation.
+- Complex facility upgrades.
+- Full crafting/economy.
+- Final art and audio.
+- Native mobile release.
+
+## 14. Success criteria
+
+A prototype is successful when a new player can:
+1. Launch the browser build.
+2. Recruit and name a first character.
+3. Equip the character.
+4. Enter a dungeon.
+5. Experience the first-person exploration atmosphere.
+6. Trigger a combat transition and understand the encounter composition.
+7. Make a consequential combat decision.
+8. Extract with a reward or lose the character.
+9. Return to the hub and see the persistent outcome.
+10. Understand why they want to prepare another expedition.
+
+The strongest validation question is: does the player care when their adventurer is in danger?
+
+## 15. Open design decisions
+
+These must be tested or agreed before their implementation becomes a hard dependency:
+- Combat pacing: turn-based, real-time, or hybrid.
+- Exact combat camera angle and encounter layout.
+- Character movement and interaction model during exploration.
+- Whether the dungeon is continuous, room-based, or a hybrid.
+- Downed/rescue rules and final death timing.
+- Equipment loss/recovery on death.
+- Loot ownership and extraction rules in multiplayer.
+- One character per player versus player-controlled mini-parties.
+- Dungeon voting tie behavior.
+- Recruitment candidate generation, costs, and roster cap.
+- Which survival meters are fun rather than tedious.
+- Local save and online account model.
