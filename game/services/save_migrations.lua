@@ -1,6 +1,6 @@
 local dungeons = require "game.domain.dungeons"
 local M = {}
-local CURRENT_VERSION = 7
+local CURRENT_VERSION = 8
 local function migrate_to_v2(profile)
     if profile.next_expedition_id == nil then profile.next_expedition_id = 1 end
     if profile.expedition_results == nil then profile.expedition_results = {} end
@@ -18,6 +18,8 @@ local function migrate_to_v3(profile)
                 if not completed and run.combat and run.combat.state == "won" then
                     completed = run.combat.enemy and run.combat.enemy.id == definition.enemy_id or false
                 end
+            elseif definition.type == "discover_room" then
+                completed = run.discovered and run.discovered[definition.room_id] == true or false
             end
             run.objectives[objective_id] = completed
         end
@@ -55,6 +57,13 @@ local function migrate_to_v7(profile)
     end
     profile.version = 7
 end
+local function migrate_to_v8(profile)
+    local run = profile.active_expedition
+    if run and type(run.objectives) == "table" and run.objectives.discover_ossuary == nil then
+        run.objectives.discover_ossuary = run.discovered and run.discovered.ossuary == true or false
+    end
+    profile.version = 8
+end
 function M.migrate(profile)
     assert(type(profile) == "table", "save profile must be a table")
     local changed = false
@@ -65,6 +74,7 @@ function M.migrate(profile)
         elseif profile.version == 4 then migrate_to_v5(profile)
         elseif profile.version == 5 then migrate_to_v6(profile)
         elseif profile.version == 6 then migrate_to_v7(profile)
+        elseif profile.version == 7 then migrate_to_v8(profile)
         else error("unsupported save version: " .. tostring(profile.version)) end
         changed = true
     end

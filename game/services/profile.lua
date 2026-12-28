@@ -2,7 +2,7 @@ local character = require "game.domain.character"
 local items = require "game.domain.items"
 local classes = require "game.domain.classes"
 local M = {}
-local SAVE_VERSION = 7
+local SAVE_VERSION = 8
 local function copy_value(value)
     if type(value) ~= "table" then return value end
     local result = {}

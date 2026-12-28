@@ -11,6 +11,12 @@ M.definitions = {
                 enemy_id = "grave_watcher",
                 reward = { gold = 25 },
             },
+            discover_ossuary = {
+                name = "Explore the Bone Ossuary",
+                type = "discover_room",
+                room_id = "ossuary",
+                reward = { gold = 10 },
+            },
         },
         rooms = {
             entrance = {

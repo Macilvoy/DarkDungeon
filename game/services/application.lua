@@ -105,7 +105,7 @@ function M.move(app, room_id)
 end
 
 function M.discover(app)
-    return mutate(app, function() return require("game.services.expedition").discover(active_run(app)) end)
+    return mutate(app, function() return solo.discover(active_run(app)) end)
 end
 
 function M.player_attack(app)
