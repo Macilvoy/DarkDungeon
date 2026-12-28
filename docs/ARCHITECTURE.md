@@ -42,11 +42,12 @@ Will own hub screens, exploration view, combat encounter view, transitions, HUD,
 - game/services/hub.lua: available-character selection, paid stat training, and fixed-price item purchases.
 - game/services/expedition.lua: room navigation, one-time discovery/loot, key-gated doors, objective completion, extraction-gated objective rewards, retreat, permadeath resolution, and operation-keyed outcomes.
 - game/services/solo_run.lua: application-level encounter integration, equipment bonuses, encounter-gated navigation and looting, consumable use, combat rewards, and automatic death commitment.
+- scripts/combat_balance.lua: deterministic combat simulation across classes, equipment loadouts, starting health, and supply counts.
 - game/services/application.lua: hub operations, solo expedition lifecycle, save-on-mutation, active-run restoration, and in-memory rollback on reported save failure.
 - game/services/save_migrations.lua: explicit version 1 to version 6 profile, active-expedition, recruitment-candidate, character-history, and memorial migration.
 - game/services/save_service.lua: validated save/load, previous-good backup, and explicit primary/backup recovery.
 - platform/defold_save.lua: primary and backup sys.save/sys.load adapter.
-- tests/lua/test_gameplay.lua, tests/lua/test_solo_run.lua, tests/lua/test_application.lua, tests/lua/test_save_recovery.lua, tests/lua/test_recruitment.lua, and tests/lua/test_memorial.lua: Lua 5.1 regression and integration tests.
+- tests/lua/test_gameplay.lua, tests/lua/test_solo_run.lua, tests/lua/test_application.lua, tests/lua/test_save_recovery.lua, tests/lua/test_recruitment.lua, tests/lua/test_memorial.lua, and tests/lua/test_balance.lua: Lua 5.1 regression, integration, and balance tests.
 
 The Catacombs and combat values are prototype fixtures, not final balance. Turn-based pacing remains provisional. This is a systems prototype; presentation and online authority are not yet implemented.
 
@@ -64,6 +65,7 @@ Clients send intents, not authoritative outcomes. Use a versioned protocol and t
 - Pure Lua 5.1 tests for domain invariants and service behavior.
 - Defold Bob HTML5 compile/package job.
 - Deterministic dungeon/combat fixtures for solo integration.
+- Combat balance sweep with survival/death coverage across the initial class/equipment/supply matrix.
 - Save/load/resume tests with an isolated adapter.
 - Browser integration tests after presentation wiring exists.
 - Authoritative multiplayer integration tests before online release.
