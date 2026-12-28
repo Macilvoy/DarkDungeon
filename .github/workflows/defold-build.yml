@@ -28,6 +28,8 @@ jobs:
         run: lua5.1 tests/lua/test_recruitment.lua
       - name: Run memorial/history tests
         run: lua5.1 tests/lua/test_memorial.lua
+      - name: Run hub workflow tests
+        run: lua5.1 tests/lua/test_hub_workflow.lua
       - name: Run deterministic combat balance fixtures
         run: lua5.1 tests/lua/test_balance.lua
   html5-build:
