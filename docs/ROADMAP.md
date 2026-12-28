@@ -28,7 +28,8 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 **Exit criteria:** recruitment, naming, equipment, progression, save/load, and irreversible death are covered by repeatable tests.
 
 ## Phase 2 — Hub and economy systems
-- [ ] Hub workflow state machine and selected character.
+- [x] Derived hub workflow state snapshot (recruitment, roster, prepared, expedition) and UI-facing action capabilities.
+- [x] Selected-character availability reflected in the hub workflow snapshot.
 - [x] Training actions and costs.
 - [x] Item storage and fixed-price item purchases.
 - [x] Consumable use and equipment-derived combat bonuses.
@@ -96,4 +97,4 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [ ] Native mobile packaging and QA.
 
 ## Current next action
-Expand logic-only dungeon traps and richer enemy behavior, then add a small playable command/input flow without final art. Keep all visual and audio production out of scope until Phase 6.
+Continue logic-only dungeon traps, status effects, and richer enemy behavior; then add a small playable command/input flow without final art. Keep all visual and audio production out of scope until Phase 6.
