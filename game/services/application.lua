@@ -163,6 +163,10 @@ function M.retreat(app, operation_id)
     end)
 end
 
+function M.hub_workflow(app)
+    return hub.workflow_snapshot(app.profile)
+end
+
 function M.memorial_entries(app)
     return memorial.list(app.profile)
 end
