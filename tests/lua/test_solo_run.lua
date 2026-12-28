@@ -11,6 +11,7 @@ test("full solo expedition defeats enemy, heals, loots and extracts", function()
     local hero = profiles.recruit(profile, "Mara", "rogue")
     profiles.equip(profile, hero.id, "rusty_sword")
     profiles.equip(profile, hero.id, "leather_armor")
+    hero.health = 15
     local run = solo.start(profile, hero.id, "catacombs")
     assert(not pcall(solo.move, run, "sanctum"))
     local _, encounter = solo.move(run, "crypt")
