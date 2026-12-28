@@ -1,113 +1,82 @@
 # Development Roadmap
 
-**Status:** Initial roadmap. Milestones are ordered to reduce risk and validate the game's identity early.
+**Status:** Systems-first production plan. Visual and audio production is deliberately deferred until the gameplay systems are implemented and validated.
 
 ## Guiding strategy
-
-Build a complete, small solo expedition first. The first prototype must prove that the first-person exploration view, combat encounter view, character attachment, and permanent consequences work together. Add online multiplayer after that core loop is compelling.
+Build the rules and complete gameplay loop before investing in presentation. Keep domain rules in plain Lua modules that can be tested without launching Defold. Use the Defold build as a compile/package gate. A compiling project is not a completed playable game.
 
 ## Phase 0 — Project foundation
-
 - [x] Create repository documentation and design baseline.
 - [x] Add minimal Defold bootstrap project.
-- [ ] Open and build the project in Defold on Windows.
-- [ ] Confirm HTML5 build output and browser launch.
-- [ ] Record the tested Defold editor/engine version.
+- [x] Open project successfully in Defold on Windows.
+- [x] Add automated HTML5 Defold build.
+- [ ] Record tested editor/engine version and verify a local HTML5 browser launch.
 
-**Exit criteria:** project opens and builds locally; repository structure and design intent are documented.
+## Phase 1 — Character, roster, and persistence
+- [x] Data-driven initial class definitions (Knight, Rogue, Cleric; initial scope only).
+- [x] Persistent character identity, naming, and recruitment service.
+- [x] Roster lifecycle and deployment guards.
+- [x] Equipment definitions, inventory counts, and equip/unequip transfer.
+- [x] Experience and basic level progression.
+- [x] Permanent death and memorial records.
+- [x] Versioned profile shape and persistence adapter boundary.
+- [x] Pure Lua regression tests wired into CI.
+- [ ] Save migration policy and corruption/recovery behavior.
+- [ ] Character traits, injuries, abilities, and full progression balance.
 
-## Phase 1 — Visual/gameplay prototype
+**Exit criteria:** recruitment, naming, equipment, progression, save/load, and irreversible death are covered by repeatable tests.
 
-- [ ] Create a first-person exploration test scene with no visible hands.
-- [ ] Implement forward-facing camera composition, constrained visibility, and simple interaction.
-- [ ] Create a combat scene with the camera behind the adventurer, facing enemies.
-- [ ] Show the active character as a complete figure during their action.
-- [ ] Implement a clear exploration → combat → exploration transition.
-- [ ] Test desktop browser viewport and input.
+## Phase 2 — Hub and economy systems
+- [ ] Hub workflow state machine and selected character.
+- [x] Training actions and costs.
+- [x] Item storage and fixed-price item purchases.\n- [ ] Consumable use and equipment stat derivation.
+- [ ] Recruitment candidate generation, costs, and roster limits.
+- [ ] Facility upgrades and memorial queries.
+- [ ] Economy transaction rules and duplicate-operation protection.
 
-**Exit criteria:** the two camera modes are recognizable, atmospheric, and technically viable in Defold. Review the prototype before expanding content.
+## Phase 3 — Dungeon and solo expedition systems
+- [x] Initial data-driven Catacombs rooms and connections.\n- [ ] Objective definitions and additional dungeon content.
+- [ ] Exploration movement and interaction state (logic only; no final presentation).
+- [x] Room navigation and one-time discovery state.\n- [ ] Doors, keys, traps, and environmental events.
+- [x] Initial enemy definition and encounter turn state.
+- [x] Basic player/enemy attack resolution; turn-based pacing remains provisional.\n- [ ] Status effects and richer enemy behavior.
+- [x] Room loot, retreat, and exit-gated extraction.\n- [ ] Supplies, consumable effects, and objective rewards.
+- [x] Operation-keyed expedition outcome application.
+- [ ] End-to-end recruit → prepare → deploy → resolve → extract/die → return tests.
 
-## Phase 2 — Character and hub foundation
+## Phase 4 — Multiplayer domain and trust model
+- [x] Party membership cap, readiness, and dungeon vote domain model (local rules only).
+- [ ] Character selection and ownership validation.
+- [ ] Vote tie resolution and party leader rules.
+- [ ] Versioned client/server intent protocol.
+- [ ] Authoritative session and combat outcome service.
+- [ ] Reconnect, abandonment, and disconnect policy.
+- [ ] Transactional persistence for death, extraction, and loot.
+- [ ] Duplicate, stale, replayed, and unauthorized intent tests.
+- [ ] Four-player end-to-end session tests.
 
-- [ ] First-launch recruitment candidate selection.
-- [ ] Persistent character identity and naming.
-- [ ] Initial class definition and data-driven stats.
-- [ ] Basic appearance placeholder/customization data.
-- [ ] Character roster and selection.
-- [ ] Basic equipment screen and item data.
-- [ ] Versioned local save/load.
+## Phase 5 — Systems integration and balance
+- [ ] Integrate hub, roster, inventory, dungeon, combat, and expedition lifecycle.
+- [ ] Complete local browser save/load and schema migration.
+- [ ] Automated simulation/balance fixtures for classes, items, and enemy encounters.
+- [ ] Accessibility and input behavior requirements.
+- [ ] Performance and failure-recovery checks.
 
-**Exit criteria:** player can recruit, name, equip, save, reload, and select an adventurer.
+## Phase 6 — Visuals, audio, and user experience (intentionally last)
+- [ ] First-person exploration presentation with no visible hands/weapons.
+- [ ] Combat encounter presentation and full-body active character.
+- [ ] Exploration/combat transitions.
+- [ ] Hub, roster, inventory, and party interfaces.
+- [ ] Final art direction, owned/licensed asset pipeline, animation, lighting, and effects.
+- [ ] Sound design, music, feedback, and accessibility polish.
+- [ ] Browser visual QA and performance optimization.
 
-## Phase 3 — First complete solo expedition
-
-- [ ] One small handcrafted dungeon.
-- [ ] First-person movement/interaction.
-- [ ] Doors, one environmental interaction, and one discovery.
-- [ ] One or two enemy types.
-- [ ] Basic combat actions and readable enemy responses.
-- [ ] Loot and objective completion.
-- [ ] Extraction/return to hub.
-- [ ] Permanent death and memorial record.
-- [ ] Replacement recruitment after death.
-
-**Exit criteria:** a player can complete the full recruit → prepare → explore → fight → extract/die → return loop.
-
-## Phase 4 — Depth and replayability
-
-- [ ] Additional class archetypes.
-- [ ] Character experience and levels.
-- [ ] More abilities, equipment, and consumables.
-- [ ] Status effects and injuries.
-- [ ] More rooms, enemies, events, and objectives.
-- [ ] Meaningful dungeon reward tiers.
-- [ ] Hub facility progression.
-- [ ] Sound and atmosphere pass.
-- [ ] Balance and difficulty iteration.
-
-**Exit criteria:** multiple expeditions offer different decisions and meaningful character progression.
-
-## Phase 5 — Multiplayer foundation
-
-- [ ] Select backend/account/session technology based on current requirements.
-- [ ] Define versioned client/server protocol.
-- [ ] Player identity and persistent online profiles.
-- [ ] Server-authoritative character ownership and roster state.
-- [ ] Party creation/invitation and matchmaking queue.
-- [ ] Character selection and ready check.
-- [ ] Dungeon voting.
-- [ ] Authoritative expedition sessions.
-- [ ] Multiplayer encounter rules.
-- [ ] Disconnect/reconnect and abandonment behavior.
-- [ ] Transactional outcome, death, extraction, and loot persistence.
-- [ ] Abuse, replay, and duplicate-message tests.
-
-**Exit criteria:** four players can complete an expedition and all character/reward outcomes persist correctly under disconnects and retries.
-
-## Phase 6 — Content, polish, and browser release
-
-- [ ] Finalize art direction and asset pipeline.
-- [ ] Replace prototype art with owned/licensed final assets.
-- [ ] Additional dungeons, bosses, enemies, and events.
-- [ ] Audio, UI, accessibility, and performance pass.
-- [ ] Browser compatibility and security testing.
-- [ ] Save migration and backup strategy.
-- [ ] Closed playtest and balance iteration.
-- [ ] Release packaging and deployment.
-
-**Exit criteria:** stable browser release with reliable persistence and multiplayer outcomes.
-
-## Phase 7 — Native mobile
-
-- [ ] Touch input and gesture design.
-- [ ] Responsive layouts and safe areas.
-- [ ] Mobile asset/performance optimization.
-- [ ] Lifecycle, suspend/resume, and reconnect handling.
-- [ ] Native platform packaging and store requirements.
-- [ ] Mobile QA and release.
-
-**Exit criteria:** native mobile build provides the same core game and account progression with controls suited to touch.
+## Phase 7 — Release and native mobile
+- [ ] Browser compatibility, security, and release packaging.
+- [ ] Save backup/restore and migration validation.
+- [ ] Closed playtest and final balance iteration.
+- [ ] Touch input, responsive layouts, safe areas, and mobile lifecycle.
+- [ ] Native mobile packaging and QA.
 
 ## Current next action
-
-Open `game.project` in Defold on Windows and perform the first native editor build. Then create the two-scene camera prototype before implementing recruitment, content, or online systems.
+Continue systems work: complete hub/economy operations, then dungeon/encounter/expedition rules. Keep all visual implementation out of scope until Phase 6.
