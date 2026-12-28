@@ -17,7 +17,7 @@ The repository contains the Defold bootstrap, automated HTML5 build validation, 
 - Recruitment, roster, equipment transfer, inventory, deployment, permadeath, and memorial records.
 - Versioned profile, explicit save migration, and primary/backup recovery.
 - Hub training and fixed-price purchases.
-- Catacombs navigation, encounter combat, consumables, loot, retreat, extraction, and permadeath integrated in a solo-run application service.
+- Catacombs navigation, a provisional primary objective, encounter combat, consumables, loot, objective rewards on extraction, retreat, and permadeath integrated in a solo-run application service.
 - Four-player party cap, ready checks, and dungeon voting (local rules only).
 - Lua 5.1 regression and solo-loop integration tests run in CI.
 
