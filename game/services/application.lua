@@ -16,6 +16,10 @@ local function find_character(profile, id)
     for _, entry in ipairs(profile.roster) do if entry.id == id then return entry end end
 end
 
+local function hub_available(app)
+    assert(not app.profile.active_expedition, "hub operations are unavailable during an expedition")
+end
+
 local function restore(app, snapshot)
     app.profile = snapshot
     app.active_run = snapshot.active_expedition
@@ -54,35 +58,35 @@ function M.save(app)
 end
 
 function M.recruit(app, name, class_id)
-    return mutate(app, function() return profiles.recruit(app.profile, name, class_id) end)
+    return mutate(app, function() hub_available(app); return profiles.recruit(app.profile, name, class_id) end)
 end
 
 function M.recruitment_candidates(app)
-    return mutate(app, function() return recruitment.get_candidates(app.profile) end)
+    return mutate(app, function() hub_available(app); return recruitment.get_candidates(app.profile) end)
 end
 
 function M.recruit_candidate(app, candidate_id)
-    return mutate(app, function() return recruitment.recruit_candidate(app.profile, candidate_id) end)
+    return mutate(app, function() hub_available(app); return recruitment.recruit_candidate(app.profile, candidate_id) end)
 end
 
 function M.rename(app, character_id, name)
-    return mutate(app, function() return profiles.rename(app.profile, character_id, name) end)
+    return mutate(app, function() hub_available(app); return profiles.rename(app.profile, character_id, name) end)
 end
 
 function M.select_character(app, character_id)
-    return mutate(app, function() return hub.select_character(app.profile, character_id) end)
+    return mutate(app, function() hub_available(app); return hub.select_character(app.profile, character_id) end)
 end
 
 function M.equip(app, character_id, item_id)
-    return mutate(app, function() return profiles.equip(app.profile, character_id, item_id) end)
+    return mutate(app, function() hub_available(app); return profiles.equip(app.profile, character_id, item_id) end)
 end
 
 function M.train(app, character_id, stat)
-    return mutate(app, function() return hub.train(app.profile, character_id, stat) end)
+    return mutate(app, function() hub_available(app); return hub.train(app.profile, character_id, stat) end)
 end
 
 function M.buy_item(app, item_id, amount)
-    return mutate(app, function() return hub.buy_item(app.profile, item_id, amount) end)
+    return mutate(app, function() hub_available(app); return hub.buy_item(app.profile, item_id, amount) end)
 end
 
 function M.start_expedition(app, dungeon_id)
