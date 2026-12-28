@@ -21,7 +21,7 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Permanent death and memorial records.
 - [x] Versioned profile shape and persistence adapter boundary.
 - [x] Pure Lua regression tests wired into CI.
-- [x] Version 1 to version 3 save migration, including active expedition objective-state migration.
+- [x] Version 1 to version 4 save migration, including active expedition objective and door-state migration.
 - [x] Primary/backup save recovery with explicit failure when both copies are invalid.
 - [ ] Character traits, injuries, abilities, and full progression balance.
 
@@ -47,7 +47,8 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Consumable use during expeditions; combat consumables consume the player's action.
 - [x] Room loot, retreat, and exit-gated extraction.
 - [x] Operation-keyed expedition outcome application and unique expedition identifiers.
-- [ ] Exploration interaction state, doors, keys, traps, and environmental events.
+- [x] Data-driven locked sanctum door, quest key, key consumption, and persisted unlock state.
+- [ ] Traps and environmental events.
 - [ ] Status effects and richer enemy behavior.
 - [x] Objective completion tracking and extraction-gated prototype reward.
 - [ ] Supplies and additional objective reward types.
@@ -90,4 +91,4 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [ ] Native mobile packaging and QA.
 
 ## Current next action
-Expand logic-only dungeon interactions and encounter behavior, then add a small playable command/input flow without final art. Keep all visual and audio production out of scope until Phase 6.
+Expand logic-only dungeon traps and encounter behavior, then add a small playable command/input flow without final art. Keep all visual and audio production out of scope until Phase 6.
