@@ -28,20 +28,20 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 
 ## Phase 2 — Hub and economy systems
 - [ ] Hub workflow state machine and selected character.
-- [ ] Training actions and costs.
-- [ ] Item storage, consumable use, and equipment stat derivation.
+- [x] Training actions and costs.
+- [x] Item storage and fixed-price item purchases.\n- [ ] Consumable use and equipment stat derivation.
 - [ ] Recruitment candidate generation, costs, and roster limits.
 - [ ] Facility upgrades and memorial queries.
 - [ ] Economy transaction rules and duplicate-operation protection.
 
 ## Phase 3 — Dungeon and solo expedition systems
-- [ ] Data-driven dungeon, room, connection, and objective definitions.
+- [x] Initial data-driven Catacombs rooms and connections.\n- [ ] Objective definitions and additional dungeon content.
 - [ ] Exploration movement and interaction state (logic only; no final presentation).
-- [ ] Doors, keys, traps, discoveries, and environmental events.
-- [ ] Encounter lifecycle and enemy definitions.
-- [ ] Combat resolution and status effects; combat pacing remains provisional.
-- [ ] Supplies, consumables, loot, objective rewards, retreat, and extraction.
-- [ ] Idempotent expedition outcome application.
+- [x] Room navigation and one-time discovery state.\n- [ ] Doors, keys, traps, and environmental events.
+- [x] Initial enemy definition and encounter turn state.
+- [x] Basic player/enemy attack resolution; turn-based pacing remains provisional.\n- [ ] Status effects and richer enemy behavior.
+- [x] Room loot, retreat, and exit-gated extraction.\n- [ ] Supplies, consumable effects, and objective rewards.
+- [x] Operation-keyed expedition outcome application.
 - [ ] End-to-end recruit → prepare → deploy → resolve → extract/die → return tests.
 
 ## Phase 4 — Multiplayer domain and trust model
