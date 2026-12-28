@@ -21,7 +21,7 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Permanent death and memorial records.
 - [x] Versioned profile shape and persistence adapter boundary.
 - [x] Pure Lua regression tests wired into CI.
-- [x] Version 1 to version 2 save migration and profile validation.
+- [x] Version 1 to version 3 save migration, including active expedition objective-state migration.
 - [x] Primary/backup save recovery with explicit failure when both copies are invalid.
 - [ ] Character traits, injuries, abilities, and full progression balance.
 
@@ -38,7 +38,8 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 
 ## Phase 3 — Dungeon and solo expedition systems
 - [x] Initial data-driven Catacombs rooms and connections.
-- [ ] Objective definitions and additional dungeon content.
+- [x] Data-driven primary objective and extraction-gated objective reward for the Catacombs fixture.
+- [ ] Additional objective types and dungeon content.
 - [x] Room navigation and one-time discovery state.
 - [x] Initial enemy definition and encounter turn state.
 - [x] Basic player/enemy attack resolution; turn-based pacing remains provisional.
@@ -48,7 +49,8 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Operation-keyed expedition outcome application and unique expedition identifiers.
 - [ ] Exploration interaction state, doors, keys, traps, and environmental events.
 - [ ] Status effects and richer enemy behavior.
-- [ ] Supplies and objective rewards.
+- [x] Objective completion tracking and extraction-gated prototype reward.
+- [ ] Supplies and additional objective reward types.
 - [x] Automated tests for a complete solo expedition success/death path.
 
 ## Phase 4 — Multiplayer domain and trust model
@@ -88,4 +90,4 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [ ] Native mobile packaging and QA.
 
 ## Current next action
-Implement explicit save-schema migration and backup/corruption recovery, then add a small playable command/input flow without final art. Keep all visual and audio production out of scope until Phase 6.
+Expand logic-only dungeon interactions and encounter behavior, then add a small playable command/input flow without final art. Keep all visual and audio production out of scope until Phase 6.

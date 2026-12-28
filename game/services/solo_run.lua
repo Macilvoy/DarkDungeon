@@ -35,6 +35,12 @@ function M.player_attack(profile, session)
     local damage = combat.player_attack(encounter, character, equipment_bonus(character, "power"))
     if encounter.state == "won" then
         session.encounter_wins = session.encounter_wins + 1
+        local objective_definitions = dungeons.get(session.dungeon_id).objectives or {}
+        for objective_id, definition in pairs(objective_definitions) do
+            if definition.type == "defeat_enemy" and definition.enemy_id == encounter.enemy.id then
+                expedition.complete_objective(session, objective_id)
+            end
+        end
         characters.add_experience(character, 25)
         session.experience_awarded = session.experience_awarded + 25
     end

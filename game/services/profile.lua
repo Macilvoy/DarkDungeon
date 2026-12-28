@@ -1,7 +1,7 @@
 local character = require "game.domain.character"
 local items = require "game.domain.items"
 local M = {}
-local SAVE_VERSION = 2
+local SAVE_VERSION = 3
 local function find_character(profile, id)
     for _, entry in ipairs(profile.roster) do if entry.id == id then return entry end end
 end
@@ -75,6 +75,7 @@ function M.validate(profile)
     if profile.active_expedition then
         local run = profile.active_expedition
         assert(type(run) == "table" and run.state == "active" and type(run.character_id) == "string", "invalid active expedition")
+        assert(type(run.objectives) == "table", "active expedition objectives are missing")
         local deployed = find_character(profile, run.character_id)
         assert(deployed and deployed.status == "deployed", "active expedition character must be deployed")
     end

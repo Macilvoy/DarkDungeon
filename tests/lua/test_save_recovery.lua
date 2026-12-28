@@ -20,15 +20,30 @@ local function adapter_for(primary, backup)
     function adapter.save_backup(key, value) adapter.backup = copy(value); return true end
     return adapter
 end
-test("version one profiles migrate and persist as version two", function()
+test("version one profiles migrate and persist as version three", function()
     local old = profiles.new()
     old.version = 1
     old.next_expedition_id = nil
     local adapter = adapter_for(old, nil)
     local loaded = saves.load(adapter)
-    assert(loaded.version == 2 and loaded.next_expedition_id == 1)
-    assert(adapter.primary.version == 2)
+    assert(loaded.version == 3 and loaded.next_expedition_id == 1)
+    assert(adapter.primary.version == 3)
     assert(adapter.backup.version == 1)
+end)
+test("version two active expeditions migrate their objective progress", function()
+    local old = profiles.new()
+    old.version = 2
+    local hero = profiles.recruit(old, "Vera", "knight")
+    hero.status = "deployed"
+    old.active_expedition = {
+        id = "expedition-7", character_id = hero.id, dungeon_id = "catacombs",
+        room_id = "sanctum", state = "active", encounter_wins = 1
+    }
+    local adapter = adapter_for(old, nil)
+    local loaded = saves.load(adapter)
+    assert(loaded.version == 3)
+    assert(loaded.active_expedition.objectives.silence_grave_watcher == true)
+    assert(adapter.primary.version == 3 and adapter.backup.version == 2)
 end)
 test("corrupt primary profile recovers from a valid backup", function()
     local backup = profiles.new()
@@ -36,8 +51,8 @@ test("corrupt primary profile recovers from a valid backup", function()
     backup.next_expedition_id = nil
     local adapter = adapter_for({ version = 99 }, backup)
     local loaded = saves.load(adapter)
-    assert(loaded.version == 2 and loaded.next_expedition_id == 1)
-    assert(adapter.primary.version == 2)
+    assert(loaded.version == 3 and loaded.next_expedition_id == 1)
+    assert(adapter.primary.version == 3)
     assert(adapter.backup.version == 1)
 end)
 test("missing primary and backup create a new profile", function()
