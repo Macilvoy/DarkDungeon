@@ -126,6 +126,9 @@ function M.validate(profile)
         assert(type(run.objectives) == "table", "active expedition objectives are missing")
         assert(type(run.unlocked_doors) == "table", "active expedition door state is missing")
         assert(type(run.hazards) == "table", "active expedition hazard state is missing")
+        for room_id, state in pairs(run.hazards) do
+            assert(type(room_id) == "string" and (state == "disarmed" or state == "triggered"), "invalid active expedition hazard state")
+        end
         local deployed = find_character(profile, run.character_id)
         assert(deployed and deployed.status == "deployed", "active expedition character must be deployed")
     end
