@@ -42,12 +42,12 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Data-driven primary objective and extraction-gated objective reward for the Catacombs fixture.
 - [x] Optional Ossuary side branch with a Bone Archer encounter and iron-sword loot.
 - [x] Optional room-discovery objective with extraction-gated reward and migration of existing active runs.
+- [x] Optional room-discovery objective with extraction-gated reward and migration of existing active runs.
 - [ ] Additional objective types and further dungeon content.
 - [x] Room navigation and one-time discovery state.
 - [x] Initial enemy definition and encounter turn state.
 - [x] Basic player/enemy attack resolution; turn-based pacing remains provisional.
 - [x] Data-driven enemy intent telegraphs and a Guard action that reduces the next incoming hit.
-- [x] Data-driven enemy intent telegraphs and a guard action that reduces the next incoming hit.
 - [x] Integrated solo encounter flow, encounter-gated movement/looting, and combat rewards.
 - [x] Consumable use during expeditions; combat consumables consume the player's action.
 - [x] Room loot, retreat, and exit-gated extraction.
@@ -97,4 +97,4 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [ ] Native mobile packaging and QA.
 
 ## Current next action
-Expand logic-only dungeon traps and richer enemy behavior, then add a small playable command/input flow without final art. Keep all visual and audio production out of scope until Phase 6.
+Add status effects and further enemy patterns, then build a small playable command/input flow without final art. Keep all visual and audio production out of scope until Phase 6.
