@@ -20,6 +20,8 @@ jobs:
         run: lua5.1 tests/lua/test_gameplay.lua
       - name: Run solo expedition integration tests
         run: lua5.1 tests/lua/test_solo_run.lua
+      - name: Run application/session persistence tests
+        run: lua5.1 tests/lua/test_application.lua
   html5-build:
     name: Compile and bundle HTML5
     runs-on: ubuntu-latest

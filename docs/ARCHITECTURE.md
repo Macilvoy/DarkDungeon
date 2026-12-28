@@ -40,16 +40,17 @@ Will own hub screens, exploration view, combat encounter view, transitions, HUD,
 - game/services/hub.lua: available-character selection, paid stat training, and fixed-price item purchases.
 - game/services/expedition.lua: room navigation, one-time discovery/loot, exit-gated extraction, retreat, permadeath resolution, and operation-keyed outcomes.
 - game/services/solo_run.lua: application-level encounter integration, equipment bonuses, encounter-gated navigation and looting, consumable use, combat rewards, and automatic death commitment.
+- game/services/application.lua: hub operations, solo expedition lifecycle, save-on-mutation, active-run restoration, and in-memory rollback on reported save failure.
 - game/services/save_service.lua: version-checked profile persistence boundary.
 - platform/defold_save.lua: Defold sys.save/sys.load adapter.
-- tests/lua/test_gameplay.lua and tests/lua/test_solo_run.lua: Lua 5.1 regression and solo-loop integration tests.
+- tests/lua/test_gameplay.lua, tests/lua/test_solo_run.lua, and tests/lua/test_application.lua: Lua 5.1 regression and integration tests.
 
 The Catacombs and combat values are prototype fixtures, not final balance. Turn-based pacing remains provisional. This is a systems prototype; presentation and online authority are not yet implemented.
 
 ## 4. Persistence
-The prototype profile has a schema version and stable character IDs. The persistence service validates the profile before saving and after loading. The adapter is replaceable for tests and future platforms.
+The profile has a schema version and stable character and expedition identifiers. The application service persists each successful operation and stores the active expedition inside the profile so a browser reload can resume it. A save failure rolls the in-memory profile back to its pre-operation snapshot.
 
-Before release, add explicit schema migrations, corruption recovery, backup/restore, and idempotent outcome records. A client-side save is acceptable for solo prototyping but is never authoritative for online characters.
+Explicit schema migrations, backup/restore, and corruption recovery remain required before release. A client-side save is acceptable for solo prototyping but is never authoritative for online characters.
 
 ## 5. Multiplayer trust boundaries
 The party module currently models local party rules only. It does not provide matchmaking, transport, authentication, or security. For online play, a trusted service must own player and character ownership, party membership/readiness/voting, session state, combat outcomes, death, extraction, loot, and persistent profile updates.
@@ -60,7 +61,8 @@ Clients send intents, not authoritative outcomes. Use a versioned protocol and t
 - Pure Lua 5.1 tests for domain invariants and service behavior.
 - Defold Bob HTML5 compile/package job.
 - Deterministic dungeon/combat fixtures for solo integration.
-- Browser integration tests after application/presentation wiring exists.
+- Save/load/resume tests with an isolated adapter.
+- Browser integration tests after presentation wiring exists.
 - Authoritative multiplayer integration tests before online release.
 
 High-risk invariants: dead characters cannot be deployed; characters cannot be deployed twice; outcomes cannot be committed twice; rewards cannot be duplicated; clients cannot grant items or experience; a character cannot belong to two active expeditions; stale sessions cannot overwrite newer state.
