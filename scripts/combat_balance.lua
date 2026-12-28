@@ -23,12 +23,15 @@ local function run_scenario(class_id, encounter_room, loadout, health_ratio, ban
     profile.inventory.bandage = bandages
     local run = solo.start(profile, hero.id, "catacombs")
     solo.move(run, encounter_room)
-    local actions, action_limit = 0, 20
+    local actions, action_limit, defends = 0, 20, 0
     while run.state == "active" and run.combat.state ~= "won" and actions < action_limit do
         if run.combat.state == "player_turn" then
             if profile.inventory.bandage > 0 and hero.health < hero.stats.max_health
                 and hero.health <= math.floor(hero.stats.max_health * 0.4) then
                 solo.use_bandage(profile, run)
+            elseif run.combat.enemy.intent ~= "strike" and hero.health <= math.floor(hero.stats.max_health * 0.7) then
+                solo.defend(run)
+                defends = defends + 1
             else
                 solo.player_attack(profile, run)
             end
@@ -48,13 +51,13 @@ local function run_scenario(class_id, encounter_room, loadout, health_ratio, ban
         health_ratio = health_ratio, starting_bandages = bandages,
         outcome = hero.status == "dead" and "death" or "survived",
         actions = actions, remaining_health = hero.health,
-        bandages_used = bandages - (profile.inventory.bandage or 0),
+        bandages_used = bandages - (profile.inventory.bandage or 0), defends = defends,
     }
 end
 
 function M.run()
     local classes = require "game.domain.classes"
-    local report = { total = 0, wins = 0, deaths = 0, max_actions = 0, by_class = {}, by_encounter = {}, rows = {} }
+    local report = { total = 0, wins = 0, deaths = 0, max_actions = 0, defends = 0, by_class = {}, by_encounter = {}, rows = {} }
     local scenario_id = 0
     for _, encounter_room in ipairs(ENCOUNTERS) do
         report.by_encounter[encounter_room] = { total = 0, wins = 0, deaths = 0, max_actions = 0 }
@@ -67,6 +70,7 @@ function M.run()
                         local row = run_scenario(class_id, encounter_room, loadout, health_ratio, bandages, scenario_id)
                         table.insert(report.rows, row)
                         report.total = report.total + 1
+                        report.defends = report.defends + row.defends
                         local class_stats = report.by_class[class_id]
                         local encounter_stats = report.by_encounter[encounter_room]
                         class_stats.total, encounter_stats.total = class_stats.total + 1, encounter_stats.total + 1
@@ -89,10 +93,10 @@ function M.run()
 end
 
 function M.format_summary(report)
-    local lines = { "Deterministic Catacombs combat balance sweep", "Encounter | Scenarios | Survived | Deaths | Max actions" }
+    local lines = { "Deterministic Catacombs combat balance sweep", "Encounter | Scenarios | Survived | Deaths | Max actions | Defends" }
     for _, encounter in ipairs(ENCOUNTERS) do
         local row = report.by_encounter[encounter]
-        table.insert(lines, string.format("%s | %d | %d | %d | %d", encounter, row.total, row.wins, row.deaths, row.max_actions))
+        table.insert(lines, string.format("%s | %d | %d | %d | %d | %d", encounter, row.total, row.wins, row.deaths, row.max_actions, row.defends or 0))
     end
     table.insert(lines, "Class | Scenarios | Survived | Deaths | Max actions")
     for _, class_id in ipairs({ "knight", "rogue", "cleric" }) do
