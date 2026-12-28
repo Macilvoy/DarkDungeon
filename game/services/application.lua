@@ -2,6 +2,7 @@ local profiles = require "game.services.profile"
 local saves = require "game.services.save_service"
 local hub = require "game.services.hub"
 local solo = require "game.services.solo_run"
+local recruitment = require "game.services.recruitment"
 local M = {}
 
 local function copy(value)
@@ -54,6 +55,14 @@ end
 
 function M.recruit(app, name, class_id)
     return mutate(app, function() return profiles.recruit(app.profile, name, class_id) end)
+end
+
+function M.recruitment_candidates(app)
+    return mutate(app, function() return recruitment.get_candidates(app.profile) end)
+end
+
+function M.recruit_candidate(app, candidate_id)
+    return mutate(app, function() return recruitment.recruit_candidate(app.profile, candidate_id) end)
 end
 
 function M.rename(app, character_id, name)

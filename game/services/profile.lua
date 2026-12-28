@@ -1,15 +1,17 @@
 local character = require "game.domain.character"
 local items = require "game.domain.items"
 local M = {}
-local SAVE_VERSION = 4
+local SAVE_VERSION = 5
 local function find_character(profile, id)
     for _, entry in ipairs(profile.roster) do if entry.id == id then return entry end end
 end
 function M.new()
     return { version = SAVE_VERSION, next_character_id = 1, next_expedition_id = 1, roster = {}, memorial = {},
-        inventory = { bandage = 2, rusty_sword = 1, leather_armor = 1 }, gold = 100, expedition_results = {} }
+        inventory = { bandage = 2, rusty_sword = 1, leather_armor = 1 }, gold = 100, expedition_results = {},
+        recruitment_cycle = 0, recruitment_candidates = {} }
 end
 function M.recruit(profile, name, class_id)
+    assert(#profile.roster < 8, "roster is full")
     local id = "adventurer-" .. tostring(profile.next_character_id)
     local entry = character.create(id, name, class_id)
     profile.next_character_id = profile.next_character_id + 1
@@ -63,6 +65,16 @@ function M.validate(profile)
     assert(profile.version == SAVE_VERSION, "unsupported save version")
     assert(type(profile.roster) == "table" and type(profile.memorial) == "table", "invalid profile collections")
     assert(type(profile.inventory) == "table" and type(profile.expedition_results) == "table", "invalid profile state")
+    assert(type(profile.recruitment_cycle) == "number" and profile.recruitment_cycle >= 0 and profile.recruitment_cycle == math.floor(profile.recruitment_cycle), "invalid recruitment cycle")
+    assert(type(profile.recruitment_candidates) == "table", "invalid recruitment candidates")
+    assert(#profile.roster <= 8, "roster exceeds its limit")
+    local candidate_ids = {}
+    for _, candidate in ipairs(profile.recruitment_candidates) do
+        assert(type(candidate.id) == "string" and not candidate_ids[candidate.id], "duplicate or invalid candidate id")
+        candidate_ids[candidate.id] = true
+        assert(type(candidate.name) == "string" and candidate.name:match("%S"), "invalid candidate name")
+        assert(require("game.domain.classes").get(candidate.class_id), "invalid candidate class")
+    end
     if profile.next_expedition_id ~= nil then
         assert(type(profile.next_expedition_id) == "number" and profile.next_expedition_id >= 1 and profile.next_expedition_id == math.floor(profile.next_expedition_id), "invalid next expedition id")
     end
