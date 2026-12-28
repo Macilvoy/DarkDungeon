@@ -172,4 +172,40 @@ test("consumables validate before spending inventory", function()
     assert(solo.use_bandage(profile, run) == 8)
     assert(profile.inventory.bandage == 1)
 end)
+test("optional item-recovery objective completes on loot and pays only on extraction", function()
+    local profile = profiles.new()
+    local hero = profiles.recruit(profile, "Mara", "knight")
+    profiles.equip(profile, hero.id, "rusty_sword")
+    profiles.equip(profile, hero.id, "leather_armor")
+    profiles.add_item(profile, "disarm_kit", 1)
+    local run = solo.start(profile, hero.id, "catacombs")
+
+    local _, ossuary_encounter = solo.move(run, "ossuary")
+    assert(ossuary_encounter and run.objectives.recover_iron_sword == false)
+    while run.combat.state ~= "won" do
+        solo.player_attack(profile, run)
+        if run.combat.state == "enemy_turn" then solo.enemy_attack(profile, run) end
+    end
+    assert(solo.resolve_hazard(profile, run, "disarm").status == "disarmed")
+    assert(solo.collect_room_loot(run))
+    assert(run.loot.iron_sword == 1)
+    assert(run.objectives.recover_iron_sword == true)
+    assert(profile.gold == 100, "objective reward must not be paid before extraction")
+
+    solo.move(run, "entrance")
+    solo.move(run, "crypt")
+    while run.combat.state ~= "won" do
+        solo.player_attack(profile, run)
+        if run.combat.state == "enemy_turn" then solo.enemy_attack(profile, run) end
+    end
+    assert(solo.collect_room_loot(run))
+    assert(solo.open_door(profile, run, "sanctum"))
+    solo.move(run, "sanctum")
+    solo.collect_room_loot(run)
+    local result = solo.extract(profile, run, "optional-objective-extract")
+    assert(result.objectives.recover_iron_sword == true)
+    assert(result.gold_reward == 35 and profile.gold == 135)
+    assert(profile.inventory.iron_sword == 1)
+end)
+
 print("All solo-run integration tests passed.")
