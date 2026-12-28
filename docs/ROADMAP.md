@@ -1,6 +1,6 @@
 # Development Roadmap
 
-**Status:** Systems-first production plan. Visual and audio production is deliberately deferred until the gameplay systems are implemented and validated.
+**Status:** Systems-first production plan. Visual and audio production is deliberately deferred until gameplay systems are implemented and validated.
 
 ## Guiding strategy
 Build the rules and complete gameplay loop before investing in presentation. Keep domain rules in plain Lua modules that can be tested without launching Defold. Use the Defold build as a compile/package gate. A compiling project is not a completed playable game.
@@ -44,7 +44,7 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Integrated solo encounter flow, encounter-gated movement/looting, and combat rewards.
 - [x] Consumable use during expeditions; combat consumables consume the player's action.
 - [x] Room loot, retreat, and exit-gated extraction.
-- [x] Operation-keyed expedition outcome application.
+- [x] Operation-keyed expedition outcome application and unique expedition identifiers.
 - [ ] Exploration interaction state, doors, keys, traps, and environmental events.
 - [ ] Status effects and richer enemy behavior.
 - [ ] Supplies and objective rewards.
@@ -62,7 +62,9 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [ ] Four-player end-to-end session tests.
 
 ## Phase 5 — Systems integration and balance
-- [ ] Integrate hub, roster, inventory, dungeon, combat, and expedition lifecycle.
+- [x] Application/session service connecting hub, roster, solo run, and persistence.
+- [x] Persist and resume an active solo expedition after reload.
+- [x] Roll back in-memory state when a save adapter reports failure.
 - [ ] Complete local browser save/load and schema migration.
 - [ ] Automated simulation/balance fixtures for classes, items, and enemy encounters.
 - [ ] Accessibility and input behavior requirements.
@@ -85,4 +87,4 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [ ] Native mobile packaging and QA.
 
 ## Current next action
-Continue systems work: integrate the solo-run service with the application/session and save lifecycle, then implement save migration and recovery. Keep all visual implementation out of scope until Phase 6.
+Implement explicit save-schema migration and backup/corruption recovery, then add a small playable command/input flow without final art. Keep all visual and audio production out of scope until Phase 6.

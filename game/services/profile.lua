@@ -6,7 +6,7 @@ local function find_character(profile, id)
     for _, entry in ipairs(profile.roster) do if entry.id == id then return entry end end
 end
 function M.new()
-    return { version = SAVE_VERSION, next_character_id = 1, roster = {}, memorial = {},
+    return { version = SAVE_VERSION, next_character_id = 1, next_expedition_id = 1, roster = {}, memorial = {},
         inventory = { bandage = 2, rusty_sword = 1, leather_armor = 1 }, gold = 100, expedition_results = {} }
 end
 function M.recruit(profile, name, class_id)
@@ -62,11 +62,21 @@ function M.validate(profile)
     assert(type(profile) == "table", "profile must be a table")
     assert(profile.version == SAVE_VERSION, "unsupported save version")
     assert(type(profile.roster) == "table" and type(profile.memorial) == "table", "invalid profile collections")
+    assert(type(profile.inventory) == "table" and type(profile.expedition_results) == "table", "invalid profile state")
+    if profile.next_expedition_id ~= nil then
+        assert(type(profile.next_expedition_id) == "number" and profile.next_expedition_id >= 1 and profile.next_expedition_id == math.floor(profile.next_expedition_id), "invalid next expedition id")
+    end
     local ids = {}
     for _, entry in ipairs(profile.roster) do
         assert(type(entry.id) == "string" and not ids[entry.id], "duplicate or invalid character id")
         ids[entry.id] = true
         assert(entry.status == "available" or entry.status == "deployed" or entry.status == "dead", "invalid character status")
+    end
+    if profile.active_expedition then
+        local run = profile.active_expedition
+        assert(type(run) == "table" and run.state == "active" and type(run.character_id) == "string", "invalid active expedition")
+        local deployed = find_character(profile, run.character_id)
+        assert(deployed and deployed.status == "deployed", "active expedition character must be deployed")
     end
     return true
 end

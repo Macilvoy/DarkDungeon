@@ -1,0 +1,141 @@
+local profiles = require "game.services.profile"
+local saves = require "game.services.save_service"
+local hub = require "game.services.hub"
+local solo = require "game.services.solo_run"
+local M = {}
+
+local function copy(value)
+    if type(value) ~= "table" then return value end
+    local result = {}
+    for key, item in pairs(value) do result[copy(key)] = copy(item) end
+    return result
+end
+
+local function find_character(profile, id)
+    for _, entry in ipairs(profile.roster) do if entry.id == id then return entry end end
+end
+
+local function restore(app, snapshot)
+    app.profile = snapshot
+    app.active_run = snapshot.active_expedition
+end
+
+local function mutate(app, callback)
+    local snapshot = copy(app.profile)
+    local ok, first, second, third = pcall(callback)
+    if not ok then
+        restore(app, snapshot)
+        error(first)
+    end
+    local saved_ok, saved = pcall(saves.save, app.adapter, app.profile)
+    if not saved_ok or saved == false then
+        restore(app, snapshot)
+        error(saved_ok and "profile save failed" or saved)
+    end
+    app.active_run = app.profile.active_expedition
+    return first, second, third
+end
+
+function M.new(adapter)
+    assert(type(adapter) == "table", "save adapter required")
+    local profile = saves.load(adapter)
+    local active = profile.active_expedition
+    if active then
+        assert(active.state == "active", "saved expedition is not active")
+        local character = find_character(profile, active.character_id)
+        assert(character and character.status == "deployed", "saved expedition character is unavailable")
+    end
+    return { adapter = adapter, profile = profile, active_run = active }
+end
+
+function M.save(app)
+    return mutate(app, function() return true end)
+end
+
+function M.recruit(app, name, class_id)
+    return mutate(app, function() return profiles.recruit(app.profile, name, class_id) end)
+end
+
+function M.rename(app, character_id, name)
+    return mutate(app, function() return profiles.rename(app.profile, character_id, name) end)
+end
+
+function M.select_character(app, character_id)
+    return mutate(app, function() return hub.select_character(app.profile, character_id) end)
+end
+
+function M.equip(app, character_id, item_id)
+    return mutate(app, function() return profiles.equip(app.profile, character_id, item_id) end)
+end
+
+function M.train(app, character_id, stat)
+    return mutate(app, function() return hub.train(app.profile, character_id, stat) end)
+end
+
+function M.buy_item(app, item_id, amount)
+    return mutate(app, function() return hub.buy_item(app.profile, item_id, amount) end)
+end
+
+function M.start_expedition(app, dungeon_id)
+    return mutate(app, function()
+        assert(not app.profile.active_expedition, "an expedition is already active")
+        local character_id = assert(app.profile.selected_character_id, "select an adventurer before deployment")
+        local session = solo.start(app.profile, character_id, dungeon_id)
+        app.profile.active_expedition = session
+        return session
+    end)
+end
+
+local function active_run(app)
+    return assert(app.profile.active_expedition, "there is no active expedition")
+end
+
+function M.move(app, room_id)
+    return mutate(app, function() return solo.move(active_run(app), room_id) end)
+end
+
+function M.discover(app)
+    return mutate(app, function() return require("game.services.expedition").discover(active_run(app)) end)
+end
+
+function M.player_attack(app)
+    return mutate(app, function() return solo.player_attack(app.profile, active_run(app)) end)
+end
+
+function M.enemy_attack(app)
+    return mutate(app, function()
+        local damage, state, result = solo.enemy_attack(app.profile, active_run(app))
+        if result then app.profile.active_expedition = nil end
+        return damage, state, result
+    end)
+end
+
+function M.use_bandage(app)
+    return mutate(app, function() return solo.use_bandage(app.profile, active_run(app)) end)
+end
+
+function M.collect_room_loot(app)
+    return mutate(app, function() return solo.collect_room_loot(active_run(app)) end)
+end
+
+function M.extract(app, operation_id)
+    return mutate(app, function()
+        local result = solo.extract(app.profile, active_run(app), operation_id)
+        app.profile.active_expedition = nil
+        return result
+    end)
+end
+
+function M.retreat(app, operation_id)
+    return mutate(app, function()
+        local result = solo.retreat(app.profile, active_run(app), operation_id)
+        app.profile.active_expedition = nil
+        return result
+    end)
+end
+
+function M.current_room(app)
+    return solo.current_room(active_run(app))
+end
+
+return M

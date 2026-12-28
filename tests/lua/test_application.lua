@@ -1,0 +1,83 @@
+package.path = "./?.lua;./?/init.lua;" .. package.path
+local application = require "game.services.application"
+local function copy(value)
+    if type(value) ~= "table" then return value end
+    local result = {}
+    for key, item in pairs(value) do result[copy(key)] = copy(item) end
+    return result
+end
+local function test(name, callback)
+    local ok, err = pcall(callback)
+    if not ok then error(name .. ": " .. tostring(err)) end
+    print("PASS " .. name)
+end
+
+test("application saves and resumes an active solo expedition", function()
+    local stored
+    local adapter = {
+        save = function(_, key, value) stored = copy(value); return true end,
+        load = function() return copy(stored) end
+    }
+    local app = application.new(adapter)
+    local hero = application.recruit(app, "Mara", "knight")
+    application.select_character(app, hero.id)
+    application.equip(app, hero.id, "rusty_sword")
+    local run = application.start_expedition(app, "catacombs")
+    assert(run.state == "active" and app.profile.roster[1].status == "deployed")
+    application.move(app, "crypt")
+    application.player_attack(app)
+    assert(app.active_run.combat.state == "enemy_turn")
+
+    local resumed = application.new(adapter)
+    assert(resumed.active_run.id == run.id)
+    assert(resumed.active_run.room_id == "crypt")
+    assert(resumed.active_run.combat.state == "enemy_turn")
+    application.enemy_attack(resumed)
+    while resumed.active_run.combat.state ~= "won" do
+        application.player_attack(resumed)
+        if resumed.active_run.combat.state == "enemy_turn" then application.enemy_attack(resumed) end
+    end
+    application.collect_room_loot(resumed)
+    application.move(resumed, "sanctum")
+    application.collect_room_loot(resumed)
+    local result = application.extract(resumed, "app-extract-1")
+    assert(result.outcome == "extracted")
+    assert(resumed.active_run == nil and resumed.profile.active_expedition == nil)
+    assert(resumed.profile.roster[1].status == "available")
+
+    local loaded = application.new(adapter)
+    assert(loaded.active_run == nil)
+    assert(loaded.profile.roster[1].status == "available")
+    assert(loaded.profile.inventory.bandage == 3)
+end)
+
+test("failed persistence rolls back the in-memory profile mutation", function()
+    local stored
+    local fail = false
+    local adapter = {
+        save = function(_, key, value)
+            if fail then return false end
+            stored = copy(value)
+            return true
+        end,
+        load = function() return copy(stored) end
+    }
+    local app = application.new(adapter)
+    application.recruit(app, "Oren", "rogue")
+    fail = true
+    assert(not pcall(application.recruit, app, "Ilya", "cleric"))
+    assert(#app.profile.roster == 1)
+    assert(app.profile.next_character_id == 2)
+end)
+
+test("invalid active expedition save is rejected rather than silently discarded", function()
+    local stored = {
+        version = 1, next_character_id = 2, next_expedition_id = 2,
+        roster = {}, memorial = {}, inventory = {}, gold = 0, expedition_results = {},
+        active_expedition = { id = "bad", character_id = "missing", state = "active" }
+    }
+    local adapter = { save = function() return true end, load = function() return copy(stored) end }
+    assert(not pcall(application.new, adapter))
+end)
+
+print("All application/session tests passed.")
