@@ -1,7 +1,6 @@
 package.path = "./?.lua;./?/init.lua;" .. package.path
 local application = require "game.services.application"
 local profiles = require "game.services.profile"
-local solo = require "game.services.solo_run"
 
 local function test(name, callback)
     local ok, err = pcall(callback)
@@ -51,10 +50,11 @@ end)
 test("hub workflow falls back to roster when the selected character is no longer available", function()
     local profile = profiles.new()
     local hero = profiles.recruit(profile, "Mara", "knight")
+    profiles.recruit(profile, "Oren", "rogue")
     profile.selected_character_id = hero.id
     hero.status = "dead"
     local workflow = require("game.services.hub").workflow_snapshot(profile)
-    assert(workflow.state == "recruitment")
+    assert(workflow.state == "roster")
     assert(workflow.selected_character_id == nil)
     assert(not workflow.can_start_expedition)
 end)
