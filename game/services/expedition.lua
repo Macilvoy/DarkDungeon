@@ -44,8 +44,11 @@ function M.open_door(profile, session, destination_room_id)
     local count = source == "loot" and session.loot[key_id] or (profile.inventory[key_id] or 0)
     assert(count > 0, "required key is missing")
     if door.consume_key then
-        if source == "loot" then session.loot[key_id] = count - 1
-        else profile.inventory[key_id] = count - 1 end
+        if source == "loot" then
+            if count == 1 then session.loot[key_id] = nil else session.loot[key_id] = count - 1 end
+        else
+            if count == 1 then profile.inventory[key_id] = nil else profile.inventory[key_id] = count - 1 end
+        end
     end
     session.unlocked_doors[destination_room_id] = true
     return true

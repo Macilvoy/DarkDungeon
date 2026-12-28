@@ -95,7 +95,7 @@ test("dungeon navigation, discovery, loot and extraction are isolated", function
     assert(expeditions.collect_room_loot(run))
     assert(run.loot.crypt_key == 1)
     assert(expeditions.open_door(profile, run, "sanctum"))
-    assert(run.loot.crypt_key == 0)
+    assert(run.loot.crypt_key == nil)
     assert(not expeditions.collect_room_loot(run))
     expeditions.move(run, "sanctum")
     expeditions.collect_room_loot(run)
