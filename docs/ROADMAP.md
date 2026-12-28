@@ -45,6 +45,7 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Room navigation and one-time discovery state.
 - [x] Initial enemy definition and encounter turn state.
 - [x] Basic player/enemy attack resolution; turn-based pacing remains provisional.
+- [x] Data-driven enemy intent telegraphs and a guard action that reduces the next incoming hit.
 - [x] Integrated solo encounter flow, encounter-gated movement/looting, and combat rewards.
 - [x] Consumable use during expeditions; combat consumables consume the player's action.
 - [x] Room loot, retreat, and exit-gated extraction.
@@ -73,7 +74,7 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Persist and resume an active solo expedition after reload.
 - [x] Roll back in-memory state when a save adapter reports failure.
 - [x] Complete local browser save/load and schema migration boundary.
-- [x] Deterministic combat simulation matrix covering both Catacombs encounters, all initial classes, five equipment loadouts, three starting-health levels, and zero-to-two bandages (270 scenarios).
+- [x] Deterministic combat simulation matrix covering both Catacombs encounters, all initial classes, five equipment loadouts, three starting-health levels, zero-to-two bandages, and a defensive response strategy (270 scenarios).
 - [ ] Accessibility and input behavior requirements.
 - [ ] Performance and failure-recovery checks.
 
