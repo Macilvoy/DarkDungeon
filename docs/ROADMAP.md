@@ -45,6 +45,7 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Room navigation and one-time discovery state.
 - [x] Initial enemy definition and encounter turn state.
 - [x] Basic player/enemy attack resolution; turn-based pacing remains provisional.
+- [x] Data-driven enemy intent telegraphs and a Guard action that reduces the next incoming hit.
 - [x] Data-driven enemy intent telegraphs and a guard action that reduces the next incoming hit.
 - [x] Integrated solo encounter flow, encounter-gated movement/looting, and combat rewards.
 - [x] Consumable use during expeditions; combat consumables consume the player's action.
