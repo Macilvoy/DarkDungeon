@@ -71,7 +71,7 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Persist and resume an active solo expedition after reload.
 - [x] Roll back in-memory state when a save adapter reports failure.
 - [x] Complete local browser save/load and schema migration boundary.
-- [ ] Automated simulation/balance fixtures for classes, items, and enemy encounters.
+- [x] Deterministic combat simulation matrix covering all initial classes, five equipment loadouts, three starting-health levels, and zero-to-two bandages.
 - [ ] Accessibility and input behavior requirements.
 - [ ] Performance and failure-recovery checks.
 
@@ -92,4 +92,4 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [ ] Native mobile packaging and QA.
 
 ## Current next action
-Expand logic-only dungeon traps and encounter behavior, then add a small playable command/input flow without final art. Keep all visual and audio production out of scope until Phase 6.
+Expand logic-only dungeon traps and richer enemy behavior, then add a small playable command/input flow without final art. Keep all visual and audio production out of scope until Phase 6.

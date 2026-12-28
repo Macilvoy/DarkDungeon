@@ -219,7 +219,7 @@ Combat systems to explore:
 - Limited healing and consumables.
 - Enemy behavior patterns and boss mechanics.
 
-The design goal is not inflated enemy health. Difficulty should come from meaningful threats, limited resources, enemy combinations, uncertainty, and the cost of mistakes.
+The design goal is not inflated enemy health. Difficulty should come from meaningful threats, limited resources, enemy combinations, uncertainty, and the cost of mistakes. A deterministic prototype balance sweep currently compares the three initial classes across five equipment loadouts, three starting-health levels, and zero-to-two bandages. Its purpose is to expose extreme outcomes and regressions, not to declare final balance or lock turn-based combat.
 
 ## 9. Survival and supplies
 

@@ -1,0 +1,113 @@
+local profiles = require "game.services.profile"
+local solo = require "game.services.solo_run"
+local M = {}
+local LOADOUTS = {
+    { id = "none", items = {} },
+    { id = "rusty_sword", items = { "rusty_sword" } },
+    { id = "leather_armor", items = { "leather_armor" } },
+    { id = "rusty_sword_leather", items = { "rusty_sword", "leather_armor" } },
+    { id = "iron_sword_leather", items = { "iron_sword", "leather_armor" } },
+}
+local HEALTH_RATIOS = { 1, 0.5, 0.25 }
+local BANDAGE_COUNTS = { 0, 1, 2 }
+
+local function run_scenario(class_id, loadout, health_ratio, bandages, scenario_id)
+    local profile = profiles.new()
+    local hero = profiles.recruit(profile, "Balance " .. class_id, class_id)
+    for _, item_id in ipairs(loadout.items) do
+        if item_id == "iron_sword" then profiles.add_item(profile, item_id, 1) end
+        profiles.equip(profile, hero.id, item_id)
+    end
+    hero.health = math.max(1, math.floor(hero.stats.max_health * health_ratio))
+    profile.inventory.bandage = bandages
+    local run = solo.start(profile, hero.id, "catacombs")
+    solo.move(run, "crypt")
+    local actions = 0
+    local action_limit = 20
+    while run.state == "active" and run.combat.state ~= "won" and actions < action_limit do
+        if run.combat.state == "player_turn" then
+            if profile.inventory.bandage > 0 and hero.health < hero.stats.max_health
+                and hero.health <= math.floor(hero.stats.max_health * 0.4) then
+                solo.use_bandage(profile, run)
+            else
+                solo.player_attack(profile, run)
+            end
+            actions = actions + 1
+        elseif run.combat.state == "enemy_turn" then
+            solo.enemy_attack(profile, run)
+            actions = actions + 1
+        else
+            error("unexpected combat state: " .. tostring(run.combat.state))
+        end
+    end
+    assert(actions < action_limit, "combat exceeded the simulation action limit")
+    if run.state == "active" then solo.retreat(profile, run, "balance-" .. tostring(scenario_id)) end
+    profiles.validate(profile)
+    return {
+        class_id = class_id, loadout = loadout.id, health_ratio = health_ratio,
+        starting_bandages = bandages, outcome = hero.status == "dead" and "death" or "survived",
+        actions = actions, remaining_health = hero.health,
+        bandages_used = bandages - (profile.inventory.bandage or 0),
+    }
+end
+
+function M.run()
+    local classes = require "game.domain.classes"
+    local report = { total = 0, wins = 0, deaths = 0, max_actions = 0, by_class = {}, rows = {} }
+    local scenario_id = 0
+    for _, class_id in ipairs(classes.list()) do
+        report.by_class[class_id] = { total = 0, wins = 0, deaths = 0, max_actions = 0 }
+        for _, loadout in ipairs(LOADOUTS) do
+            for _, health_ratio in ipairs(HEALTH_RATIOS) do
+                for _, bandages in ipairs(BANDAGE_COUNTS) do
+                    scenario_id = scenario_id + 1
+                    local row = run_scenario(class_id, loadout, health_ratio, bandages, scenario_id)
+                    table.insert(report.rows, row)
+                    report.total = report.total + 1
+                    report.by_class[class_id].total = report.by_class[class_id].total + 1
+                    if row.outcome == "survived" then
+                        report.wins = report.wins + 1
+                        report.by_class[class_id].wins = report.by_class[class_id].wins + 1
+                    else
+                        report.deaths = report.deaths + 1
+                        report.by_class[class_id].deaths = report.by_class[class_id].deaths + 1
+                    end
+                    report.max_actions = math.max(report.max_actions, row.actions)
+                    report.by_class[class_id].max_actions = math.max(report.by_class[class_id].max_actions, row.actions)
+                end
+            end
+        end
+    end
+    return report
+end
+
+function M.format_summary(report)
+    local lines = { "Deterministic Catacombs combat balance sweep", "Class | Scenarios | Survived | Deaths | Max actions" }
+    for _, class_id in ipairs({ "knight", "rogue", "cleric" }) do
+        local row = report.by_class[class_id]
+        table.insert(lines, string.format("%s | %d | %d | %d | %d", class_id, row.total, row.wins, row.deaths, row.max_actions))
+    end
+    table.insert(lines, string.format("TOTAL | %d | %d | %d | %d", report.total, report.wins, report.deaths, report.max_actions))
+    table.insert(lines, "Scenarios sweep five equipment loadouts, three starting-health levels, and zero to two bandages.")
+    return table.concat(lines, "\n")
+end
+
+function M.format_rows(report)
+    local lines = { "class,loadout,health_ratio,bandages,outcome,actions,remaining_health,bandages_used" }
+    for _, row in ipairs(report.rows) do
+        table.insert(lines, table.concat({
+            row.class_id, row.loadout, tostring(row.health_ratio), tostring(row.starting_bandages),
+            row.outcome, tostring(row.actions), tostring(row.remaining_health), tostring(row.bandages_used)
+        }, ","))
+    end
+    return table.concat(lines, "\n")
+end
+
+local module_name = ...
+if module_name == nil or module_name == "--full" then
+    local report = M.run()
+    print(M.format_summary(report))
+    if arg and arg[1] == "--full" then print(M.format_rows(report)) end
+end
+
+return M
