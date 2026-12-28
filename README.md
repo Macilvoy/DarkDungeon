@@ -15,9 +15,9 @@ The repository contains the Defold bootstrap, automated HTML5 build validation, 
 - Data-driven Knight, Rogue, and Cleric definitions.
 - Character creation, naming, stats, experience, and lifecycle.
 - Persistent candidate-based recruitment, first-hire/later-hire costs, an eight-living-adventurer roster cap, equipment transfer, inventory, deployment, permadeath, character expedition histories, and detailed memorial records.
-- Versioned profile (schema v7), explicit save migration, and primary/backup recovery.
+- Versioned profile (schema v8), explicit save migration, and primary/backup recovery.
 - Hub training and fixed-price purchases.
-- Catacombs navigation with an optional Ossuary/Bone Archer encounter, a provisional primary objective, key-gated sanctum door, telegraphed Ossuary hazard with disarm-kit/damage choices, enemy intent telegraphs, a defensive Guard action, combat consumables, loot, objective rewards on extraction, retreat, and permadeath integrated in a solo-run application service.
+- Catacombs navigation with an optional Ossuary/Bone Archer encounter, a provisional primary objective, key-gated sanctum door, telegraphed Ossuary hazard with disarm-kit/damage choices, enemy intent telegraphs, a defensive Guard action, combat consumables, loot, room-discovery objectives with extraction-gated rewards, objective rewards on extraction, retreat, and permadeath integrated in a solo-run application service.
 - Four-player party cap, ready checks, and dungeon voting (local rules only).
 - Deterministic 270-scenario combat balance simulator across both Catacombs encounters, including defensive responses: `lua5.1 scripts/combat_balance.lua` (add `--full` for scenario rows).
 - Lua 5.1 domain, recruitment, save-recovery, application, memorial/history, solo-loop, and combat-balance tests run in CI.

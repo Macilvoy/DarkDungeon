@@ -21,7 +21,7 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Permanent death, character history, and detailed memorial records.
 - [x] Versioned profile shape and persistence adapter boundary.
 - [x] Pure Lua regression tests wired into CI.
-- [x] Version 1 to version 7 save migration, including active expedition, recruitment, character-history, memorial, and hazard state.
+- [x] Version 1 to version 8 save migration, including active expedition, recruitment, character-history, memorial, hazard, and discovery-objective state.
 - [x] Primary/backup save recovery with explicit failure when both copies are invalid.
 - [ ] Character traits, injuries, abilities, and full progression balance.
 
@@ -41,6 +41,7 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Initial data-driven Catacombs rooms and connections.
 - [x] Data-driven primary objective and extraction-gated objective reward for the Catacombs fixture.
 - [x] Optional Ossuary side branch with a Bone Archer encounter and iron-sword loot.
+- [x] Optional room-discovery objective with extraction-gated reward and migration of existing active runs.
 - [ ] Additional objective types and further dungeon content.
 - [x] Room navigation and one-time discovery state.
 - [x] Initial enemy definition and encounter turn state.

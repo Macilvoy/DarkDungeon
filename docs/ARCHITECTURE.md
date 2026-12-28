@@ -41,10 +41,10 @@ Will own hub screens, exploration view, combat encounter view, transitions, HUD,
 - game/services/party.lua: four-player cap, readiness, and dungeon voting. A tied vote remains unresolved; no tie rule has been invented.
 - game/services/hub.lua: available-character selection, paid stat training, and fixed-price item purchases.
 - game/services/expedition.lua: room navigation, one-time discovery/loot, key-gated doors, telegraphed hazard inspection/resolution, objective completion, extraction-gated objective rewards, retreat, permadeath resolution, and operation-keyed outcomes.
-- game/services/solo_run.lua: application-level encounter integration, equipment bonuses, encounter-gated navigation/looting, consumable use, hazard disarm/trigger resolution, combat rewards, and automatic death commitment.
+- game/services/solo_run.lua: application-level encounter integration, equipment bonuses, encounter-gated navigation/looting, room discovery objectives, consumable use, hazard disarm/trigger resolution, combat rewards, and automatic death commitment.
 - scripts/combat_balance.lua: deterministic combat simulation across both Catacombs encounters, classes, equipment loadouts, starting health, supplies, and a guard-response strategy.
 - game/services/application.lua: hub operations, solo expedition lifecycle, save-on-mutation, active-run restoration, and in-memory rollback on reported save failure.
-- game/services/save_migrations.lua: explicit version 1 to version 7 profile, active-expedition, recruitment-candidate, character-history, memorial, and hazard-state migration.
+- game/services/save_migrations.lua: explicit version 1 to version 8 profile, active-expedition, recruitment-candidate, character-history, memorial, hazard-state, and discovery-objective migration.
 - game/services/save_service.lua: validated save/load, previous-good backup, and explicit primary/backup recovery.
 - platform/defold_save.lua: primary and backup sys.save/sys.load adapter.
 - tests/lua/test_gameplay.lua, tests/lua/test_solo_run.lua, tests/lua/test_application.lua, tests/lua/test_save_recovery.lua, tests/lua/test_recruitment.lua, tests/lua/test_memorial.lua, and tests/lua/test_balance.lua: Lua 5.1 regression, integration, and balance tests.
@@ -54,7 +54,7 @@ The Catacombs and combat values are prototype fixtures, not final balance. Turn-
 ## 4. Persistence
 The profile has a schema version and stable character and expedition identifiers. The application service persists each successful operation and stores the active expedition inside the profile so a browser reload can resume it. A save failure rolls the in-memory profile back to its pre-operation snapshot.
 
-Schema versions 1 through 6 migrate to version 7, including objective/door progress, recruitment state, character/memorial histories, and safe initialization of hazard state for active expeditions. A validated previous-good backup supports primary-save recovery; if both copies are invalid, loading fails explicitly rather than silently resetting the roster. Backup/restore and migration still need browser-level QA before release. A client-side save is acceptable for solo prototyping but is never authoritative for online characters.
+Schema versions 1 through 7 migrate to version 8, including objective/door progress, recruitment state, character/memorial histories, hazard state, and discovery-objective progress for active expeditions. A validated previous-good backup supports primary-save recovery; if both copies are invalid, loading fails explicitly rather than silently resetting the roster. Backup/restore and migration still need browser-level QA before release. A client-side save is acceptable for solo prototyping but is never authoritative for online characters.
 
 ## 5. Multiplayer trust boundaries
 The party module currently models local party rules only. It does not provide matchmaking, transport, authentication, or security. For online play, a trusted service must own player and character ownership, party membership/readiness/voting, session state, combat outcomes, death, extraction, loot, and persistent profile updates.
