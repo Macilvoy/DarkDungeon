@@ -120,6 +120,10 @@ function M.enemy_attack(app)
     end)
 end
 
+function M.defend(app)
+    return mutate(app, function() return solo.defend(active_run(app)) end)
+end
+
 function M.use_bandage(app)
     return mutate(app, function() return solo.use_bandage(app.profile, active_run(app)) end)
 end

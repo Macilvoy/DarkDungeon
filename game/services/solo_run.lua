@@ -50,11 +50,16 @@ function M.enemy_attack(profile, session)
     assert(session.state == "active", "expedition is not active")
     local encounter = assert(session.combat, "there is no active encounter")
     local character = character_for(profile, session.character_id)
-    local damage = combat.enemy_attack(encounter, character, equipment_bonus(character, "defense"))
+    local damage, state, intent = combat.enemy_attack(encounter, character, equipment_bonus(character, "defense"))
     if encounter.state == "player_down" then
         session.death_result = expedition.character_died(profile, session, "death-" .. session.id, "Killed by " .. encounter.enemy.name)
     end
-    return damage, encounter.state, session.death_result
+    return damage, encounter.state, session.death_result, intent
+end
+function M.defend(session)
+    assert(session.state == "active", "expedition is not active")
+    local encounter = assert(session.combat, "there is no active encounter")
+    return combat.defend(encounter)
 end
 function M.use_bandage(profile, session)
     assert(session.state == "active", "expedition is not active")

@@ -34,7 +34,7 @@ Will own hub screens, exploration view, combat encounter view, transitions, HUD,
 - game/domain/character.lua: character creation, availability, damage, and experience progression.
 - game/domain/items.lua: initial item definitions and equipment bonuses.
 - game/domain/dungeons.lua: initial Catacombs room graph, Grave Watcher and optional Bone Archer encounters, telegraphed Ossuary shelf hazard, provisional primary objective/reward, and key-gated sanctum door.
-- game/domain/combat.lua: combat turn resolver with equipment-derived defense input; turn-based pacing remains provisional.
+- game/domain/combat.lua: combat turn resolver with telegraphed enemy intent sequences, attack/guard actions, equipment defense, and guarded damage; turn-based pacing remains provisional.
 - game/services/profile.lua: profile, roster capacity, naming, equipment transfer, deployment, character history, extraction/retreat/death, memorial snapshots, and validation.
 - game/services/memorial.lua: defensive queries for memorial entries, individual records, and character history.
 - game/services/recruitment.lua: persistent class-based candidate pools, candidate recruitment costs, and replacement recruitment.
@@ -42,7 +42,7 @@ Will own hub screens, exploration view, combat encounter view, transitions, HUD,
 - game/services/hub.lua: available-character selection, paid stat training, and fixed-price item purchases.
 - game/services/expedition.lua: room navigation, one-time discovery/loot, key-gated doors, telegraphed hazard inspection/resolution, objective completion, extraction-gated objective rewards, retreat, permadeath resolution, and operation-keyed outcomes.
 - game/services/solo_run.lua: application-level encounter integration, equipment bonuses, encounter-gated navigation/looting, consumable use, hazard disarm/trigger resolution, combat rewards, and automatic death commitment.
-- scripts/combat_balance.lua: deterministic combat simulation across both Catacombs encounters, classes, equipment loadouts, starting health, and supply counts.
+- scripts/combat_balance.lua: deterministic combat simulation across both Catacombs encounters, classes, equipment loadouts, starting health, supplies, and a guard-response strategy.
 - game/services/application.lua: hub operations, solo expedition lifecycle, save-on-mutation, active-run restoration, and in-memory rollback on reported save failure.
 - game/services/save_migrations.lua: explicit version 1 to version 7 profile, active-expedition, recruitment-candidate, character-history, memorial, and hazard-state migration.
 - game/services/save_service.lua: validated save/load, previous-good backup, and explicit primary/backup recovery.

@@ -219,7 +219,7 @@ Combat systems to explore:
 - Limited healing and consumables.
 - Enemy behavior patterns and boss mechanics.
 
-The design goal is not inflated enemy health. Difficulty should come from meaningful threats, limited resources, enemy combinations, uncertainty, and the cost of mistakes. A deterministic prototype balance sweep currently compares the Grave Watcher and Bone Archer encounters across the three initial classes, five equipment loadouts, three starting-health levels, and zero-to-two bandages (270 scenarios). Its purpose is to expose extreme outcomes and regressions, not to declare final balance or lock turn-based combat.
+The current combat fixture gives the Grave Watcher a heavy-strike/strike sequence and the Bone Archer an aimed-shot/strike sequence. Enemy intent is visible before the attack; Guard consumes the player's action and halves the next incoming hit. These are provisional tactical rules, not a commitment to turn-based combat. A deterministic balance sweep compares both encounters across the three initial classes, five equipment loadouts, three starting-health levels, zero-to-two bandages, and a guard-response strategy (270 scenarios). Its purpose is to expose extreme outcomes and regressions, not to declare final balance.
 
 ## 9. Survival and supplies
 

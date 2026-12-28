@@ -22,14 +22,14 @@ M.definitions = {
                 name = "Flooded Crypt",
                 connections = { "entrance", "ossuary", "sanctum" },
                 doors = { sanctum = { locked = true, key_id = "crypt_key", consume_key = true } },
-                enemy = { id = "grave_watcher", name = "Grave Watcher", health = 18, power = 5, defense = 1 },
+                enemy = { id = "grave_watcher", name = "Grave Watcher", health = 18, power = 5, defense = 1, intent_sequence = { "heavy_strike", "strike" } },
                 loot = { bandage = 1, crypt_key = 1 },
             },
             ossuary = {
                 name = "Bone Ossuary",
                 connections = { "entrance", "crypt" },
                 discovery = "The bones are stacked too neatly. Something has been feeding here.",
-                enemy = { id = "bone_archer", name = "Bone Archer", health = 14, power = 7, defense = 0 },
+                enemy = { id = "bone_archer", name = "Bone Archer", health = 14, power = 7, defense = 0, intent_sequence = { "aimed_shot", "strike" } },
                 hazard = {
                     id = "collapsing_bone_shelf", name = "Collapsing Bone Shelf",
                     warning = "The stacked bones lean over a cracked floor. One careless step could bring the shelf down.",
