@@ -46,7 +46,7 @@ function M.enemy_attack(encounter, character, armor_bonus)
     encounter.enemy_turns = encounter.enemy_turns + 1
     table.insert(encounter.log, { actor = "enemy", action = "attack", intent = intent, guarded = guarded, damage = damage })
     local sequence = encounter.enemy.intent_sequence
-    if sequence and #sequence > 0 then encounter.enemy.intent = sequence[((encounter.enemy_turns - 1) % #sequence) + 1] end
+    if sequence and #sequence > 0 then encounter.enemy.intent = sequence[(encounter.enemy_turns % #sequence) + 1] end
     encounter.state = character.health == 0 and "player_down" or "player_turn"
     return damage, encounter.state, intent
 end
