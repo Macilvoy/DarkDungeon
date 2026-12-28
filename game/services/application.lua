@@ -57,10 +57,6 @@ function M.save(app)
     return mutate(app, function() return true end)
 end
 
-function M.recruit(app, name, class_id)
-    return mutate(app, function() hub_available(app); return profiles.recruit(app.profile, name, class_id) end)
-end
-
 function M.recruitment_candidates(app)
     return mutate(app, function() hub_available(app); return recruitment.get_candidates(app.profile) end)
 end

@@ -19,7 +19,9 @@ test("application saves and resumes an active solo expedition", function()
         load = function() return copy(stored) end
     }
     local app = application.new(adapter)
-    local hero = application.recruit(app, "Mara", "knight")
+    local candidates = application.recruitment_candidates(app)
+    local hero, recruitment_cost = application.recruit_candidate(app, candidates[1].id)
+    assert(recruitment_cost == 0)
     application.select_character(app, hero.id)
     application.equip(app, hero.id, "rusty_sword")
     local run = application.start_expedition(app, "catacombs")
