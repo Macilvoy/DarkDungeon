@@ -462,10 +462,14 @@ local function draw(self, raw, feedback)
     local expedition = workflow == "expedition"
     if workflow == "recruitment" and tonumber(s.roster or "0") == 0 then
         self.screen = "recruitment"
-    elseif self.screen == "recruitment" and workflow == "roster" then
-        self.screen = "roster"
-    elseif self.screen == "roster" and workflow == "prepared" then
-        self.screen = "refuge"
+    elseif self.pending_recruitment_purchase then
+        self.pending_recruitment_purchase = false
+        if not string.match(feedback or "", "^Action blocked:") then
+            self.screen = workflow == "prepared" and "refuge" or "roster"
+        end
+    elseif self.pending_character_selection then
+        self.pending_character_selection = false
+        if workflow == "prepared" then self.screen = "refuge" end
     elseif expedition then
         if self.pending_expedition_start then
             self.screen = "expedition"
@@ -541,6 +545,11 @@ function on_input(self, action_id, action)
                 draw(self, self.last_raw, self.expedition_tab == "travel" and "Choose a connected chamber." or "Choose an action for this room.")
             else
                 self.expedition_tab = "room"
+                if string.sub(item.command, 1, 17) == "recruit_candidate:" then
+                    self.pending_recruitment_purchase = true
+                elseif string.sub(item.command, 1, 17) == "select_character:" then
+                    self.pending_character_selection = true
+                end
                 if item.command == "start" or item.command == "start_chapel" then
                     self.pending_expedition_start = true
                 end
