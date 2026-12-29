@@ -16,3 +16,6 @@ Desktop.ini
 .env.*
 !.env.example
 *.local
+/.editor_settings
+/.internal
+/build
