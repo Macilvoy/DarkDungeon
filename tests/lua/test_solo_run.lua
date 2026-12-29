@@ -379,4 +379,49 @@ test("optional item-recovery objective completes on loot and pays only on extrac
     assert(profile.inventory.iron_sword == 1)
 end)
 
+test("class abilities provide distinct once-per-encounter combat choices", function()
+    local knight_profile = profiles.new()
+    local knight = profiles.recruit(knight_profile, "Mara", "knight")
+    profiles.equip(knight_profile, knight.id, "rusty_sword")
+    local knight_run = solo.start(knight_profile, knight.id, "catacombs")
+    solo.move(knight_run, "crypt")
+    local damage, state, effect = solo.use_ability(knight_profile, knight_run)
+    assert(effect.ability_id == "shield_bash" and damage > 0 and state == "enemy_turn")
+    assert(effect.guarding == true and knight_run.combat.guarding == true)
+    solo.enemy_attack(knight_profile, knight_run)
+    assert(not pcall(solo.use_ability, knight_profile, knight_run), "Knight ability must not be reusable in one encounter")
+    knight_run.combat.enemy.health = 1
+    solo.player_attack(knight_profile, knight_run)
+    solo.retreat(knight_profile, knight_run, "knight-ability-retreat")
+
+    local rogue_profile = profiles.new()
+    local rogue = profiles.recruit(rogue_profile, "Kest", "rogue")
+    local rogue_run = solo.start(rogue_profile, rogue.id, "catacombs")
+    solo.move(rogue_run, "ossuary")
+    rogue_run.combat.enemy.braced = true
+    local expected = rogue.stats.power + 4 - rogue_run.combat.enemy.defense
+    local precise_damage, precise_state, precise = solo.use_ability(rogue_profile, rogue_run)
+    assert(precise.ability_id == "precision_strike" and precise.ignored_brace == true)
+    assert(precise_damage == expected and precise_state == "enemy_turn")
+    solo.enemy_attack(rogue_profile, rogue_run)
+    rogue_run.combat.enemy.health = 1
+    solo.player_attack(rogue_profile, rogue_run)
+    solo.retreat(rogue_profile, rogue_run, "rogue-ability-retreat")
+
+    local cleric_profile = profiles.new()
+    local cleric = profiles.recruit(cleric_profile, "Ilya", "cleric")
+    cleric.health = cleric.health - 6
+    local cleric_run = solo.start(cleric_profile, cleric.id, "catacombs")
+    solo.move(cleric_run, "crypt")
+    cleric_run.combat.statuses.bleeding = { damage = 1, turns = 2 }
+    local healed, heal_state, healing = solo.use_ability(cleric_profile, cleric_run)
+    assert(healing.ability_id == "restorative_prayer" and healed == 8)
+    assert(cleric.health == cleric.stats.max_health and cleric_run.combat.statuses.bleeding == nil)
+    assert(heal_state == "enemy_turn")
+    solo.enemy_attack(cleric_profile, cleric_run)
+    cleric_run.combat.enemy.health = 1
+    solo.player_attack(cleric_profile, cleric_run)
+    solo.retreat(cleric_profile, cleric_run, "cleric-ability-retreat")
+end)
+
 print("All solo-run integration tests passed.")

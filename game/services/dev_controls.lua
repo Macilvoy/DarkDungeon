@@ -6,7 +6,7 @@ M.INSTRUCTIONS = {
     "K buy a disarm kit (in the hub)",
     "S start the Catacombs",
     "1 move to the Flooded Crypt; 2 move to the Bone Ossuary; 3 move to the Sanctum",
-    "A attack; G guard; E resolve the enemy turn (enemy intent may attack or brace); H use a bandage",
+    "A attack; Q use the class ability (once per encounter); G guard; E resolve the enemy turn; H use a bandage",
     "L collect room loot; D disarm a hazard; F trigger a hazard",
     "O unlock the Sanctum door; P interact with the reliquary; X extract; T retreat; I print status; Esc quit",
 }
@@ -70,6 +70,11 @@ function M.execute(app, command)
     elseif command == "attack" then
         local damage, state = application.player_attack(app)
         return "Dealt " .. damage .. " damage; encounter state: " .. state .. "."
+    elseif command == "ability" then
+        local amount, state, result = application.use_ability(app)
+        local ability_name = result and result.ability_id or "class ability"
+        if result and result.healing then return ability_name .. " restored " .. result.healing .. " health; encounter state: " .. state .. "." end
+        return ability_name .. " dealt " .. amount .. " damage; encounter state: " .. state .. "."
     elseif command == "guard" then
         application.defend(app)
         return "Guarding against the next enemy attack."
