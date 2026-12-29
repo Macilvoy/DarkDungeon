@@ -38,7 +38,6 @@ function init(self)
         [hash("attack")] = "attack",
         [hash("ability")] = "ability",
         [hash("guard")] = "guard",
-        [hash("enemy")] = "enemy",
         [hash("bandage")] = "bandage",
         [hash("loot")] = "loot",
         [hash("discover")] = "discover",
@@ -49,7 +48,6 @@ function init(self)
         [hash("rescue")] = "rescue",
         [hash("silence_bell")] = "silence_bell",
         [hash("extract")] = "extract",
-        [hash("retreat")] = "retreat",
         [hash("status")] = "status",
     }
     self.last_feedback = "The company awaits its first contract."
