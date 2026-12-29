@@ -108,6 +108,10 @@ function M.discover(app)
     return mutate(app, function() return solo.discover(active_run(app)) end)
 end
 
+function M.interact(app, interaction_id)
+    return mutate(app, function() return solo.interact(active_run(app), interaction_id) end)
+end
+
 function M.player_attack(app)
     return mutate(app, function()
         local damage, state, result = solo.player_attack(app.profile, active_run(app))

@@ -21,7 +21,7 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Permanent death, character history, and detailed memorial records.
 - [x] Versioned profile shape and persistence adapter boundary.
 - [x] Pure Lua regression tests wired into CI.
-- [x] Version 1 to version 8 save migration, including active expedition, recruitment, character-history, memorial, hazard, and discovery-objective state.
+- [x] Version 1 to version 9 save migration, including one-time interaction state for active expeditions, including active expedition, recruitment, character-history, memorial, hazard, and discovery-objective state.
 - [x] Primary/backup save recovery with explicit failure when both copies are invalid.
 - [ ] Character traits, injuries, abilities, and full progression balance.
 
@@ -44,7 +44,8 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Optional Ossuary side branch with a Bone Archer encounter and iron-sword loot.
 - [x] Additional objective type: recover a named item from an optional branch, with reward granted only after extraction.
 - [x] Additional objective type: discover an optional room, with progress persisted and reward granted only after extraction.
-- [ ] Further dungeon content and additional objective types (rescue, interact, survive, boss, etc.).
+- [x] One-time room interaction objective with extraction-gated reward (Whispering Reliquary in the Sanctum).
+- [ ] Further dungeon content and additional objective types (rescue, survive, boss, etc.).
 - [x] Room navigation and one-time discovery state.
 - [x] Initial enemy definition and encounter turn state.
 - [x] Basic player/enemy attack resolution; turn-based pacing remains provisional.

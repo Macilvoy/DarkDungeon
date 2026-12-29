@@ -52,6 +52,11 @@ local function apply_player_turn_status(profile, session)
     end
     return true
 end
+function M.interact(session, interaction_id)
+    assert(session.state == "active", "expedition is not active")
+    if session.combat then assert(session.combat.state == "won", "must resolve the current encounter before interacting") end
+    return expedition.interact(session, interaction_id)
+end
 function M.player_attack(profile, session)
     assert(session.state == "active", "expedition is not active")
     local encounter = assert(session.combat, "there is no active encounter")
