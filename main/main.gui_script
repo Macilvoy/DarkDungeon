@@ -377,7 +377,6 @@ local function render_exploration(self, s, room_id, room_name)
                 action_button(self, i, names[destination] or string.upper(destination), destination)
             end
         end
-        action_button(self, #exits + 1, "BACK TO ROOM", "expedition_tab:room")
     else
         local actions = {}
         local function add(title, command, tint) table.insert(actions, { title, command, tint }) end
@@ -492,6 +491,7 @@ function on_input(self, action_id, action)
                 self.expedition_tab = string.sub(item.command, 16)
                 draw(self, self.last_raw, self.expedition_tab == "travel" and "Choose a connected chamber." or "Choose an action for this room.")
             else
+                self.expedition_tab = "room"
                 if item.command == "start" or item.command == "start_chapel" then
                     self.pending_expedition_start = true
                 end
