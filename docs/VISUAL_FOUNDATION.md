@@ -60,3 +60,10 @@ The corridor presentation now changes its silhouette and lighting palette based 
 - The choir and drowned sanctuary add a hanging bell silhouette and water reflections.
 
 All details are generated from tintable fallback-texture GUI nodes. They are intentionally temporary composition cues, not final environment art, and do not affect dungeon navigation or encounter rules. Other rooms retain the neutral catacomb palette. Combat still switches to the separate full-body silhouette composition.
+
+
+## Company refuge hub composition
+
+When no expedition is active, the central scene now presents a separate refuge hall rather than reusing the dungeon corridor. Its placeholder composition includes a stone arch, banners, hearth, weapon rack, and training dummy. Starting an expedition switches back to the room-specific corridor; an active encounter switches to the full-body combat silhouettes.
+
+This is a visual state change only. Recruitment, roster, training, equipment, facilities, and memorial actions remain in their existing service layer and are not yet wired to clickable production UI.
