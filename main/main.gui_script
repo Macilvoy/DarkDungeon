@@ -63,18 +63,20 @@ end
 
 local function add_button(self, x, y, w, h, title, command, tint)
     local bg = box(x, y, w, h, tint or C.panel_alt, 0.05)
-    local edge = box(x, y - h / 2 + 2, w, 3, C.line, 0.06)
-    local txt = label(x, y - 5, title, C.text, 0.66, gui.PIVOT_CENTER, 0.1)
+    local edge = box(x - w / 2 + 3, y, 4, h - 8, C.gold, 0.06)
+    local top = box(x, y + h / 2 - 2, w - 8, 2, C.line, 0.06)
+    local txt = label(x + 5, y - 4, title, C.text, 0.58, gui.PIVOT_CENTER, 0.1)
     table.insert(self.buttons, { node = bg, command = command })
     table.insert(self.screen_nodes, bg)
     table.insert(self.screen_nodes, edge)
+    table.insert(self.screen_nodes, top)
     table.insert(self.screen_nodes, txt)
 end
 
 local function add_page_header(self, title, subtitle)
-    add_button(self, 112, 955, 150, 54, "‹  REFUGE", "screen:refuge")
-    add_label(self, 205, 890, title, C.gold, 1.0, gui.PIVOT_CENTER)
-    add_label(self, 360, 850, subtitle or "", C.muted, 0.54, gui.PIVOT_CENTER)
+    add_button(self, 112, 1105, 150, 52, "‹  REFUGE", "screen:refuge")
+    add_label(self, 360, 1050, title, C.gold, 0.92, gui.PIVOT_CENTER)
+    add_label(self, 360, 1008, subtitle or "", C.muted, 0.48, gui.PIVOT_CENTER)
 end
 
 local function build_corridor(self)
@@ -137,24 +139,74 @@ local function set_corridor(self, enabled, cave)
     end
 end
 
+local function add_scene_node(self, node)
+    table.insert(self.refuge_nodes, node)
+    gui.set_enabled(node, false)
+    return node
+end
+
+local function build_refuge_scene(self)
+    self.refuge_nodes = {}
+    add_scene_node(self, box(360, 700, 720, 1000, vmath.vector4(0.035, 0.032, 0.03, 1), -0.92))
+    for row = 0, 4 do
+        for col = 0, 4 do
+            local shade = 0.30 + ((row + col) % 3) * 0.025
+            add_scene_node(self, texture_box(72 + col * 144, 390 + row * 168, 144, 168,
+                "Brick_01-Layer_1_Center-128x128",
+                vmath.vector4(shade, shade * 0.91, shade * 0.82, 1), -0.86))
+        end
+    end
+    add_scene_node(self, texture_box(40, 760, 80, 850, "Brick_01-Layer_1_Left-64x256",
+        vmath.vector4(0.42, 0.37, 0.31, 1), -0.72))
+    add_scene_node(self, texture_box(680, 760, 80, 850, "Brick_01-Layer_1-Right-64x256",
+        vmath.vector4(0.42, 0.37, 0.31, 1), -0.72))
+    add_scene_node(self, texture_box(360, 1180, 640, 90, "Brick_01-Layer_1-Top-256x64",
+        vmath.vector4(0.48, 0.40, 0.30, 1), -0.7))
+    add_scene_node(self, box(360, 430, 720, 150, vmath.vector4(0.025, 0.022, 0.02, 1), -0.68))
+    add_scene_node(self, box(360, 790, 250, 210, vmath.vector4(0.075, 0.045, 0.025, 1), -0.62))
+    add_scene_node(self, box(360, 730, 170, 12, C.line, -0.6))
+    add_scene_node(self, box(360, 790, 54, 115, vmath.vector4(0.34, 0.12, 0.035, 1), -0.58))
+    add_scene_node(self, box(360, 815, 28, 82, vmath.vector4(0.82, 0.39, 0.10, 1), -0.56))
+    local head = gui.new_pie_node(vmath.vector3(360, 1000, -0.48), vmath.vector3(58, 66, 0))
+    gui.set_color(head, vmath.vector4(0.045, 0.043, 0.041, 1))
+    add_scene_node(self, head)
+    add_scene_node(self, box(360, 910, 112, 145, vmath.vector4(0.055, 0.052, 0.049, 1), -0.47))
+    add_scene_node(self, box(360, 875, 150, 34, vmath.vector4(0.07, 0.064, 0.058, 1), -0.46))
+    add_scene_node(self, box(330, 815, 38, 112, vmath.vector4(0.045, 0.042, 0.04, 1), -0.45))
+    add_scene_node(self, box(390, 815, 38, 112, vmath.vector4(0.045, 0.042, 0.04, 1), -0.45))
+    add_scene_node(self, box(332, 730, 42, 112, vmath.vector4(0.035, 0.033, 0.031, 1), -0.44))
+    add_scene_node(self, box(388, 730, 42, 112, vmath.vector4(0.035, 0.033, 0.031, 1), -0.44))
+    add_scene_node(self, box(360, 760, 720, 920, vmath.vector4(0.018, 0.018, 0.02, 0.34), -0.3))
+end
+
+local function set_refuge_scene(self, enabled)
+    for _, node in ipairs(self.refuge_nodes or {}) do gui.set_enabled(node, enabled) end
+end
+
 local function render_refuge(self, s)
-    add_label(self, 360, 955, "THE COMPANY REFUGE", C.gold, 1.05, gui.PIVOT_CENTER)
-    add_label(self, 360, 910, "A fragile company. A long road below.", C.muted, 0.58, gui.PIVOT_CENTER)
+    local selected_name, selected_class = "NO ADVENTURER SELECTED", "RECRUIT TO BEGIN"
+    for _, member in ipairs(s.members) do
+        local id, name, class_id, status, hp, max_hp, level, selected =
+            string.match(member, "^([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)$")
+        if selected == "true" then
+            selected_name, selected_class = string.upper(name), string.upper(class_id)
+            break
+        end
+    end
+    add_label(self, 360, 865, "THE COMPANY REFUGE", C.gold, 0.92, gui.PIVOT_CENTER)
+    add_label(self, 360, 830, selected_name .. "  ·  " .. selected_class, C.text, 0.48, gui.PIVOT_CENTER)
     local tiles = {
-        { "ROSTER", "screen:roster" },
-        { "RECRUITMENT", "screen:recruitment" },
-        { "ARMORY", "screen:armory" },
-        { "TRAINING", "screen:training" },
-        { "SUPPLIES", "screen:supplies" },
-        { "MEMORIAL", "screen:memorial" },
+        { "ROSTER", "screen:roster" }, { "RECRUITMENT", "screen:recruitment" },
+        { "ARMORY", "screen:armory" }, { "TRAINING", "screen:training" },
+        { "SUPPLIES", "screen:supplies" }, { "MEMORIAL", "screen:memorial" },
     }
     for i, tile in ipairs(tiles) do
         local col = (i - 1) % 2
         local row = math.floor((i - 1) / 2)
-        add_button(self, 190 + col * 340, 790 - row * 122, 300, 94, tile[1], tile[2])
+        add_button(self, 185 + col * 350, 690 - row * 102, 310, 78, tile[1], tile[2])
     end
-    add_button(self, 360, 405, 640, 100, "EXPEDITIONS  ·  DESCEND INTO THE DARK", "screen:expeditions", C.green)
-    add_label(self, 360, 310, "Choose a department. Prepare before you descend.", C.muted, 0.54, gui.PIVOT_CENTER)
+    add_button(self, 360, 315, 650, 92, "EXPEDITIONS  ·  DESCEND INTO THE DARK", "screen:expeditions", C.green)
+    add_label(self, 360, 235, "PREPARE YOUR COMPANY. SURVIVE THE DESCENT.", C.muted, 0.45, gui.PIVOT_CENTER)
 end
 
 local function render_recruitment(self, s)
@@ -165,7 +217,7 @@ local function render_recruitment(self, s)
         for i, candidate in ipairs(s.candidates) do
             local id, name, class_id, trait, cost = string.match(candidate, "^([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)$")
             if id then
-                local y = 760 - (i - 1) * 142
+                local y = 870 - (i - 1) * 150
                 add_label(self, 80, y + 25, string.upper(name) .. "  ·  " .. string.upper(class_id), C.text, 0.7)
                 add_label(self, 80, y - 15, string.upper(trait) .. "     " .. cost .. " GOLD", C.muted, 0.52)
                 add_button(self, 545, y, 210, 72, "RECRUIT", "recruit_candidate:" .. id, C.green)
@@ -182,7 +234,7 @@ local function render_roster(self, s)
         for i, member in ipairs(s.members) do
             local id, name, class_id, status, hp, max_hp, level, selected = string.match(member, "^([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)$")
             if id then
-                local y = 800 - (i - 1) * 68
+                local y = 875 - (i - 1) * 66
                 local state = selected == "true" and "  ·  SELECTED" or ""
                 add_label(self, 60, y, string.upper(name) .. "  ·  " .. string.upper(class_id) .. state, C.text, 0.58)
                 add_label(self, 60, y - 27, "LEVEL " .. level .. "     HP " .. hp .. "/" .. max_hp .. "     " .. string.upper(status), C.muted, 0.46)
@@ -196,29 +248,29 @@ end
 
 local function render_armory(self, s)
     add_page_header(self, "THE ARMORY", "Equip your selected adventurer before an expedition.")
-    add_label(self, 65, 820, "EQUIPMENT", C.gold, 0.62)
-    add_button(self, 360, 755, 570, 66, "EQUIP  ·  RUSTY SWORD", "equip:rusty_sword")
-    add_button(self, 360, 675, 570, 66, "EQUIP  ·  IRON SWORD", "equip:iron_sword")
-    add_button(self, 360, 595, 570, 66, "EQUIP  ·  LEATHER ARMOR", "equip:leather_armor")
-    add_button(self, 360, 495, 570, 66, "BUY  ·  IRON SWORD  ·  60 GOLD", "buy:iron_sword", C.green)
-    add_button(self, 360, 415, 570, 66, "BUY  ·  LEATHER ARMOR  ·  30 GOLD", "buy:leather_armor", C.green)
-    add_label(self, 65, 335, "Owned: " .. (#s.inventory > 0 and table.concat(s.inventory, "   ·   ") or "No stored supplies."), C.muted, 0.46)
+    add_label(self, 65, 900, "EQUIPMENT", C.gold, 0.62)
+    add_button(self, 360, 825, 570, 66, "EQUIP  ·  RUSTY SWORD", "equip:rusty_sword")
+    add_button(self, 360, 740, 570, 66, "EQUIP  ·  IRON SWORD", "equip:iron_sword")
+    add_button(self, 360, 655, 570, 66, "EQUIP  ·  LEATHER ARMOR", "equip:leather_armor")
+    add_button(self, 360, 555, 570, 66, "BUY  ·  IRON SWORD  ·  60 GOLD", "buy:iron_sword", C.green)
+    add_button(self, 360, 470, 570, 66, "BUY  ·  LEATHER ARMOR  ·  30 GOLD", "buy:leather_armor", C.green)
+    add_label(self, 65, 380, "OWNED: " .. (#s.inventory > 0 and table.concat(s.inventory, "   ·   ") or "NO STORED SUPPLIES."), C.muted, 0.44)
 end
 
 local function render_training(self, s)
     add_page_header(self, "TRAINING HALL", "Spend gold to permanently improve your selected adventurer.")
-    add_button(self, 360, 735, 570, 82, "TRAIN POWER  ·  +1", "train:power")
-    add_button(self, 360, 625, 570, 82, "TRAIN DEFENSE  ·  +1", "train:defense")
-    add_button(self, 360, 515, 570, 82, "TRAIN VITALITY  ·  +1 MAX HP", "train:max_health")
-    add_label(self, 360, 390, "Training cost scales with the adventurer's level.", C.muted, 0.54, gui.PIVOT_CENTER)
+    add_button(self, 360, 820, 570, 82, "TRAIN POWER  ·  +1", "train:power")
+    add_button(self, 360, 700, 570, 82, "TRAIN DEFENSE  ·  +1", "train:defense")
+    add_button(self, 360, 580, 570, 82, "TRAIN VITALITY  ·  +1 MAX HP", "train:max_health")
+    add_label(self, 360, 420, "Training cost scales with the adventurer's level.", C.muted, 0.48, gui.PIVOT_CENTER)
 end
 
 local function render_supplies(self, s)
     add_page_header(self, "SUPPLY STORES", "Buy tools and medicine for the next descent.")
-    add_button(self, 360, 755, 570, 76, "BANDAGE  ·  10 GOLD", "buy_bandage")
-    add_button(self, 360, 650, 570, 76, "ANTIDOTE  ·  15 GOLD", "buy_antidote")
-    add_button(self, 360, 545, 570, 76, "DISARM KIT  ·  20 GOLD", "buy_kit")
-    add_label(self, 360, 405, "Stored: " .. (#s.inventory > 0 and table.concat(s.inventory, "   ·   ") or "No supplies."), C.muted, 0.5, gui.PIVOT_CENTER)
+    add_button(self, 360, 820, 570, 76, "BANDAGE  ·  10 GOLD", "buy_bandage")
+    add_button(self, 360, 700, 570, 76, "ANTIDOTE  ·  15 GOLD", "buy_antidote")
+    add_button(self, 360, 580, 570, 76, "DISARM KIT  ·  20 GOLD", "buy_kit")
+    add_label(self, 360, 420, "STORED: " .. (#s.inventory > 0 and table.concat(s.inventory, "   ·   ") or "NO SUPPLIES."), C.muted, 0.46, gui.PIVOT_CENTER)
 end
 
 local function render_memorial(self, s)
@@ -229,7 +281,7 @@ local function render_memorial(self, s)
         for i, record in ipairs(s.fallen) do
             local id, name, class_id, cause, dungeon, room = string.match(record, "^([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)$")
             if id then
-                local y = 780 - (i - 1) * 76
+                local y = 880 - (i - 1) * 68
                 add_label(self, 65, y, string.upper(name) .. "  ·  " .. string.upper(class_id), C.text, 0.6)
                 add_label(self, 65, y - 28, "LOST TO " .. string.upper(cause) .. "  ·  " .. string.upper(dungeon) .. " / " .. string.upper(room), C.muted, 0.44)
             end
@@ -243,9 +295,9 @@ local function render_expeditions(self, s)
         add_button(self, 360, 690, 570, 100, "RESUME ACTIVE EXPEDITION", "screen:expedition", C.green)
         add_label(self, 360, 530, "An expedition is already underway. Resume it or leave it saved for later.", C.muted, 0.52, gui.PIVOT_CENTER)
     else
-        add_button(self, 360, 735, 570, 100, "THE CATACOMBS  ·  BURIED DEAD", "start", C.green)
-        add_button(self, 360, 595, 570, 100, "THE DROWNED CHAPEL  ·  SUNKEN FAITH", "start_chapel", C.green)
-        add_label(self, 360, 420, "Select an available adventurer in the Roster before deployment.", C.muted, 0.52, gui.PIVOT_CENTER)
+        add_button(self, 360, 820, 570, 100, "THE CATACOMBS  ·  BURIED DEAD", "start", C.green)
+        add_button(self, 360, 665, 570, 100, "THE DROWNED CHAPEL  ·  SUNKEN FAITH", "start_chapel", C.green)
+        add_label(self, 360, 470, "SELECT AN AVAILABLE ADVENTURER IN THE ROSTER BEFORE DEPLOYMENT.", C.muted, 0.42, gui.PIVOT_CENTER)
     end
 end
 
@@ -303,7 +355,7 @@ local function draw(self, raw, feedback)
     local s = parse(self.last_raw)
     local workflow = s.workflow or "recruitment"
     local expedition = workflow == "expedition"
-    if workflow == "recruitment" then
+    if workflow == "recruitment" and tonumber(s.roster or "0") == 0 then
         self.screen = "recruitment"
     elseif expedition then
         if self.pending_expedition_start then
@@ -317,14 +369,12 @@ local function draw(self, raw, feedback)
     end
     local show_corridor = self.screen == "expedition"
     set_corridor(self, show_corridor, expedition)
+    set_refuge_scene(self, self.screen == "refuge")
     clear_screen(self)
 
-    gui.set_text(self.brand, "DARK DUNGEON")
+    gui.set_text(self.brand, "THE LAST COMPANY")
     gui.set_text(self.gold, "GOLD  " .. (s.gold or "0"))
-    gui.set_text(self.roster, "ROSTER  " .. (s.roster or "0"))
-    local name, class_id, hp, max_hp = string.match(s.adventurer or "", "^([^%(]+)%(([^,]+),.-%) HP (%d+)/(%d+)")
-    gui.set_text(self.hero, name and (string.upper(name) .. "  ·  " .. string.upper(class_id)) or "NO ADVENTURER")
-    gui.set_text(self.vitality, hp and ("VITALITY  " .. hp .. " / " .. max_hp) or "RECRUIT YOUR FIRST COMPANION")
+    gui.set_text(self.roster, "ROSTER  " .. (s.roster or "0") .. " / 8")
     gui.set_text(self.feedback, string.sub(feedback or "Choose a department.", 1, 76))
     gui.set_enabled(self.feedback, not show_corridor)
 
@@ -342,19 +392,16 @@ end
 function init(self)
     self.screen_nodes, self.buttons = {}, {}
     box(360, 640, 720, 1280, C.bg, -1)
-    box(360, 1205, 660, 112, C.panel, -0.2)
-    box(360, 1147, 660, 2, C.line, -0.1)
-    self.brand = label(38, 1224, "DARK DUNGEON", C.gold, 1.15)
-    self.gold = label(38, 1175, "GOLD  100", C.gold, 0.62)
-    self.roster = label(682, 1175, "ROSTER  0", C.text, 0.62, gui.PIVOT_E)
-    box(360, 1032, 660, 150, C.panel_alt, -0.2)
-    label(38, 1080, "YOUR ADVENTURER", C.muted, 0.55)
-    self.hero = label(38, 1038, "NO ADVENTURER", C.text, 0.92)
-    self.vitality = label(38, 995, "RECRUIT YOUR FIRST COMPANION", C.gold, 0.58)
-    box(360, 650, 660, 700, C.panel, -0.8)
-    self.feedback = label(38, 260, "Choose a department.", C.muted, 0.52)
-    box(360, 220, 660, 76, C.panel_alt, -0.2)
+    box(360, 1225, 720, 110, C.panel, -0.2)
+    box(360, 1168, 720, 2, C.line, -0.1)
+    self.brand = label(30, 1234, "THE LAST COMPANY", C.gold, 0.82)
+    self.gold = label(690, 1235, "GOLD  100", C.gold, 0.62, gui.PIVOT_E)
+    self.roster = label(690, 1192, "ROSTER  0 / 8", C.text, 0.54, gui.PIVOT_E)
+    box(360, 155, 720, 82, C.panel, -0.2)
+    box(360, 198, 720, 2, C.line, -0.1)
+    self.feedback = label(30, 158, "Choose a department.", C.muted, 0.48)
     build_corridor(self)
+    build_refuge_scene(self)
     msg.post(".", "acquire_input_focus")
     self.screen = "refuge"
     draw(self, "workflow=recruitment\ngold=100\nroster=0", "Recruit your first adventurer to form the company.")
