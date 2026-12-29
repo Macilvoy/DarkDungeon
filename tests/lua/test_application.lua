@@ -204,7 +204,9 @@ test("antidote use and poison state survive application reload", function()
     application.start_expedition(app, "catacombs")
     application.move(app, "ossuary")
     app.active_run.combat.enemy.health = 100
-    for _ = 1, 3 do application.defend(app); application.enemy_attack(app) end
+    for _ = 1, 2 do application.defend(app); application.enemy_attack(app) end
+    assert(app.active_run.combat.enemy.intent == "brace")
+    application.player_attack(app)
     assert(app.active_run.combat.enemy.intent == "poison_shot")
     application.player_attack(app)
     application.enemy_attack(app)
