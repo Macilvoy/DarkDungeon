@@ -1,0 +1,198 @@
+local M = {}
+
+local function rgba(r, g, b, a)
+    return vmath.vector4(r / 255, g / 255, b / 255, (a or 255) / 255)
+end
+
+local palette = {
+    void = rgba(9, 10, 12),
+    panel = rgba(20, 20, 23),
+    panel_light = rgba(34, 31, 31),
+    edge = rgba(77, 57, 49),
+    bronze = rgba(143, 91, 54),
+    gold = rgba(190, 151, 91),
+    parchment = rgba(205, 190, 159),
+    muted = rgba(128, 119, 105),
+    danger = rgba(139, 48, 43),
+    green = rgba(91, 111, 83),
+    black = rgba(2, 3, 4),
+    warm = rgba(173, 112, 56),
+}
+
+local function box(self, id, x, y, width, height, tint)
+    local node = gui.new_box_node(vmath.vector3(x, y, 0), vmath.vector3(width, height, 0))
+    gui.set_texture(node, "fallback")
+    gui.set_color(node, tint or palette.panel)
+    self.nodes[id] = node
+    return node
+end
+
+local function label(self, id, x, y, value, tint, scale)
+    local node = gui.new_text_node(vmath.vector3(x, y, 0), value or "")
+    gui.set_font(node, "default")
+    gui.set_color(node, tint or palette.parchment)
+    if scale then gui.set_scale(node, vmath.vector3(scale, scale, 1)) end
+    self.nodes[id] = node
+    return node
+end
+
+local function set(self, id, value)
+    if self.nodes[id] then gui.set_text(self.nodes[id], tostring(value or "")) end
+end
+
+local function parse(status)
+    local result = { workflow = "recruitment", gold = "0", roster = "0" }
+    for line in string.gmatch(status or "", "[^\n]+") do
+        local key, value = string.match(line, "^([^=]+)=(.*)$")
+        if key then result[key] = value end
+    end
+    return result
+end
+
+local function contains(value, fragment)
+    return string.find(value or "", fragment, 1, true) ~= nil
+end
+
+local function create_scene(self)
+    -- A deliberately restrained, layered corridor made from the fallback
+    -- texture. Every surface is tintable and replaceable by proper art later.
+    box(self, "scene_backdrop", 640, 370, 704, 452, palette.black)
+    box(self, "scene_wall_left", 322, 376, 66, 420, rgba(31, 27, 27))
+    box(self, "scene_wall_right", 958, 376, 66, 420, rgba(31, 27, 27))
+    box(self, "scene_ceiling", 640, 568, 570, 42, rgba(24, 22, 22))
+    box(self, "scene_floor", 640, 171, 570, 54, rgba(37, 31, 29))
+    box(self, "scene_door_outer", 640, 385, 176, 300, rgba(54, 43, 38))
+    box(self, "scene_door_inner", 640, 389, 148, 270, rgba(8, 9, 10))
+    box(self, "scene_light", 640, 490, 24, 74, rgba(105, 67, 35))
+    box(self, "scene_floor_line1", 640, 212, 480, 2, rgba(83, 67, 54))
+    box(self, "scene_floor_line2", 640, 183, 560, 2, rgba(70, 58, 48))
+    box(self, "scene_left_shadow", 420, 370, 116, 392, rgba(13, 14, 16, 210))
+    box(self, "scene_right_shadow", 860, 370, 116, 392, rgba(13, 14, 16, 210))
+    label(self, "scene_caption", 640, 594, "THE CATACOMBS", palette.gold, 0.85)
+
+    -- Abstract full-body placeholders for encounter composition. These are
+    -- intentionally silhouettes, not final character art.
+    box(self, "hero_head", 500, 362, 34, 42, rgba(12, 12, 14))
+    box(self, "hero_torso", 500, 286, 76, 112, rgba(18, 17, 19))
+    box(self, "hero_cape", 500, 286, 98, 124, rgba(30, 22, 21))
+    box(self, "hero_leg_left", 478, 205, 30, 78, rgba(13, 13, 15))
+    box(self, "hero_leg_right", 522, 205, 30, 78, rgba(13, 13, 15))
+    box(self, "hero_arm_left", 451, 294, 28, 92, rgba(14, 14, 16))
+    box(self, "hero_arm_right", 549, 294, 28, 92, rgba(14, 14, 16))
+    box(self, "enemy_head", 812, 378, 42, 48, rgba(12, 10, 11))
+    box(self, "enemy_body", 812, 294, 82, 126, rgba(50, 25, 23))
+    box(self, "enemy_leg_left", 786, 213, 30, 76, rgba(22, 14, 14))
+    box(self, "enemy_leg_right", 838, 213, 30, 76, rgba(22, 14, 14))
+    label(self, "hero_caption", 500, 143, "ADVENTURER", palette.muted, 0.7)
+    label(self, "enemy_caption", 812, 143, "THREAT", palette.danger, 0.7)
+end
+
+local function set_scene_mode(self, combat, room)
+    local exploration_ids = {
+        "scene_wall_left", "scene_wall_right", "scene_ceiling", "scene_floor",
+        "scene_door_outer", "scene_door_inner", "scene_light", "scene_floor_line1",
+        "scene_floor_line2", "scene_left_shadow", "scene_right_shadow",
+    }
+    local combat_ids = {
+        "hero_head", "hero_torso", "hero_cape", "hero_leg_left", "hero_leg_right",
+        "hero_arm_left", "hero_arm_right", "enemy_head", "enemy_body",
+        "enemy_leg_left", "enemy_leg_right", "hero_caption", "enemy_caption",
+    }
+    for _, id in ipairs(exploration_ids) do gui.set_enabled(self.nodes[id], not combat) end
+    for _, id in ipairs(combat_ids) do gui.set_enabled(self.nodes[id], combat) end
+    set(self, "scene_caption", combat and "ENCOUNTER" or (room ~= "" and string.upper(room) or "THE CATACOMBS"))
+end
+
+function init(self)
+    self.nodes = {}
+    box(self, "background", 640, 360, 1280, 720, palette.void)
+    box(self, "topbar", 640, 674, 1280, 92, palette.panel)
+    box(self, "top_rule", 640, 625, 1280, 2, palette.edge)
+    label(self, "brand", 48, 681, "DARK DUNGEON", palette.gold, 1.25)
+    label(self, "subtitle", 49, 650, "A RECORD OF THE LOST", palette.muted, 0.65)
+    label(self, "chapter", 1190, 678, "THE LAST LANTERN", palette.parchment, 0.75)
+
+    box(self, "left_panel", 154, 354, 260, 518, palette.panel)
+    box(self, "left_rule", 154, 590, 260, 2, palette.edge)
+    label(self, "left_heading", 52, 594, "YOUR COMPANY", palette.gold, 0.8)
+    label(self, "workflow", 52, 554, "RECRUITMENT", palette.parchment, 0.9)
+    label(self, "hero_name", 52, 496, "NO ADVENTURER", palette.parchment, 0.8)
+    label(self, "hero_class", 52, 466, "Awaiting first recruit", palette.muted, 0.7)
+    label(self, "hero_health", 52, 424, "VITALITY  -- / --", palette.parchment, 0.7)
+    box(self, "health_track", 154, 395, 204, 8, rgba(62, 35, 33))
+    box(self, "health_fill", 154, 395, 2, 6, palette.danger)
+    label(self, "roster_count", 52, 352, "ROSTER  0", palette.muted, 0.7)
+    label(self, "gold_count", 52, 322, "GOLD  0", palette.gold, 0.7)
+    label(self, "inventory", 52, 264, "SUPPLIES", palette.gold, 0.7)
+    label(self, "inventory_detail", 52, 235, "No supplies recorded", palette.muted, 0.65)
+    label(self, "left_footer", 52, 143, "A LIFE IS NOT REPLACEABLE.", palette.danger, 0.58)
+
+    create_scene(self)
+
+    box(self, "right_panel", 1120, 354, 240, 518, palette.panel)
+    box(self, "right_rule", 1120, 590, 240, 2, palette.edge)
+    label(self, "right_heading", 1028, 594, "FIELD NOTES", palette.gold, 0.8)
+    label(self, "room_name", 1028, 550, "THE HUB", palette.parchment, 0.85)
+    label(self, "objective", 1028, 505, "Recruit your first", palette.muted, 0.65)
+    label(self, "objective2", 1028, 480, "adventurer.", palette.muted, 0.65)
+    label(self, "enemy", 1028, 414, "NO KNOWN THREAT", palette.muted, 0.65)
+    label(self, "intent", 1028, 384, "", palette.danger, 0.65)
+    label(self, "conditions", 1028, 330, "CONDITIONS", palette.gold, 0.7)
+    label(self, "condition_detail", 1028, 300, "None recorded", palette.muted, 0.62)
+    label(self, "loot", 1028, 244, "", palette.parchment, 0.62)
+
+    box(self, "footer", 640, 48, 1280, 96, palette.panel)
+    box(self, "footer_rule", 640, 96, 1280, 2, palette.edge)
+    label(self, "controls_heading", 48, 68, "PROTOTYPE CONTROLS", palette.gold, 0.65)
+    label(self, "controls_primary", 48, 37, "R RECRUIT   S DESCEND   A ATTACK   G GUARD   E ENEMY TURN", palette.parchment, 0.65)
+    label(self, "controls_secondary", 750, 37, "1–6 MOVE   L LOOT   H BANDAGE   X EXTRACT   T RETREAT", palette.muted, 0.62)
+
+    self.latest_status = ""
+    set_scene_mode(self, false, "")
+end
+
+function on_message(self, message_id, message, sender)
+    if message_id ~= hash("refresh") then return end
+    self.latest_status = message.status or ""
+    local state = parse(self.latest_status)
+    local hero_name, hero_class, hp, max_hp = string.match(state.adventurer or "", "^([^%(]+)%(([^,]+),.-%) HP (%d+)/(%d+)")
+    local room = string.match(state.expedition or "", "room=(.+)$") or ""
+    local enemy_name, enemy_hp, enemy_intent = string.match(state.enemy or "", "^([^H]+) HP (%d+) intent=([^ ]+)")
+    local conditions = {}
+    for line in string.gmatch(self.latest_status, "[^\n]+") do
+        if string.match(line, "^injury=") then table.insert(conditions, string.upper(string.gsub(line, "^injury=", ""))) end
+        if string.match(line, "^hazard=") then table.insert(conditions, string.upper(string.match(line, "^hazard=([^ ]+)"))) end
+    end
+
+    set(self, "workflow", string.upper(state.workflow or "HUB"))
+    set(self, "hero_name", hero_name and string.upper(hero_name) or "NO ADVENTURER")
+    set(self, "hero_class", hero_class and string.upper(hero_class) or "Awaiting first recruit")
+    set(self, "hero_health", hp and ("VITALITY  " .. hp .. " / " .. max_hp) or "VITALITY  -- / --")
+    if hp and max_hp then
+        local ratio = math.max(0, math.min(1, tonumber(hp) / math.max(1, tonumber(max_hp))))
+        gui.set_size(self.nodes.health_fill, vmath.vector3(204 * ratio, 6, 0))
+        gui.set_color(self.nodes.health_fill, ratio <= 0.25 and palette.danger or palette.green)
+    else
+        gui.set_size(self.nodes.health_fill, vmath.vector3(2, 6, 0))
+    end
+    set(self, "roster_count", "ROSTER  " .. (state.roster or "0"))
+    set(self, "gold_count", "GOLD  " .. (state.gold or "0"))
+    set(self, "room_name", room ~= "" and string.upper(room) or "THE HUB")
+    set(self, "objective", state.expedition and "SURVIVE AND RETURN" or "Recruit and prepare.")
+    set(self, "objective2", state.expedition and "Extraction is not guaranteed." or "The dead do not return.")
+    set(self, "enemy", enemy_name and string.upper(enemy_name) or "NO KNOWN THREAT")
+    set(self, "intent", enemy_intent and ("INTENT: " .. string.upper(enemy_intent)) or "")
+    set(self, "conditions", #conditions > 0 and "CONDITIONS" or "CONDITIONS")
+    set(self, "condition_detail", #conditions > 0 and table.concat(conditions, ", ") or "None recorded")
+    local supplies = {}
+    for line in string.gmatch(self.latest_status, "[^\n]+") do
+        local item, amount = string.match(line, "^inventory=([^ ]+) x(%d+)")
+        if item then table.insert(supplies, string.upper(item) .. " x" .. amount) end
+    end
+    set(self, "inventory_detail", #supplies > 0 and table.concat(supplies, ", ") or "No supplies recorded")
+    local loot = string.match(self.latest_status, "loot=([^\n]+)")
+    set(self, "loot", loot and ("CARRIED: " .. loot) or "")
+    set_scene_mode(self, enemy_name ~= nil, room)
+end
+
+return M
