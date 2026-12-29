@@ -145,7 +145,6 @@ test("Bone Archer can telegraph a brace that halves the next player hit", functi
     assert(dealt == expected and dealt < hero.stats.power)
     assert(run.combat.enemy.health == enemy_health - dealt)
     assert(run.combat.enemy.braced == false)
-    solo.retreat(profile, run, "brace-intent-retreat")
     profiles.validate(profile)
 end)
 
