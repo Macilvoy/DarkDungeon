@@ -54,8 +54,8 @@ end
 local function make_actions(self, state)
     local actions = {}
     local workflow = state.workflow or "recruitment"
-    local enemy = state.enemy ~= nil
     local enemy_state = string.match(state.enemy or "", "state=([^ ]+)")
+    local enemy = enemy_state == "player_turn" or enemy_state == "enemy_turn"
     local room_id = state.room_id
     local function add(title, command, tint) table.insert(actions, { title, command, tint }) end
 
@@ -105,13 +105,13 @@ local function make_actions(self, state)
     end
 
     clear_transient(self)
-    local columns, rows = 2, math.ceil(#actions / 2)
-    local cell_w, cell_h = 304, 74
-    local start_y = 270
+    local columns = 3
+    local cell_w, cell_h = 200, 66
+    local start_y = 340
     for i, a in ipairs(actions) do
         local col = (i - 1) % columns
         local row = math.floor((i - 1) / columns)
-        button(self, 204 + col * 312, start_y - row * 86, cell_w, cell_h, a[1], a[2], a[3])
+        button(self, 140 + col * 220, start_y - row * 76, cell_w, cell_h, a[1], a[2], a[3])
     end
     if #actions == 0 then
         label(self, 48, 270, "No action is available in this state.", C.muted, 0.62)
@@ -124,6 +124,7 @@ local function draw(self, raw, feedback)
     local room = string.match(s.expedition or "", "room=(.+)$")
     local name, class_id, hp, max_hp = string.match(s.adventurer or "", "^([^%(]+)%(([^,]+),.-%) HP (%d+)/(%d+)")
     local enemy_name, enemy_hp, intent, enemy_state = string.match(s.enemy or "", "^(.+) HP (%d+) intent=([^ ]+) state=(.+)$")
+    if enemy_state == "won" or enemy_state == "player_down" then enemy_name = nil end
 
     setmetatable(s, { __index = function() return nil end })
     gui.set_text(self.brand, "DARK DUNGEON")
