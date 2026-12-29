@@ -30,14 +30,14 @@ local function label(self, x, y, value, color, scale, pivot)
 end
 
 local function parse(raw)
-    local t = {}
+    local t = { candidates = {} }
     for line in string.gmatch(raw or "", "[^\n]+") do
         local k, v = string.match(line, "^([^=]+)=(.*)$")
-        if k then t[k] = v end
+        if k == "candidate" then table.insert(t.candidates, v)
+        elseif k then t[k] = v end
     end
     return t
 end
-
 local function button(self, x, y, w, h, title, command, color)
     local bg = box(self, x, y, w, h, color or C.panel_alt)
     local edge = box(self, x, y - h / 2 + 2, w, 3, C.line)
