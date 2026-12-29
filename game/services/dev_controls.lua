@@ -72,6 +72,7 @@ function M.status(app)
         for item, amount in pairs(run.loot or {}) do table.insert(lines, "loot=" .. item .. " x" .. tostring(amount)) end
         for objective, complete in pairs(run.objectives or {}) do table.insert(lines, "objective=" .. objective .. " complete=" .. tostring(complete)) end
     end
+    table.insert(lines, "disarm_kits=" .. tostring(app.profile.inventory.disarm_kit or 0))
     for item, amount in pairs(app.profile.inventory or {}) do
         if amount > 0 then table.insert(lines, "inventory=" .. item .. " x" .. tostring(amount)) end
     end
