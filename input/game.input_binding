@@ -16,3 +16,4 @@ key_trigger { input: KEY_O action: "door" }
 key_trigger { input: KEY_X action: "extract" }
 key_trigger { input: KEY_T action: "retreat" }
 key_trigger { input: KEY_I action: "status" }
+key_trigger { input: KEY_P action: "interact" }

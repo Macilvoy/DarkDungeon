@@ -25,6 +25,7 @@ function init(self)
         [hash("disarm")] = "disarm",
         [hash("trigger")] = "trigger",
         [hash("door")] = "door",
+        [hash("interact")] = "interact",
         [hash("extract")] = "extract",
         [hash("retreat")] = "retreat",
         [hash("status")] = "status",

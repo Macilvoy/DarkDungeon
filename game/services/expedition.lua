@@ -11,7 +11,7 @@ function M.start(profile, character_id, dungeon_id)
     for objective_id in pairs(dungeon.objectives or {}) do objectives[objective_id] = false end
     return { id = expedition_id, character_id = character_id, dungeon_id = dungeon_id,
         room_id = dungeon.start_room, visited = { [dungeon.start_room] = true },
-        discovered = {}, collected_rooms = {}, loot = {}, objectives = objectives,
+        discovered = {}, collected_rooms = {}, interactions = {}, loot = {}, objectives = objectives,
         unlocked_doors = {}, hazards = {}, state = "active" }
 end
 function M.move(session, room_id)
@@ -92,6 +92,21 @@ function M.discover(session)
     if session.discovered[session.room_id] then return nil end
     session.discovered[session.room_id] = true
     return room.discovery
+end
+function M.interact(session, interaction_id)
+    assert(session.state == "active", "expedition is not active")
+    local dungeon = dungeons.get(session.dungeon_id)
+    local room = dungeon.rooms[session.room_id]
+    local definition = assert(room.interactions and room.interactions[interaction_id], "interaction is not available in this room")
+    session.interactions = session.interactions or {}
+    if session.interactions[interaction_id] then return false, definition end
+    session.interactions[interaction_id] = true
+    for objective_id, objective in pairs(dungeon.objectives or {}) do
+        if objective.type == "interact" and objective.room_id == session.room_id and objective.interaction_id == interaction_id then
+            M.complete_objective(session, objective_id)
+        end
+    end
+    return true, definition
 end
 function M.complete_objective(session, objective_id)
     assert(session.state == "active", "expedition is not active")

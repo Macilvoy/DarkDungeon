@@ -24,6 +24,13 @@ M.definitions = {
                 room_id = "ossuary",
                 reward = { gold = 10 },
             },
+            seal_reliquary = {
+                name = "Seal the Whispering Reliquary",
+                type = "interact",
+                room_id = "sanctum",
+                interaction_id = "seal_reliquary",
+                reward = { gold = 15 },
+            },
         },
         rooms = {
             entrance = {
@@ -50,7 +57,16 @@ M.definitions = {
                 },
                 loot = { iron_sword = 1 },
             },
-            sanctum = { name = "Silent Sanctum", connections = { "crypt" }, exit = true, loot = { rusty_sword = 1 } },
+            sanctum = {
+                name = "Silent Sanctum", connections = { "crypt" }, exit = true,
+                interactions = {
+                    seal_reliquary = {
+                        name = "Whispering Reliquary",
+                        description = "A reliquary hums behind a cracked silver seal. Pressing the seal closes the whispering vessel.",
+                    },
+                },
+                loot = { rusty_sword = 1 },
+            },
         },
     },
 }

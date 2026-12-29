@@ -8,7 +8,7 @@ M.INSTRUCTIONS = {
     "1 move to the Flooded Crypt; 2 move to the Bone Ossuary; 3 move to the Sanctum",
     "A attack; G guard; E resolve the enemy turn (enemy intent may attack or brace); H use a bandage",
     "L collect room loot; D disarm a hazard; F trigger a hazard",
-    "O unlock the Sanctum door; X extract; T retreat; I print status; Esc quit",
+    "O unlock the Sanctum door; P interact with the reliquary; X extract; T retreat; I print status; Esc quit",
 }
 
 function M.status(app)
@@ -64,6 +64,9 @@ function M.execute(app, command)
         local room_id = command
         local room, encounter = application.move(app, room_id)
         return "Entered " .. room.name .. (encounter and ("; " .. encounter.enemy.name .. " is present.") or ".")
+    elseif command == "interact" then
+        local interacted, definition = application.interact(app, "seal_reliquary")
+        return interacted and ("Interacted with " .. definition.name .. ".") or (definition.name .. " was already sealed.")
     elseif command == "attack" then
         local damage, state = application.player_attack(app)
         return "Dealt " .. damage .. " damage; encounter state: " .. state .. "."
