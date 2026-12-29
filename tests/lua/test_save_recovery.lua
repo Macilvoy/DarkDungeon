@@ -122,6 +122,16 @@ test("version seven active expeditions migrate discovery objective progress", fu
     assert(loaded.active_expedition.objectives.discover_ossuary == true)
     assert(adapter.primary.version == 9 and adapter.backup.version == 7)
 end)
+test("version nine profiles initialize the economy operation ledger", function()
+    local old = profiles.new()
+    old.version = 8
+    old.economy_operations = nil
+    local adapter = adapter_for(old, nil)
+    local loaded = saves.load(adapter)
+    assert(loaded.version == 9 and type(loaded.economy_operations) == "table")
+    assert(next(loaded.economy_operations) == nil)
+    assert(adapter.primary.version == 9 and adapter.backup.version == 9)
+end)
 test("version eight profiles initialize the economy operation ledger", function()
     local old = profiles.new()
     old.version = 8
