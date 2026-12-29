@@ -130,7 +130,7 @@ function M.execute(app, command)
         local candidates = application.recruitment_candidates(app)
         local candidate = assert(candidates[1], "no recruitment candidates are available")
         local hero, cost = application.recruit_candidate(app, candidate.id)
-        return "Recruited " .. hero.name .. " the " .. hero.class_id .. " for " .. cost .. " gold. Select them in the roster when ready."
+        return recruitment_feedback(app, hero, cost)
     elseif string.match(command, "^select_character:") then
         local character_id = string.match(command, "^select_character:(.+)$")
         local hero = application.select_character(app, character_id)
