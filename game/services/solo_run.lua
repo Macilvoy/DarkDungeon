@@ -26,7 +26,8 @@ function M.move(session, room_id)
     assert(session.state == "active", "expedition is not active")
     if session.combat then assert(session.combat.state == "won", "must resolve the current encounter first") end
     local room = expedition.move(session, room_id)
-    session.combat = room.enemy and combat.new(room.enemy) or nil
+    session.defeated_enemies = session.defeated_enemies or {}
+    session.combat = room.enemy and not session.defeated_enemies[room_id] and combat.new(room.enemy) or nil
     return room, session.combat
 end
 function M.discover(session)
@@ -67,6 +68,8 @@ function M.player_attack(profile, session)
     if not can_act then return 0, encounter.state, session.death_result end
     local damage = combat.player_attack(encounter, character, equipment_bonus(character, "power"))
     if encounter.state == "won" then
+        session.defeated_enemies = session.defeated_enemies or {}
+        session.defeated_enemies[session.room_id] = true
         session.encounter_wins = session.encounter_wins + 1
         local objective_definitions = dungeons.get(session.dungeon_id).objectives or {}
         for objective_id, definition in pairs(objective_definitions) do

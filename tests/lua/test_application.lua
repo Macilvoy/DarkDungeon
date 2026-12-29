@@ -338,3 +338,25 @@ test("injury treatment is replay-safe and persists through the application servi
     assert(#loaded.profile.roster[1].injuries == 0)
     assert(loaded.profile.gold == 70)
 end)
+
+test("prisoner rescue objective persists across application reload", function()
+    local stored
+    local adapter = { save = function(key, value) stored = copy(value); return true end, load = function() return copy(stored) end }
+    local app = application.new(adapter)
+    local candidates = application.recruitment_candidates(app)
+    local hero = application.recruit_candidate(app, candidates[1].id)
+    application.select_character(app, hero.id)
+    application.start_expedition(app, "catacombs")
+    application.move(app, "crypt")
+    while app.active_run.combat.state ~= "won" do
+        application.player_attack(app)
+        if app.active_run.combat.state == "enemy_turn" then application.enemy_attack(app) end
+    end
+    application.collect_room_loot(app)
+    application.move(app, "cells")
+    application.interact(app, "free_prisoner")
+    local resumed = application.new(adapter)
+    assert(resumed.active_run.objectives.rescue_prisoner == true)
+    assert(resumed.active_run.interactions.free_prisoner == true)
+    application.retreat(resumed, "rescue-objective-retreat")
+end)

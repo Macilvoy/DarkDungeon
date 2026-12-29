@@ -84,3 +84,20 @@ test("keyboard class ability command works in an active encounter", function()
     assert(output:match("shield_bash") and output:match("damage"))
     assert(app.active_run.combat.abilities_used.shield_bash == true)
 end)
+
+test("keyboard prototype supports the Forgotten Cells rescue objective", function()
+    local stored
+    local adapter = { save = function(key, value) stored = copy(value); return true end, load = function() return copy(stored) end }
+    local app = application.new(adapter)
+    controls.execute(app, "recruit")
+    controls.execute(app, "start")
+    controls.execute(app, "crypt")
+    while app.active_run.combat.state ~= "won" do
+        controls.execute(app, "attack")
+        if app.active_run.combat.state == "enemy_turn" then controls.execute(app, "enemy") end
+    end
+    controls.execute(app, "loot")
+    assert(controls.execute(app, "cells"):match("Forgotten Cells"))
+    assert(controls.execute(app, "rescue"):match("Freed"))
+    assert(app.active_run.objectives.rescue_prisoner == true)
+end)

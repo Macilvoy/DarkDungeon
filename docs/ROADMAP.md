@@ -48,7 +48,8 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Additional objective type: recover a named item from an optional branch, with reward granted only after extraction.
 - [x] Additional objective type: discover an optional room, with progress persisted and reward granted only after extraction.
 - [x] One-time room interaction objective with extraction-gated reward (Whispering Reliquary in the Sanctum).
-- [ ] Further dungeon content and additional objective types (rescue, survive, boss, etc.).
+- [x] Optional prisoner rescue interaction with extraction-gated reward and active-save migration support.
+- [ ] Further dungeon content and additional objective types (survive, boss, etc.).
 - [x] Room navigation and one-time discovery state.
 - [x] Initial enemy definition and encounter turn state.
 - [x] Basic player/enemy attack resolution; turn-based pacing remains provisional.

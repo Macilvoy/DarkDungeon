@@ -438,4 +438,48 @@ test("surviving an expedition at critical health causes a persistent injury", fu
     profiles.validate(profile)
 end)
 
+test("defeated rooms stay cleared after leaving and returning", function()
+    local profile = profiles.new()
+    local hero = profiles.recruit(profile, "Mara", "knight")
+    local run = solo.start(profile, hero.id, "catacombs")
+    local _, first_encounter = solo.move(run, "crypt")
+    assert(first_encounter)
+    while run.combat.state ~= "won" do
+        solo.player_attack(profile, run)
+        if run.combat.state == "enemy_turn" then solo.enemy_attack(profile, run) end
+    end
+    assert(run.defeated_enemies.crypt == true)
+    solo.move(run, "entrance")
+    local room, encounter = solo.move(run, "crypt")
+    assert(room.name == "Flooded Crypt" and encounter == nil and run.combat == nil)
+    solo.retreat(profile, run, "cleared-room-retreat")
+end)
+
+test("rescuing a prisoner completes an extraction-gated optional objective", function()
+    local profile = profiles.new()
+    local hero = profiles.recruit(profile, "Mara", "knight")
+    profiles.equip(profile, hero.id, "rusty_sword")
+    local run = solo.start(profile, hero.id, "catacombs")
+    solo.move(run, "crypt")
+    while run.combat.state ~= "won" do
+        solo.player_attack(profile, run)
+        if run.combat.state == "enemy_turn" then solo.enemy_attack(profile, run) end
+    end
+    solo.collect_room_loot(run)
+    solo.move(run, "cells")
+    local rescued, definition = solo.interact(run, "free_prisoner")
+    assert(rescued and definition.name == "Prisoner in the Dark")
+    assert(run.objectives.rescue_prisoner == true)
+    local duplicate = solo.interact(run, "free_prisoner")
+    assert(duplicate == false, "rescue interaction must be one-time")
+    solo.move(run, "crypt")
+    solo.open_door(profile, run, "sanctum")
+    solo.move(run, "sanctum")
+    solo.collect_room_loot(run)
+    local result = solo.extract(profile, run, "prisoner-rescue-extract")
+    assert(result.objectives.rescue_prisoner == true and result.gold_reward == 45)
+    assert(profile.gold == 145)
+    profiles.validate(profile)
+end)
+
 print("All solo-run integration tests passed.")
