@@ -16,7 +16,7 @@
 ## 2. Runtime layers
 
 ### Domain layer (plain Lua)
-Owns deterministic rules and data: character creation, class definitions, stats, progression, items, inventory, equipment, recruitment, roster, hub economy, dungeon topology, interactions, objectives, encounters, combat, status effects, expedition outcomes, and party readiness/voting.
+Owns deterministic rules and data: character creation, class definitions, stats, progression, persistent status effects, items, inventory, equipment, recruitment, roster, hub economy, dungeon topology, interactions, objectives, encounters, combat, status effects, expedition outcomes, and party readiness/voting.
 
 Domain modules must not depend on Defold APIs, GUI nodes, object URLs, browser APIs, or network clients. Prefer explicit arguments and return values.
 
@@ -45,7 +45,7 @@ Will own hub screens, exploration view, combat encounter view, transitions, HUD,
 - scripts/combat_balance.lua: deterministic combat simulation across both Catacombs encounters, classes, equipment loadouts, starting health, supplies, and a guard-response strategy.
 - game/services/application.lua: hub operations, solo expedition lifecycle, UI-facing hub workflow snapshot, save-on-mutation, active-run restoration, and in-memory rollback on reported save failure.
 - game/services/dev_controls.lua: temporary keyboard-driven debug command adapter for a complete non-visual solo playthrough; production presentation will replace this adapter.
-- game/services/save_migrations.lua: explicit version 1 to version 8 profile, active-expedition, recruitment-candidate, character-history, memorial, hazard-state, and discovery-objective migration.
+- game/services/save_migrations.lua: explicit version 1 to version 9 profile, active-expedition, recruitment-candidate, character-history, memorial, hazard-state, and discovery-objective migration.
 - game/services/save_service.lua: validated save/load, previous-good backup, and explicit primary/backup recovery.
 - platform/defold_save.lua: primary and backup sys.save/sys.load adapter.
 - tests/lua/test_gameplay.lua, tests/lua/test_solo_run.lua, tests/lua/test_application.lua, tests/lua/test_save_recovery.lua, tests/lua/test_recruitment.lua, tests/lua/test_memorial.lua, tests/lua/test_hub.lua, tests/lua/test_debug_flow.lua, and tests/lua/test_balance.lua: Lua 5.1 regression, integration, and balance tests.
