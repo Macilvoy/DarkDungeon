@@ -1,257 +1,192 @@
 local M = {}
 
-local function rgba(r, g, b, a)
-    return vmath.vector4(r / 255, g / 255, b / 255, (a or 255) / 255)
-end
-
-local palette = {
-    void = rgba(7, 8, 10), panel = rgba(20, 19, 20),
-    edge = rgba(79, 57, 45), bronze = rgba(143, 91, 54),
-    gold = rgba(190, 151, 91), parchment = rgba(211, 197, 169),
-    muted = rgba(128, 119, 105), danger = rgba(139, 48, 43),
-    green = rgba(91, 111, 83), black = rgba(2, 3, 4),
+local C = {
+    bg = vmath.vector4(0.025, 0.027, 0.032, 1),
+    panel = vmath.vector4(0.075, 0.068, 0.066, 1),
+    panel_alt = vmath.vector4(0.105, 0.085, 0.075, 1),
+    line = vmath.vector4(0.34, 0.22, 0.16, 1),
+    gold = vmath.vector4(0.78, 0.59, 0.31, 1),
+    text = vmath.vector4(0.83, 0.78, 0.68, 1),
+    muted = vmath.vector4(0.49, 0.46, 0.42, 1),
+    red = vmath.vector4(0.48, 0.17, 0.16, 1),
+    green = vmath.vector4(0.24, 0.34, 0.25, 1),
 }
 
-local function box(self, id, x, y, w, h, tint)
-    local node = gui.new_box_node(vmath.vector3(x, y, 0), vmath.vector3(w, h, 0))
-    gui.set_texture(node, "fallback")
-    gui.play_flipbook(node, "T_Fallback")
-    gui.set_color(node, tint or palette.panel)
-    self.nodes[id] = node
-    return node
+local function box(self, x, y, w, h, color)
+    local n = gui.new_box_node(vmath.vector3(x, y, 0), vmath.vector3(w, h, 0))
+    gui.set_color(n, color)
+    return n
 end
 
-local function label(self, id, x, y, value, tint, scale)
-    local node = gui.new_text_node(vmath.vector3(x, y, 0), value or "")
-    gui.set_font(node, "default")
-    gui.set_color(node, tint or palette.parchment)
-    if scale then gui.set_scale(node, vmath.vector3(scale, scale, 1)) end
-    self.nodes[id] = node
-    return node
+local function label(self, x, y, value, color, scale, pivot)
+    local n = gui.new_text_node(vmath.vector3(x, y, 0), value or "")
+    gui.set_font(n, "default")
+    gui.set_color(n, color or C.text)
+    gui.set_scale(n, vmath.vector3(scale or 0.7, scale or 0.7, 1))
+    gui.set_pivot(n, pivot or gui.PIVOT_W)
+    return n
 end
 
-local function set(self, id, value)
-    if self.nodes[id] then gui.set_text(self.nodes[id], tostring(value or "")) end
-end
-
-local function parse(status)
-    local result = {}
-    for line in string.gmatch(status or "", "[^\n]+") do
-        local key, value = string.match(line, "^([^=]+)=(.*)$")
-        if key then result[key] = value end
+local function parse(raw)
+    local t = {}
+    for line in string.gmatch(raw or "", "[^\n]+") do
+        local k, v = string.match(line, "^([^=]+)=(.*)$")
+        if k then t[k] = v end
     end
-    return result
+    return t
 end
 
-local function create_world(self)
-    -- Refuge: a single, readable focal point framed for a tall screen.
-    box(self, "hub_arch_outer", 360, 690, 520, 650, rgba(48, 38, 33))
-    box(self, "hub_arch_inner", 360, 700, 438, 590, rgba(12, 13, 14))
-    box(self, "hub_floor", 360, 390, 620, 90, rgba(43, 34, 29))
-    box(self, "hub_pillar_left", 94, 700, 54, 650, rgba(55, 45, 39))
-    box(self, "hub_pillar_right", 626, 700, 54, 650, rgba(55, 45, 39))
-    box(self, "hub_banner_left", 160, 860, 54, 210, rgba(77, 31, 29))
-    box(self, "hub_banner_right", 560, 860, 54, 210, rgba(77, 31, 29))
-    box(self, "hub_hearth", 360, 510, 210, 100, rgba(53, 42, 35))
-    box(self, "hub_fire_outer", 360, 555, 62, 62, rgba(129, 65, 34))
-    box(self, "hub_fire_inner", 360, 560, 28, 40, rgba(196, 127, 58))
-    box(self, "hub_rack_left", 485, 570, 9, 190, rgba(83, 65, 49))
-    box(self, "hub_rack_right", 575, 570, 9, 190, rgba(83, 65, 49))
-    box(self, "hub_rack_bar", 530, 660, 104, 8, rgba(83, 65, 49))
-    box(self, "hub_dummy_body", 230, 565, 42, 118, rgba(57, 43, 35))
-    box(self, "hub_dummy_head", 230, 630, 38, 38, rgba(76, 55, 43))
-
-    -- First-person corridor. No player hands or weapon are shown.
-    box(self, "scene_backdrop", 360, 690, 650, 610, palette.black)
-    box(self, "scene_wall_left", 82, 700, 92, 650, rgba(31, 27, 27))
-    box(self, "scene_wall_right", 638, 700, 92, 650, rgba(31, 27, 27))
-    box(self, "scene_ceiling", 360, 1080, 470, 60, rgba(24, 22, 22))
-    box(self, "scene_floor", 360, 400, 470, 90, rgba(37, 31, 29))
-    box(self, "scene_door_outer", 360, 720, 300, 520, rgba(54, 43, 38))
-    box(self, "scene_door_inner", 360, 725, 260, 470, rgba(8, 9, 10))
-    box(self, "scene_light", 360, 945, 34, 92, rgba(105, 67, 35))
-    box(self, "detail_water_a", 360, 475, 430, 5, rgba(73, 106, 111, 110))
-    box(self, "detail_water_b", 360, 450, 470, 3, rgba(73, 106, 111, 80))
-    box(self, "detail_bone_a", 170, 430, 54, 12, rgba(111, 99, 79))
-    box(self, "detail_bone_b", 205, 445, 34, 9, rgba(135, 121, 96))
-    box(self, "detail_bone_c", 550, 430, 58, 11, rgba(111, 99, 79))
-    box(self, "detail_bone_d", 520, 444, 32, 8, rgba(135, 121, 96))
-    for i = 1, 5 do
-        box(self, "detail_bar_" .. i, 270 + (i - 1) * 45, 720, 6, 410, rgba(74, 68, 61))
-    end
-    box(self, "detail_bell_rope", 360, 880, 5, 150, rgba(94, 81, 65))
-    box(self, "detail_bell", 360, 790, 78, 90, rgba(76, 66, 52))
-
-    -- Encounter framing: complete abstract figures, not first-person hands.
-    box(self, "hero_cape", 245, 660, 112, 300, rgba(30, 22, 21))
-    box(self, "hero_torso", 245, 670, 82, 240, rgba(18, 17, 19))
-    box(self, "hero_head", 245, 835, 48, 56, rgba(12, 12, 14))
-    box(self, "hero_leg_left", 215, 490, 38, 150, rgba(13, 13, 15))
-    box(self, "hero_leg_right", 275, 490, 38, 150, rgba(13, 13, 15))
-    box(self, "hero_arm_left", 188, 690, 34, 190, rgba(14, 14, 16))
-    box(self, "hero_arm_right", 302, 690, 34, 190, rgba(14, 14, 16))
-    box(self, "enemy_head", 500, 850, 58, 68, rgba(12, 10, 11))
-    box(self, "enemy_body", 500, 680, 112, 270, rgba(50, 25, 23))
-    box(self, "enemy_leg_left", 458, 500, 40, 170, rgba(22, 14, 14))
-    box(self, "enemy_leg_right", 542, 500, 40, 170, rgba(22, 14, 14))
-
-    local world_ids = {
-        "hub_arch_outer", "hub_arch_inner", "hub_floor", "hub_pillar_left",
-        "hub_pillar_right", "hub_banner_left", "hub_banner_right", "hub_hearth",
-        "hub_fire_outer", "hub_fire_inner", "hub_rack_left", "hub_rack_right",
-        "hub_rack_bar", "hub_dummy_body", "hub_dummy_head",
-        "scene_backdrop", "scene_wall_left", "scene_wall_right", "scene_ceiling",
-        "scene_floor", "scene_door_outer", "scene_door_inner", "scene_light",
-        "detail_water_a", "detail_water_b", "detail_bone_a", "detail_bone_b",
-        "detail_bone_c", "detail_bone_d", "detail_bell_rope", "detail_bell",
-        "hero_cape", "hero_torso", "hero_head", "hero_leg_left", "hero_leg_right",
-        "hero_arm_left", "hero_arm_right", "enemy_head", "enemy_body",
-        "enemy_leg_left", "enemy_leg_right",
-    }
-    for i = 1, 5 do table.insert(world_ids, "detail_bar_" .. i) end
-    self.world_ids = world_ids
-    self.room_detail_ids = {
-        "detail_water_a", "detail_water_b", "detail_bone_a", "detail_bone_b",
-        "detail_bone_c", "detail_bone_d", "detail_bar_1", "detail_bar_2",
-        "detail_bar_3", "detail_bar_4", "detail_bar_5", "detail_bell_rope", "detail_bell",
-    }
+local function button(self, x, y, w, h, title, command, color)
+    local bg = box(self, x, y, w, h, color or C.panel_alt)
+    local edge = box(self, x, y - h / 2 + 2, w, 3, C.line)
+    local txt = label(self, x, y - 5, title, C.text, 0.68, gui.PIVOT_CENTER)
+    table.insert(self.buttons, { node = bg, command = command })
+    table.insert(self.transient, edge)
+    table.insert(self.transient, txt)
 end
 
-local function scene_mode(self, combat, room)
-    local hub = room == "" and not combat
-    local hub_ids = {
-        "hub_arch_outer", "hub_arch_inner", "hub_floor", "hub_pillar_left",
-        "hub_pillar_right", "hub_banner_left", "hub_banner_right", "hub_hearth",
-        "hub_fire_outer", "hub_fire_inner", "hub_rack_left", "hub_rack_right",
-        "hub_rack_bar", "hub_dummy_body", "hub_dummy_head",
-    }
-    local exploration_ids = {
-        "scene_backdrop", "scene_wall_left", "scene_wall_right", "scene_ceiling",
-        "scene_floor", "scene_door_outer", "scene_door_inner", "scene_light",
-    }
-    local combat_ids = {
-        "hero_cape", "hero_torso", "hero_head", "hero_leg_left", "hero_leg_right",
-        "hero_arm_left", "hero_arm_right", "enemy_head", "enemy_body",
-        "enemy_leg_left", "enemy_leg_right",
-    }
-    for _, id in ipairs(hub_ids) do gui.set_enabled(self.nodes[id], hub) end
-    for _, id in ipairs(exploration_ids) do gui.set_enabled(self.nodes[id], not hub and not combat) end
-    for _, id in ipairs(combat_ids) do gui.set_enabled(self.nodes[id], combat) end
-    for _, id in ipairs(self.room_detail_ids) do gui.set_enabled(self.nodes[id], false) end
+local function clear_transient(self)
+    for _, n in ipairs(self.transient or {}) do gui.delete_node(n) end
+    self.transient = {}
+    self.buttons = {}
+end
 
-    local room_lower = string.lower(room or "")
-    local sanctuary = string.find(room_lower, "sanctuary", 1, true) or string.find(room_lower, "choir", 1, true)
-    local flooded = not sanctuary and (string.find(room_lower, "flooded", 1, true) or string.find(room_lower, "sunken", 1, true) or string.find(room_lower, "drowned", 1, true))
-    local ossuary = string.find(room_lower, "ossuary", 1, true)
-    local cells = string.find(room_lower, "cells", 1, true)
-    if not hub and not combat then
-        if flooded or sanctuary then
-            gui.set_color(self.nodes.scene_wall_left, rgba(25, 34, 37))
-            gui.set_color(self.nodes.scene_wall_right, rgba(25, 34, 37))
-            gui.set_color(self.nodes.scene_floor, rgba(24, 39, 42))
-            gui.set_color(self.nodes.scene_light, rgba(65, 108, 111))
-            gui.set_enabled(self.nodes.detail_water_a, true)
-            gui.set_enabled(self.nodes.detail_water_b, true)
-        elseif ossuary then
-            gui.set_color(self.nodes.scene_wall_left, rgba(39, 34, 29))
-            gui.set_color(self.nodes.scene_wall_right, rgba(39, 34, 29))
-            gui.set_color(self.nodes.scene_floor, rgba(45, 39, 32))
-            gui.set_color(self.nodes.scene_light, rgba(130, 102, 65))
-            for _, id in ipairs({"detail_bone_a", "detail_bone_b", "detail_bone_c", "detail_bone_d"}) do gui.set_enabled(self.nodes[id], true) end
-        elseif cells then
-            for i = 1, 5 do gui.set_enabled(self.nodes["detail_bar_" .. i], true) end
+local function make_actions(self, state)
+    local actions = {}
+    local workflow = state.workflow or "recruitment"
+    local enemy = state.enemy ~= nil
+    local enemy_state = string.match(state.enemy or "", "state=([^ ]+)")
+    local room_id = state.room_id
+    local function add(title, command, tint) table.insert(actions, { title, command, tint }) end
+
+    if workflow == "recruitment" or workflow == "roster" then
+        add("RECRUIT ADVENTURER", "recruit", C.green)
+        add("VIEW THE MEMORIAL", "status")
+    elseif workflow == "prepared" then
+        add("ENTER THE CATACOMBS", "start", C.green)
+        add("RECRUIT ANOTHER", "recruit")
+        add("EQUIP RUSTY SWORD", "equip")
+        add("BUY A BANDAGE  ·  10 G", "buy_bandage")
+        add("ENTER DROWNED CHAPEL", "start_chapel")
+    elseif workflow == "expedition" then
+        if enemy then
+            if enemy_state == "player_turn" then
+                add("ATTACK", "attack", C.red)
+                add("CLASS ABILITY", "ability")
+                add("GUARD", "guard")
+                add("USE BANDAGE", "bandage")
+                add("USE ANTIDOTE", "use_antidote")
+            elseif enemy_state == "enemy_turn" then
+                add("RESOLVE ENEMY TURN", "enemy", C.red)
+            end
         else
-            gui.set_color(self.nodes.scene_wall_left, rgba(31, 27, 27))
-            gui.set_color(self.nodes.scene_wall_right, rgba(31, 27, 27))
-            gui.set_color(self.nodes.scene_floor, rgba(37, 31, 29))
-            gui.set_color(self.nodes.scene_light, rgba(105, 67, 35))
+            local exits = {}
+            for part in string.gmatch(state.exits or "", "[^,]+") do table.insert(exits, part) end
+            table.sort(exits)
+            for _, room in ipairs(exits) do
+                local names = { entrance="BURIED GATE", crypt="FLOODED CRYPT", ossuary="BONE OSSUARY", cells="FORGOTTEN CELLS", sanctum="SILENT SANCTUM", entry="FLOODED NARTHEX", choir="SUNKEN CHOIR", sanctuary="DROWNED SANCTUARY" }
+                add("TRAVEL  ·  " .. (names[room] or string.upper(room)), room)
+            end
+            add("SEARCH THE ROOM", "discover")
+            add("COLLECT LOOT", "loot")
+            if state.hazard then
+                add("DISARM THE TRAP", "disarm")
+                add("TRIGGER THE TRAP", "trigger", C.red)
+            end
+            if room_id == "sanctum" then add("SEAL THE RELIQUARY", "interact") end
+            if room_id == "cells" then add("FREE THE PRISONER", "rescue") end
+            if room_id == "sanctuary" then add("SILENCE THE BELL", "silence_bell") end
+            add("EXTRACT", "extract", C.green)
+            add("RETREAT", "retreat")
         end
-        if sanctuary then
-            gui.set_enabled(self.nodes.detail_bell_rope, true)
-            gui.set_enabled(self.nodes.detail_bell, true)
-        end
+    else
+        add("RECRUIT A REPLACEMENT", "recruit", C.green)
+        add("RETURN TO THE REFUGE", "status")
     end
-    set(self, "scene_caption", combat and "ENCOUNTER" or (hub and "THE COMPANY REFUGE" or (room ~= "" and string.upper(room) or "THE CATACOMBS")))
+
+    clear_transient(self)
+    local columns, rows = 2, math.ceil(#actions / 2)
+    local cell_w, cell_h = 304, 74
+    local start_y = 270
+    for i, a in ipairs(actions) do
+        local col = (i - 1) % columns
+        local row = math.floor((i - 1) / columns)
+        button(self, 204 + col * 312, start_y - row * 86, cell_w, cell_h, a[1], a[2], a[3])
+    end
+    if #actions == 0 then
+        label(self, 48, 270, "No action is available in this state.", C.muted, 0.62)
+    end
+end
+
+local function draw(self, raw, feedback)
+    local s = parse(raw)
+    local workflow = s.workflow or "recruitment"
+    local room = string.match(s.expedition or "", "room=(.+)$")
+    local name, class_id, hp, max_hp = string.match(s.adventurer or "", "^([^%(]+)%(([^,]+),.-%) HP (%d+)/(%d+)")
+    local enemy_name, enemy_hp, intent, enemy_state = string.match(s.enemy or "", "^(.+) HP (%d+) intent=([^ ]+) state=(.+)$")
+
+    setmetatable(s, { __index = function() return nil end })
+    gui.set_text(self.brand, "DARK DUNGEON")
+    gui.set_text(self.chapter, workflow == "expedition" and "THE CATACOMBS" or "THE LAST LANTERN")
+    gui.set_text(self.gold, "GOLD  " .. (s.gold or "0"))
+    gui.set_text(self.roster, "ROSTER  " .. (s.roster or "0"))
+    gui.set_text(self.hero, name and (string.upper(name) .. "  ·  " .. string.upper(class_id)) or "NO ADVENTURER")
+    gui.set_text(self.vitality, hp and ("VITALITY  " .. hp .. " / " .. max_hp) or "RECRUIT YOUR FIRST COMPANION")
+    gui.set_text(self.scene_title, room and string.upper(room) or (workflow == "expedition" and "THE DUNGEON" or "THE COMPANY REFUGE"))
+    gui.set_text(self.scene_sub, enemy_name and ("A " .. string.upper(enemy_name) .. " BLOCKS THE WAY.") or (room and "The dark presses close. Every step is a choice." or "A place to recruit, prepare, and remember the fallen."))
+    gui.set_text(self.scene_detail, enemy_name and ("THREAT  " .. enemy_hp .. " VITALITY     INTENT  " .. string.upper(intent)) or (workflow == "expedition" and "Explore connected chambers. Find the exit and return alive." or "Your first adventurer is free. Their survival is not guaranteed."))
+    gui.set_text(self.objective, workflow == "recruitment" and "BEGIN YOUR COMPANY" or (workflow == "prepared" and "PREPARE FOR THE FIRST DESCENT" or (workflow == "expedition" and "SURVIVE. FIND THE WAY OUT." or "THE COMPANY ENDURES")))
+    gui.set_text(self.feedback, string.sub(feedback or "Choose an action below.", 1, 76))
+    gui.set_text(self.status, workflow == "expedition" and (enemy_state and ("ENCOUNTER  ·  " .. string.upper(enemy_state)) or "EXPLORATION  ·  NO ACTIVE THREAT") or string.upper(workflow))
+    make_actions(self, s)
 end
 
 function init(self)
-    self.nodes = {}
-    box(self, "background", 360, 640, 720, 1280, palette.void)
+    self.transient, self.buttons = {}, {}
+    box(self, 360, 640, 720, 1280, C.bg)
+    box(self, 360, 1205, 660, 112, C.panel)
+    box(self, 360, 1147, 660, 2, C.line)
+    self.brand = label(self, 38, 1224, "DARK DUNGEON", C.gold, 1.15)
+    self.chapter = label(self, 682, 1224, "THE LAST LANTERN", C.muted, 0.48, gui.PIVOT_E)
+    self.gold = label(self, 38, 1175, "GOLD  100", C.gold, 0.62)
+    self.roster = label(self, 682, 1175, "ROSTER  0", C.text, 0.62, gui.PIVOT_E)
 
-    -- Always-visible title and simple, clear location context.
-    box(self, "header", 360, 1225, 720, 110, palette.panel)
-    box(self, "header_rule", 360, 1168, 720, 2, palette.edge)
-    label(self, "brand", 32, 1240, "DARK DUNGEON", palette.gold, 1.25)
-    label(self, "subtitle", 34, 1200, "A COMPANY'S LASTING RECORD", palette.muted, 0.58)
-    label(self, "chapter", 688, 1240, "THE LAST LANTERN", palette.parchment, 0.55)
+    box(self, 360, 1032, 660, 150, C.panel_alt)
+    label(self, 38, 1080, "YOUR ADVENTURER", C.muted, 0.55)
+    self.hero = label(self, 38, 1038, "NO ADVENTURER", C.text, 0.92)
+    self.vitality = label(self, 38, 995, "RECRUIT YOUR FIRST COMPANION", C.gold, 0.58)
 
-    -- Character and resources are grouped together above the world view.
-    box(self, "company_card", 360, 1080, 656, 142, palette.panel)
-    label(self, "workflow", 48, 1130, "THE COMPANY REFUGE", palette.gold, 0.78)
-    label(self, "hero_name", 48, 1092, "NO ADVENTURER RECRUITED", palette.parchment, 0.78)
-    label(self, "hero_class", 48, 1062, "Recruit your first companion to begin.", palette.muted, 0.58)
-    label(self, "resources", 672, 1130, "ROSTER 0", palette.parchment, 0.62)
-    label(self, "gold_count", 672, 1095, "GOLD 0", palette.gold, 0.68)
-    label(self, "hero_health", 672, 1062, "VITALITY -- / --", palette.muted, 0.55)
+    box(self, 360, 650, 660, 580, C.panel)
+    box(self, 360, 925, 660, 2, C.line)
+    label(self, 38, 900, "CURRENT LOCATION", C.muted, 0.55)
+    self.scene_title = label(self, 38, 835, "THE COMPANY REFUGE", C.gold, 1.05)
+    self.scene_sub = label(self, 38, 760, "A place to recruit, prepare, and remember the fallen.", C.text, 0.66)
+    self.scene_detail = label(self, 38, 700, "Your first adventurer is free. Their survival is not guaranteed.", C.muted, 0.58)
+    self.status = label(self, 38, 470, "RECRUITMENT", C.gold, 0.62)
+    self.objective = label(self, 38, 420, "BEGIN YOUR COMPANY", C.text, 0.8)
+    self.feedback = label(self, 38, 375, "Choose an action below.", C.muted, 0.58)
 
-    create_world(self)
-    label(self, "scene_caption", 360, 895, "THE COMPANY REFUGE", palette.gold, 0.78)
-
-    -- A compact journal explains the current goal and most recent action.
-    box(self, "journal", 360, 300, 656, 190, palette.panel)
-    box(self, "journal_rule", 360, 382, 656, 2, palette.edge)
-    label(self, "journal_heading", 48, 370, "YOUR NEXT STEP", palette.gold, 0.72)
-    label(self, "objective", 48, 330, "Recruit your first adventurer.", palette.parchment, 0.68)
-    label(self, "objective2", 48, 300, "Then prepare for your first expedition.", palette.muted, 0.58)
-    label(self, "feedback", 48, 250, "The refuge is quiet. Your story begins with a recruit.", palette.parchment, 0.56)
-    label(self, "enemy", 48, 215, "NO KNOWN THREAT", palette.muted, 0.54)
-    label(self, "intent", 360, 215, "", palette.danger, 0.54)
-    label(self, "enemy_health", 672, 215, "", palette.muted, 0.5)
-    label(self, "conditions", 48, 180, "", palette.muted, 0.5)
-    label(self, "objectives_detail", 672, 180, "", palette.muted, 0.5)
-
-    box(self, "footer", 360, 82, 720, 164, palette.panel)
-    box(self, "footer_rule", 360, 160, 720, 2, palette.edge)
-    label(self, "controls_heading", 32, 130, "PROTOTYPE KEYBOARD CONTROLS", palette.gold, 0.62)
-    label(self, "controls_primary", 32, 96, "R RECRUIT     S ENTER DUNGEON     A ATTACK     G GUARD", palette.parchment, 0.55)
-    label(self, "controls_secondary", 32, 62, "E ENEMY TURN     H BANDAGE     L LOOT     X EXTRACT     T RETREAT", palette.muted, 0.49)
-    label(self, "controls_hint", 32, 28, "More room and interaction keys are listed in the game console.", palette.muted, 0.46)
-
-    self.latest_status = ""
-    scene_mode(self, false, "")
+    box(self, 360, 220, 660, 390, C.panel_alt)
+    box(self, 360, 405, 660, 2, C.line)
+    label(self, 38, 440, "YOUR ACTIONS", C.gold, 0.72)
+    msg.post(".", "acquire_input_focus")
+    draw(self, "workflow=recruitment\ngold=100\nroster=0", "Your company has not yet been formed.")
 end
 
 function on_message(self, message_id, message, sender)
-    if message_id ~= hash("refresh") then return end
-    self.latest_status = message.status or ""
-    local state = parse(self.latest_status)
-    local hero_name, hero_class, hp, max_hp = string.match(state.adventurer or "", "^([^%(]+)%(([^,]+),.-%) HP (%d+)/(%d+)")
-    local room = string.match(state.expedition or "", "room=(.+)$") or ""
-    local enemy_name, enemy_hp, enemy_intent, enemy_state = string.match(state.enemy or "", "^(.+) HP (%d+) intent=([^ ]+) state=(.+)$")
-    set(self, "workflow", string.upper(state.workflow or "THE COMPANY REFUGE"))
-    set(self, "hero_name", hero_name and string.upper(hero_name) or "NO ADVENTURER RECRUITED")
-    set(self, "hero_class", hero_class and string.upper(hero_class) or "Recruit your first companion to begin.")
-    set(self, "resources", "ROSTER " .. (state.roster or "0"))
-    set(self, "gold_count", "GOLD " .. (state.gold or "0"))
-    set(self, "hero_health", hp and ("VITALITY " .. hp .. " / " .. max_hp) or "VITALITY -- / --")
-    set(self, "objective", state.expedition and "Survive the expedition and find a way out." or "Recruit your first adventurer.")
-    set(self, "objective2", state.expedition and "Explore carefully. Extraction is not guaranteed." or "Then prepare for your first expedition.")
-    set(self, "enemy", enemy_name and string.upper(enemy_name) or (state.expedition and "NO THREAT IN SIGHT" or "THE REFUGE IS SAFE"))
-    set(self, "intent", enemy_intent and ("INTENT: " .. string.upper(enemy_intent)) or "")
-    set(self, "enemy_health", enemy_hp and ("THREAT HP " .. enemy_hp .. " / " .. string.upper(enemy_state or "")) or "")
-    local conditions = {}
-    local objectives = {}
-    for line in string.gmatch(self.latest_status, "[^\n]+") do
-        if string.match(line, "^injury=") then table.insert(conditions, string.upper(string.gsub(line, "^injury=", ""))) end
-        if string.match(line, "^hazard=") then table.insert(conditions, string.upper(string.match(line, "^hazard=([^ ]+)"))) end
-        local objective, complete = string.match(line, "^objective=([^ ]+) complete=(%a+)$")
-        if objective then table.insert(objectives, string.upper(string.gsub(objective, "_", " ")) .. (complete == "true" and " DONE" or " OPEN")) end
+    if message_id == hash("refresh") then
+        draw(self, message.status or "", message.feedback)
     end
-    table.sort(objectives)
-    set(self, "conditions", #conditions > 0 and ("CONDITIONS: " .. table.concat(conditions, ", ")) or "")
-    set(self, "objectives_detail", #objectives > 0 and table.concat(objectives, " / ") or "")
-    set(self, "feedback", string.sub(message.feedback or "The refuge is quiet. Your story begins with a recruit.", 1, 82))
-    scene_mode(self, enemy_name ~= nil, room)
+end
+
+function on_input(self, action_id, action)
+    if action_id ~= hash("touch") or not action.pressed then return end
+    for _, item in ipairs(self.buttons) do
+        if gui.pick_node(item.node, action.x, action.y) then
+            msg.post("#bootstrap", "ui_command", { command = item.command })
+            return true
+        end
+    end
 end
 
 return M

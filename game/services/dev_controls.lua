@@ -33,6 +33,11 @@ function M.status(app)
         local run = app.active_run
         local room = require("game.domain.dungeons").get(run.dungeon_id).rooms[run.room_id]
         table.insert(lines, "expedition=" .. run.id .. " room=" .. room.name)
+        table.insert(lines, "room_id=" .. run.room_id)
+        local exits = {}
+        for _, room_id in ipairs(room.connections or {}) do table.insert(exits, room_id) end
+        table.sort(exits)
+        table.insert(lines, "exits=" .. table.concat(exits, ","))
         if run.combat then
             table.insert(lines, "enemy=" .. run.combat.enemy.name .. " HP " .. run.combat.enemy.health .. " intent=" .. tostring(run.combat.enemy.intent) .. " state=" .. run.combat.state)
         end
@@ -55,6 +60,17 @@ function M.execute(app, command)
         local hero, cost = application.recruit_candidate(app, candidate.id)
         application.select_character(app, hero.id)
         return "Recruited and selected " .. hero.name .. " the " .. hero.class_id .. " (cost " .. cost .. ")."
+    elseif command == "equip" then
+        local workflow = application.hub_workflow(app)
+        local hero_id = assert(workflow.selected_character_id, "select an adventurer first")
+        application.equip(app, hero_id, "rusty_sword")
+        return "Equipped the rusty sword."
+    elseif command == "buy_bandage" then
+        local cost = application.buy_item(app, "bandage", 1)
+        return "Purchased one bandage for " .. cost .. " gold."
+    elseif command == "use_antidote" then
+        application.use_antidote(app)
+        return "Poison cured."
     elseif command == "buy_kit" then
         local cost = application.buy_item(app, "disarm_kit", 1)
         return "Purchased a disarm kit for " .. cost .. " gold."
@@ -64,7 +80,7 @@ function M.execute(app, command)
     elseif command == "start_chapel" then
         local run = application.start_expedition(app, "drowned_chapel")
         return "Started " .. run.id .. " in the Drowned Chapel."
-    elseif command == "crypt" or command == "ossuary" or command == "sanctum" or command == "cells" or command == "choir" or command == "sanctuary" then
+    elseif command == "crypt" or command == "ossuary" or command == "sanctum" or command == "cells" or command == "choir" or command == "sanctuary" or command == "entry" then
         local room_id = command
         local room, encounter = application.move(app, room_id)
         return "Entered " .. room.name .. (encounter and ("; " .. encounter.enemy.name .. " is present.") or ".")
