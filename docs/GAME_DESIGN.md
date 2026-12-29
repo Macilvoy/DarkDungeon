@@ -41,7 +41,7 @@ The hub is the persistent management space. Its initial functions:
 - Train or improve characters.
 - Manage storage and expedition resources.
 - Upgrade the Training Hall, Blacksmith, Infirmary, and Recruitment Hall to improve training costs, equipment/supply prices, injury treatment, and recruitment costs. Facility effects are provisional and should remain readable and modest.
-- Visit a memorial for fallen adventurers.
+- Visit a memorial for fallen adventurers. Each record preserves the adventurer's trait, final attributes and health, equipment, injuries, cause of death, dungeon, room, enemy (when applicable), and expedition history.
 - Select solo or multiplayer expedition.
 
 The first launch begins with recruitment. The player chooses their first adventurer from a small candidate selection. The current systems prototype presents one Knight, Rogue, and Cleric candidate at a time; the first recruit is free, later recruits cost 50 gold, and the active roster is capped at eight living adventurers. Candidate names rotate through a fixed deterministic pool so saves remain reproducible. These are provisional prototype rules for testing, not locked balance.

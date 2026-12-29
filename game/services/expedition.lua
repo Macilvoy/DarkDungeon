@@ -151,7 +151,8 @@ local function finish(profile, session, operation_id, outcome, cause)
     if gold_reward > 0 then profile.gold = (profile.gold or 0) + gold_reward end
     local returned_character = profiles.return_from_expedition(profile, session.character_id, outcome, {
         expedition_id = session.id, dungeon_id = session.dungeon_id, objectives = objective_results,
-        gold_reward = gold_reward, cause = cause,
+        gold_reward = gold_reward, cause = cause, room_id = session.room_id,
+        enemy_id = session.combat and session.combat.enemy and session.combat.enemy.id or nil,
     })
     if outcome == "extracted" or outcome == "retreated" then
         for item, amount in pairs(session.loot) do profiles.add_item(profile, item, amount) end

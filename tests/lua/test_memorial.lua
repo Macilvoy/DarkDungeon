@@ -35,9 +35,12 @@ test("memorial and history queries return defensive copies", function()
     profiles.return_from_expedition(profile, hero.id, "dead")
     local record = memorial.find(profile, hero.id)
     record.name = "Tampered"
+    record.final_stats.max_health = -100
+    record.equipment.weapon = "tampered"
     local history = memorial.history(profile, hero.id)
     history[1].type = "tampered"
     assert(profile.memorial[1].name == "Oren")
+    assert(profile.memorial[1].final_stats.max_health == nil and profile.memorial[1].equipment.weapon == nil)
     assert(hero.history[1].type == "recruited")
     assert(memorial.find(profile, "missing") == nil)
     assert(memorial.history(profile, "missing") == nil)

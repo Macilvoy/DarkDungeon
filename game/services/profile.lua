@@ -3,7 +3,7 @@ local items = require "game.domain.items"
 local classes = require "game.domain.classes"
 local traits = require "game.domain.traits"
 local M = {}
-local SAVE_VERSION = 17
+local SAVE_VERSION = 18
 local function copy_value(value)
     if type(value) ~= "table" then return value end
     local result = {}
@@ -74,13 +74,17 @@ function M.return_from_expedition(profile, id, outcome, metadata)
     table.insert(entry.history, {
         type = outcome, expedition_id = metadata.expedition_id, dungeon_id = metadata.dungeon_id,
         cause = metadata.cause, objectives = copy_value(metadata.objectives), gold_reward = metadata.gold_reward or 0,
+        room_id = metadata.room_id, enemy_id = metadata.enemy_id,
     })
     if outcome == "dead" then
         entry.status = "dead"
         table.insert(profile.memorial, {
             id = entry.id, name = entry.name, class_id = entry.class_id, level = entry.level,
             cause = metadata.cause or "Unknown", dungeon_id = metadata.dungeon_id,
-            expedition_id = metadata.expedition_id, history = copy_value(entry.history),
+            expedition_id = metadata.expedition_id, room_id = metadata.room_id, enemy_id = metadata.enemy_id,
+            trait_id = entry.trait_id, final_stats = copy_value(entry.stats), final_health = entry.health,
+            equipment = copy_value(entry.equipment), injuries = copy_value(entry.injuries),
+            history = copy_value(entry.history),
         })
     else
         entry.status = "available"
@@ -136,6 +140,9 @@ function M.validate(profile)
     for _, record in ipairs(profile.memorial) do
         assert(type(record.id) == "string" and type(record.name) == "string", "invalid memorial record")
         assert(type(record.cause) == "string" and type(record.history) == "table", "memorial history is missing")
+        assert(traits.get(record.trait_id), "memorial trait is missing or invalid")
+        assert(type(record.final_stats) == "table" and type(record.equipment) == "table" and type(record.injuries) == "table", "memorial final-state snapshot is missing")
+        if record.final_health ~= nil then assert(type(record.final_health) == "number" and record.final_health >= 0, "invalid memorial final health") end
     end
     if profile.active_expedition then
         local run = profile.active_expedition
