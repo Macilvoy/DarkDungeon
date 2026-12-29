@@ -1,4 +1,5 @@
 local combat = require "game.domain.combat"
+local classes = require "game.domain.classes"
 local dungeons = require "game.domain.dungeons"
 local expedition = require "game.services.expedition"
 local items = require "game.domain.items"
@@ -77,6 +78,25 @@ function M.player_attack(profile, session)
         session.experience_awarded = session.experience_awarded + 25
     end
     return damage, encounter.state
+end
+function M.use_ability(profile, session)
+    assert(session.state == "active", "expedition is not active")
+    local encounter = assert(session.combat, "there is no active encounter")
+    assert(encounter.state == "player_turn", "not the player's turn")
+    local character = character_for(profile, session.character_id)
+    local can_act = apply_player_turn_status(profile, session)
+    if not can_act then return 0, encounter.state, session.death_result end
+    local ability = assert(classes.get_ability(character.class_id), "class ability is not defined")
+    local amount, state, result = combat.use_ability(encounter, character, ability, equipment_bonus(character, "power"))
+    if encounter.state == "won" then
+        session.encounter_wins = session.encounter_wins + 1
+        for objective_id, definition in pairs(dungeons.get(session.dungeon_id).objectives or {}) do
+            if definition.type == "defeat_enemy" and definition.enemy_id == encounter.enemy.id then expedition.complete_objective(session, objective_id) end
+        end
+        characters.add_experience(character, 25)
+        session.experience_awarded = session.experience_awarded + 25
+    end
+    return amount, state, result
 end
 function M.enemy_attack(profile, session)
     assert(session.state == "active", "expedition is not active")

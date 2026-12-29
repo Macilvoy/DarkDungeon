@@ -25,9 +25,14 @@ local function run_scenario(class_id, encounter_room, loadout, health_ratio, ban
     profile.inventory.antidote = antidotes
     local run = solo.start(profile, hero.id, "catacombs")
     solo.move(run, encounter_room)
-    local actions, action_limit, defends = 0, 30, 0
+    local actions, action_limit, defends, ability_used = 0, 40, 0, false
     while run.state == "active" and run.combat.state ~= "won" and actions < action_limit do
         if run.combat.state == "player_turn" then
+            if not ability_used then
+                solo.use_ability(profile, run)
+                ability_used = true
+                actions = actions + 1
+            else
             local bleeding = run.combat.statuses and run.combat.statuses.bleeding
             local poisoned = run.combat.statuses and run.combat.statuses.poison
             if poisoned and (profile.inventory.antidote or 0) > 0 then
@@ -42,6 +47,7 @@ local function run_scenario(class_id, encounter_room, loadout, health_ratio, ban
                 solo.player_attack(profile, run)
             end
             actions = actions + 1
+            end
         elseif run.combat.state == "enemy_turn" then
             solo.enemy_attack(profile, run)
             actions = actions + 1
@@ -58,7 +64,7 @@ local function run_scenario(class_id, encounter_room, loadout, health_ratio, ban
         outcome = hero.status == "dead" and "death" or "survived",
         actions = actions, remaining_health = hero.health,
         bandages_used = bandages - (profile.inventory.bandage or 0),
-        antidotes_used = antidotes - (profile.inventory.antidote or 0), defends = defends,
+        antidotes_used = antidotes - (profile.inventory.antidote or 0), defends = defends, ability_used = ability_used,
     }
 end
 

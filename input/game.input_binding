@@ -6,6 +6,7 @@ key_trigger { input: KEY_1 action: "crypt" }
 key_trigger { input: KEY_2 action: "ossuary" }
 key_trigger { input: KEY_3 action: "sanctum" }
 key_trigger { input: KEY_A action: "attack" }
+key_trigger { input: KEY_Q action: "ability" }
 key_trigger { input: KEY_G action: "guard" }
 key_trigger { input: KEY_E action: "enemy" }
 key_trigger { input: KEY_H action: "bandage" }

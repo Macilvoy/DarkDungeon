@@ -30,21 +30,21 @@ Isolate local persistence, browser lifecycle, mobile lifecycle, input, networkin
 Will own hub screens, exploration view, combat encounter view, transitions, HUD, animation, and audio/visual feedback. It must display domain state rather than independently grant rewards or decide death/extraction outcomes. Visual implementation is intentionally postponed until the systems phases are complete.
 
 ## 3. Current implementation
-- game/domain/classes.lua: initial data-driven Knight, Rogue, and Cleric definitions.
+- game/domain/classes.lua: data-driven Knight, Rogue, and Cleric definitions, including distinct once-per-encounter abilities.
 - game/domain/character.lua: character creation, availability, damage, and experience progression.
 - game/domain/items.lua: initial item definitions and equipment bonuses.
 - game/domain/dungeons.lua: initial Catacombs room graph, Grave Watcher and optional Bone Archer encounters, telegraphed Ossuary shelf hazard, defeat-enemy, collect-item, discover-room, and interact objectives, provisional rewards, and key-gated sanctum door.
-- game/domain/combat.lua: combat turn resolver with telegraphed enemy intent sequences, player Guard, enemy Brace, equipment defense, and damage mitigation; turn-based pacing remains provisional.
+- game/domain/combat.lua: combat turn resolver with telegraphed enemy intent sequences, player Guard, enemy Brace, class abilities (Knight Shield Bash, Rogue Precision Strike, Cleric Restorative Prayer), equipment defense, and damage mitigation; turn-based pacing remains provisional.
 - game/services/profile.lua: profile, roster capacity, naming, equipment transfer, deployment, character history, extraction/retreat/death, memorial snapshots, and validation.
 - game/services/memorial.lua: defensive queries for memorial entries, individual records, and character history.
 - game/services/recruitment.lua: persistent class-based candidate pools, candidate recruitment costs, and replacement recruitment.
 - game/services/party.lua: four-player cap, creator-led membership order, readiness, top-vote tie resolution by the leader, leadership transfer on departure, and readiness/vote reset after membership changes. These are local prototype rules, not online authority.
 - game/services/hub.lua: available-character selection, a derived UI-facing workflow snapshot (recruitment/roster/prepared/expedition), paid stat training with Training Hall discounts, persistent facility upgrades, fixed-price item purchases, and replay-safe economy operations.
 - game/services/expedition.lua: room navigation, one-time discovery/loot, key-gated doors, telegraphed hazard inspection/resolution, defeat-enemy, loot-triggered collect-item, room-discovery, and one-time room-interaction objective completion, extraction-gated objective rewards, retreat, permadeath resolution, and operation-keyed outcomes.
-- game/services/solo_run.lua: application-level encounter integration, equipment bonuses, encounter-gated navigation/looting, room discovery objectives, Bleeding application/cleansing, consumable use, hazard disarm/trigger resolution, combat rewards, and automatic death commitment.
+- game/services/solo_run.lua: application-level encounter integration, equipment bonuses, class ability use, encounter-gated navigation/looting, room discovery objectives, Bleeding/Poison application and cleansing, consumable use, hazard disarm/trigger resolution, combat rewards, and automatic death commitment.
 - scripts/combat_balance.lua: deterministic combat simulation across both Catacombs encounters, classes, equipment loadouts, starting health, supplies, Bleeding/cleansing, and a guard-response strategy.
 - game/services/application.lua: hub operations, solo expedition lifecycle, UI-facing hub workflow snapshot, save-on-mutation, active-run restoration, and in-memory rollback on reported save failure.
-- game/services/dev_controls.lua: temporary keyboard-driven debug command adapter for a complete non-visual solo playthrough; production presentation will replace this adapter.
+- game/services/dev_controls.lua: temporary keyboard-driven debug command adapter for a complete non-visual solo playthrough, including class abilities; production presentation will replace this adapter.
 - game/services/save_migrations.lua: explicit version 1 to version 11 profile, active-expedition, recruitment-candidate, character-history, memorial, hazard-state, and discovery-objective migration.
 - game/services/save_service.lua: validated save/load, previous-good backup, and explicit primary/backup recovery.
 - platform/defold_save.lua: primary and backup sys.save/sys.load adapter.
@@ -77,4 +77,4 @@ High-risk invariants: dead characters cannot be deployed; characters cannot be d
 Economy mutations may carry a caller-generated operation ID. The profile ledger stores the operation kind, request parameters, and result. Replaying the same ID and request returns the original result without applying a second purchase or training increment; reusing an ID for a different request is rejected. Callers that need retry safety must supply stable IDs.
 
 
-Combat status effects are stored on the active encounter and therefore resume with the expedition save. Bleeding and Poison tick at the start of the player's action; their distinct durations are explicit encounter data. Bandages clear Bleeding, while Antidotes clear Poison, and using either combat consumable yields the turn to the enemy.
+Combat status effects and once-per-encounter ability usage are stored on the active encounter and therefore resume with the expedition save. Bleeding and Poison tick at the start of the player's action; their distinct durations are explicit encounter data. Bandages clear Bleeding, while Antidotes clear Poison, and using either combat consumable yields the turn to the enemy.

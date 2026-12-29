@@ -134,6 +134,16 @@ The following are candidate archetypes, not a locked launch roster:
 
 Start with a smaller class subset for the first playable build. Class identity should come from distinct decisions and abilities, not just different numerical bonuses.
 
+### Initial class abilities (prototype)
+
+Each initial class has one distinct ability usable once per encounter. These are prototype mechanics for testing class identity and turn economy; numerical values and final presentation remain provisional.
+
+- **Knight — Shield Bash:** deals bonus melee damage and guards against the next enemy attack if the enemy survives.
+- **Rogue — Precision Strike:** deals bonus damage and ignores the enemy's Brace defense.
+- **Cleric — Restorative Prayer:** restores health, cleanses Bleeding, or wards against the next attack when no healing or cleansing is needed.
+
+Abilities consume the adventurer's action. Usage is stored in encounter state and survives expedition save/resume. The system is data-driven so later classes can provide different effects without embedding class checks in the combat resolver.
+
 ### Recruitment
 
 The first launch requires the player to recruit their first character. Later, recruitment expands the roster and replaces losses. Candidate quality, recruitment costs, refresh rules, and roster limits remain open balance decisions; the current values are explicitly provisional.

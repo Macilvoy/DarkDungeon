@@ -23,7 +23,8 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Pure Lua regression tests wired into CI.
 - [x] Version 1 to version 11 save migration, including the persistent economy transaction ledger and facility state, including the persistent economy transaction ledger, including one-time interaction state for active expeditions, including active expedition, recruitment, character-history, memorial, hazard, and discovery-objective state.
 - [x] Primary/backup save recovery with explicit failure when both copies are invalid.
-- [ ] Character traits, injuries, abilities, and full progression balance.
+- [ ] Character traits, injuries, and full progression balance.
+- [x] Distinct Knight, Rogue, and Cleric combat abilities with once-per-encounter limits and save/resume support.
 
 **Exit criteria:** recruitment, naming, equipment, progression, save/load, and irreversible death are covered by repeatable tests.
 
@@ -81,7 +82,7 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Persist and resume an active solo expedition after reload.
 - [x] Roll back in-memory state when a save adapter reports failure.
 - [x] Complete local browser save/load and schema migration boundary.
-- [x] Deterministic combat simulation matrix covering both Catacombs encounters, all initial classes, five equipment loadouts, three starting-health levels, zero-to-two bandages, Bleeding/cleansing behavior, and a defensive response strategy (270 scenarios).
+- [x] Deterministic combat simulation matrix covering both Catacombs encounters, all initial classes, five equipment loadouts, three starting-health levels, zero-to-two bandages, Bleeding/Poison counterplay, defensive responses, and class abilities (540 scenarios).
 - [x] Keyboard-driven debug playthrough flow for recruitment, hub preparation, dungeon traversal, combat, loot, hazards, extraction, and retreat (temporary non-visual prototype).
 - [ ] Accessibility and production input behavior requirements.
 - [ ] Performance and failure-recovery checks.
@@ -103,4 +104,4 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [ ] Native mobile packaging and QA.
 
 ## Current next action
-Add further status effects and enemy patterns, then add a small playable command/input flow without final art. Keep all visual and audio production out of scope until Phase 6.
+Add persistent character traits and injuries, further enemy patterns/status effects, and expand the solo content loop. Keep all visual and audio production out of scope until Phase 6.

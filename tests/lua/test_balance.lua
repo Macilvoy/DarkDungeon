@@ -3,8 +3,9 @@ local simulation = require "scripts.combat_balance"
 local report = simulation.run()
 assert(report.total == 540, "unexpected balance scenario count")
 assert(report.wins > 0 and report.deaths > 0, "fixture must cover both survival and death")
-assert(report.max_actions <= 30, "combat exceeded bounded action count")
+assert(report.max_actions <= 40, "combat exceeded bounded action count")
 assert(report.defends > 0, "balance strategy must exercise the guard action")
+for _, row in ipairs(report.rows) do assert(row.ability_used == true, "every scenario must exercise its class ability") end
 assert(report.defends > 0, "balance strategy must exercise the guard action")
 for _, class_id in ipairs({ "knight", "rogue", "cleric" }) do
     local result = assert(report.by_class[class_id])

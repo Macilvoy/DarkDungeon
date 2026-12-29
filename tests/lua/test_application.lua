@@ -300,3 +300,23 @@ test("invalid active expedition save is rejected rather than silently discarded"
 end)
 
 print("All application/session tests passed.")
+
+test("class ability usage persists across reload and cannot be replayed", function()
+    local stored
+    local adapter = { save = function(key, value) stored = copy(value); return true end, load = function() return copy(stored) end }
+    local app = application.new(adapter)
+    local candidates = application.recruitment_candidates(app)
+    local hero = application.recruit_candidate(app, candidates[1].id)
+    application.select_character(app, hero.id)
+    application.start_expedition(app, "catacombs")
+    application.move(app, "crypt")
+    local amount, state, result = application.use_ability(app)
+    assert(amount > 0 and state == "enemy_turn" and result.ability_id == "shield_bash")
+    local resumed = application.new(adapter)
+    assert(resumed.active_run.combat.abilities_used.shield_bash == true)
+    application.enemy_attack(resumed)
+    assert(not pcall(application.use_ability, resumed), "used ability must remain unavailable after reload")
+    resumed.active_run.combat.enemy.health = 1
+    application.player_attack(resumed)
+    application.retreat(resumed, "persisted-ability-retreat")
+end)

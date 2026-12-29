@@ -140,6 +140,14 @@ function M.player_attack(app)
     end)
 end
 
+function M.use_ability(app)
+    return mutate(app, function()
+        local amount, state, result = solo.use_ability(app.profile, active_run(app))
+        if state == "player_down" then app.profile.active_expedition = nil end
+        return amount, state, result
+    end)
+end
+
 function M.enemy_attack(app)
     return mutate(app, function()
         local damage, state, result, intent = solo.enemy_attack(app.profile, active_run(app))

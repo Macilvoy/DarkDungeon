@@ -72,3 +72,15 @@ test("keyboard command adapter supports optional hazard handling and blocks inva
 end)
 
 print("All debug control flow tests passed.")
+
+test("keyboard class ability command works in an active encounter", function()
+    local stored
+    local adapter = { save = function(key, value) stored = copy(value); return true end, load = function() return copy(stored) end }
+    local app = application.new(adapter)
+    controls.execute(app, "recruit")
+    controls.execute(app, "start")
+    controls.execute(app, "crypt")
+    local output = controls.execute(app, "ability")
+    assert(output:match("shield_bash") and output:match("damage"))
+    assert(app.active_run.combat.abilities_used.shield_bash == true)
+end)
