@@ -196,7 +196,7 @@ end
 
 local function render_armory(self, s)
     add_page_header(self, "THE ARMORY", "Equip your selected adventurer before an expedition.")
-    add_label(self, 65, 760, "EQUIPMENT", C.gold, 0.62)
+    add_label(self, 65, 820, "EQUIPMENT", C.gold, 0.62)
     add_button(self, 360, 755, 570, 66, "EQUIP  ·  RUSTY SWORD", "equip:rusty_sword")
     add_button(self, 360, 675, 570, 66, "EQUIP  ·  IRON SWORD", "equip:iron_sword")
     add_button(self, 360, 595, 570, 66, "EQUIP  ·  LEATHER ARMOR", "equip:leather_armor")
