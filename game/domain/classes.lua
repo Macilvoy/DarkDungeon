@@ -5,7 +5,7 @@ M.definitions = {
     rogue = { name = "Rogue", stats = { max_health = 22, power = 8, defense = 2, speed = 8 },
         ability = { id = "precision_strike", name = "Precision Strike", description = "Deal bonus damage that ignores an enemy's Brace.", effect = "piercing_strike", bonus_damage = 4 } },
     cleric = { name = "Cleric", stats = { max_health = 26, power = 5, defense = 3, speed = 5 },
-        ability = { id = "restorative_prayer", name = "Restorative Prayer", description = "Restore health, cleanse Bleeding, or ward against the next attack.", effect = "mend", healing = 8, cleanses = { "bleeding" }, ward_if_full = true } },
+        ability = { id = "restorative_prayer", name = "Restorative Prayer", description = "Restore health, cleanse Bleeding, or ward against the next attack.", effect = "mend", healing = 8, cleanses = { "bleeding", "weakened" }, ward_if_full = true } },
 }
 function M.get(class_id) return M.definitions[class_id] end
 function M.get_ability(class_id)

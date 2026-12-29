@@ -414,9 +414,11 @@ test("class abilities provide distinct once-per-encounter combat choices", funct
     local cleric_run = solo.start(cleric_profile, cleric.id, "catacombs")
     solo.move(cleric_run, "crypt")
     cleric_run.combat.statuses.bleeding = { damage = 1, turns = 2 }
+    cleric_run.combat.statuses.weakened = { power_penalty = 2, turns = 2 }
     local healed, heal_state, healing = solo.use_ability(cleric_profile, cleric_run)
     assert(healing.ability_id == "restorative_prayer" and healed == 8)
     assert(cleric.health == cleric.stats.max_health and cleric_run.combat.statuses.bleeding == nil)
+    assert(cleric_run.combat.statuses.weakened == nil, "Restorative Prayer should cleanse Weakened")
     assert(heal_state == "enemy_turn")
     solo.enemy_attack(cleric_profile, cleric_run)
     cleric_run.combat.enemy.health = 1
@@ -480,6 +482,32 @@ test("rescuing a prisoner completes an extraction-gated optional objective", fun
     assert(result.objectives.rescue_prisoner == true and result.gold_reward == 45)
     assert(profile.gold == 145)
     profiles.validate(profile)
+end)
+
+test("Bone Archer sapping blow weakens attacks for two player actions", function()
+    local profile = profiles.new()
+    local hero = profiles.recruit(profile, "Mara", "knight")
+    local run = solo.start(profile, hero.id, "catacombs")
+    solo.move(run, "ossuary")
+    run.combat.enemy.health = 100
+    for _ = 1, 4 do solo.defend(profile, run); solo.enemy_attack(profile, run) end
+    assert(run.combat.enemy.intent == "sapping_blow")
+    solo.player_attack(profile, run)
+    local _, _, _, intent = solo.enemy_attack(profile, run)
+    assert(intent == "sapping_blow" and run.combat.statuses.weakened.turns == 2)
+    local normal_damage = hero.stats.power - run.combat.enemy.defense
+    local weakened_damage = solo.player_attack(profile, run)
+    assert(weakened_damage == math.max(1, normal_damage - 2))
+    solo.enemy_attack(profile, run)
+    local second_weakened = solo.player_attack(profile, run)
+    assert(second_weakened == math.max(1, normal_damage - 2))
+    solo.enemy_attack(profile, run)
+    local recovered_damage = solo.player_attack(profile, run)
+    assert(recovered_damage == normal_damage and run.combat.statuses.weakened == nil)
+    solo.enemy_attack(profile, run)
+    run.combat.enemy.health = 1
+    solo.player_attack(profile, run)
+    solo.retreat(profile, run, "weakened-expired-retreat")
 end)
 
 print("All solo-run integration tests passed.")
