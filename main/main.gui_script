@@ -341,11 +341,19 @@ local function render_combat(self, s, enemy_name, enemy_hp, intent, enemy_state)
     add_label(self, 360, 430, "YOUR TURN  ·  ENEMY ACTS AUTOMATICALLY", C.gold, 0.76, gui.PIVOT_CENTER)
     if enemy_state == "player_turn" then
         action_button(self, 1, "ATTACK", "attack", C.red)
-        action_button(self, 2, "CLASS ABILITY", "ability")
-        action_button(self, 3, "GUARD", "guard")
-        action_button(self, 4, "BANDAGE", "bandage")
-        for _, item in ipairs(s.inventory) do
-            if string.find(item, "antidote", 1, true) then action_button(self, 5, "ANTIDOTE", "use_antidote") end
+        local next_action = 2
+        if s.ability_available == "true" then
+            action_button(self, next_action, "CLASS ABILITY", "ability")
+            next_action = next_action + 1
+        end
+        action_button(self, next_action, "GUARD", "guard")
+        next_action = next_action + 1
+        if s.bandage_available == "true" then
+            action_button(self, next_action, "BANDAGE", "bandage")
+            next_action = next_action + 1
+        end
+        if s.antidote_available == "true" then
+            action_button(self, next_action, "ANTIDOTE", "use_antidote")
         end
     end
 end
@@ -385,7 +393,7 @@ local function render_exploration(self, s, room_id, room_name)
         local actions = {}
         local function add(title, command, tint) table.insert(actions, { title, command, tint }) end
         if s.discovered ~= "true" then add("SEARCH THE ROOM", "discover") end
-        if s.loot_available == "true" then add("COLLECT LOOT", "loot", C.green) end
+        if s.loot_available == "true" and hazard_state ~= "armed" then add("COLLECT LOOT", "loot", C.green) end
         if hazard_state == "armed" then
             local has_kit = false
             for _, item in ipairs(s.inventory) do if string.find(item, "disarm_kit", 1, true) then has_kit = true end end
@@ -393,9 +401,9 @@ local function render_exploration(self, s, room_id, room_name)
             add("TRIGGER TRAP", "trigger", C.red)
         end
         if room_id == "crypt" and s.has_crypt_key == "true" then add("UNLOCK SANCTUM", "door", C.green) end
-        if room_id == "sanctum" then add("SEAL RELIQUARY", "interact") end
-        if room_id == "cells" then add("FREE PRISONER", "rescue") end
-        if room_id == "sanctuary" then add("SILENCE THE BELL", "silence_bell") end
+        if room_id == "sanctum" and s.reliquary_sealed ~= "true" then add("SEAL RELIQUARY", "interact") end
+        if room_id == "cells" and s.prisoner_freed ~= "true" then add("FREE PRISONER", "rescue") end
+        if room_id == "sanctuary" and s.bell_silenced ~= "true" then add("SILENCE THE BELL", "silence_bell") end
         if s.is_exit == "true" then add("EXTRACT", "extract", C.green) end
         for i, item in ipairs(actions) do action_button(self, i, item[1], item[2], item[3]) end
         if hazard_state == "armed" then
