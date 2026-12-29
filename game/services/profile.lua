@@ -2,7 +2,7 @@ local character = require "game.domain.character"
 local items = require "game.domain.items"
 local classes = require "game.domain.classes"
 local M = {}
-local SAVE_VERSION = 11
+local SAVE_VERSION = 12
 local function copy_value(value)
     if type(value) ~= "table" then return value end
     local result = {}
@@ -83,6 +83,9 @@ function M.return_from_expedition(profile, id, outcome, metadata)
         })
     else
         entry.status = "available"
+        if entry.health > 0 and entry.health <= math.floor(entry.stats.max_health * 0.25) then
+            character.add_injury(entry, "wounded")
+        end
     end
     return entry
 end
@@ -123,6 +126,9 @@ function M.validate(profile)
         ids[entry.id] = true
         assert(entry.status == "available" or entry.status == "deployed" or entry.status == "dead", "invalid character status")
         assert(type(entry.history) == "table", "character history is missing")
+        assert(type(entry.injuries) == "table", "character injuries are missing")
+        assert(type(entry.health) == "number" and entry.health >= 0 and entry.health <= entry.stats.max_health, "invalid character health")
+        for _, injury_id in ipairs(entry.injuries) do assert(character.injury_definition(injury_id), "unknown character injury") end
     end
     for _, record in ipairs(profile.memorial) do
         assert(type(record.id) == "string" and type(record.name) == "string", "invalid memorial record")

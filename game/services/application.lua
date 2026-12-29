@@ -98,6 +98,15 @@ function M.upgrade_facility(app, facility_id, operation_id)
     return mutate(app, function() hub_available(app); return economy_transaction(app, operation_id, "upgrade_facility", { facility_id = facility_id }, function() return hub.upgrade_facility(app.profile, facility_id) end) end)
 end
 
+function M.treat_injury(app, character_id, injury_id, operation_id)
+    return mutate(app, function()
+        hub_available(app)
+        return economy_transaction(app, operation_id, "treat_injury", { character_id = character_id, injury_id = injury_id }, function()
+            return hub.treat_injury(app.profile, character_id, injury_id)
+        end)
+    end)
+end
+
 function M.train(app, character_id, stat, operation_id)
     return mutate(app, function() hub_available(app); return economy_transaction(app, operation_id, "train", { character_id = character_id, stat = stat }, function() return hub.train(app.profile, character_id, stat) end) end)
 end

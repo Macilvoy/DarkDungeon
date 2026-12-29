@@ -1,6 +1,6 @@
 local dungeons = require "game.domain.dungeons"
 local M = {}
-local CURRENT_VERSION = 11
+local CURRENT_VERSION = 12
 local function migrate_to_v2(profile)
     if profile.next_expedition_id == nil then profile.next_expedition_id = 1 end
     if profile.expedition_results == nil then profile.expedition_results = {} end
@@ -94,6 +94,12 @@ local function migrate_to_v11(profile)
     if profile.facilities.training_hall == nil then profile.facilities.training_hall = 0 end
     profile.version = 11
 end
+local function migrate_to_v12(profile)
+    for _, entry in ipairs(profile.roster or {}) do
+        if type(entry.injuries) ~= "table" then entry.injuries = {} end
+    end
+    profile.version = 12
+end
 function M.migrate(profile)
     assert(type(profile) == "table", "save profile must be a table")
     local changed = false
@@ -108,6 +114,7 @@ function M.migrate(profile)
         elseif profile.version == 8 then migrate_to_v9(profile)
         elseif profile.version == 9 then migrate_to_v10(profile)
         elseif profile.version == 10 then migrate_to_v11(profile)
+        elseif profile.version == 11 then migrate_to_v12(profile)
         else error("unsupported save version: " .. tostring(profile.version)) end
         changed = true
     end

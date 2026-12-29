@@ -320,3 +320,21 @@ test("class ability usage persists across reload and cannot be replayed", functi
     application.player_attack(resumed)
     application.retreat(resumed, "persisted-ability-retreat")
 end)
+
+test("injury treatment is replay-safe and persists through the application service", function()
+    local stored
+    local adapter = { save = function(key, value) stored = copy(value); return true end, load = function() return copy(stored) end }
+    local app = application.new(adapter)
+    local candidates = application.recruitment_candidates(app)
+    local hero = application.recruit_candidate(app, candidates[1].id)
+    hero.health = 5
+    require("game.domain.character").add_injury(hero, "wounded")
+    application.save(app)
+    assert(application.treat_injury(app, hero.id, "wounded", "treat-wound-1") == 30)
+    assert(app.profile.gold == 70 and hero.stats.max_health == 32)
+    assert(application.treat_injury(app, hero.id, "wounded", "treat-wound-1") == 30)
+    assert(app.profile.gold == 70, "replaying treatment must not charge twice")
+    local loaded = application.new(adapter)
+    assert(#loaded.profile.roster[1].injuries == 0)
+    assert(loaded.profile.gold == 70)
+end)

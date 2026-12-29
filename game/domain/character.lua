@@ -1,5 +1,8 @@
 local classes = require "game.domain.classes"
 local M = {}
+M.INJURIES = {
+    wounded = { name = "Wounded", stat_modifiers = { max_health = -4 }, recovery_cost = 30 },
+}
 local function copy(source)
     local result = {}
     for key, value in pairs(source) do result[key] = value end
@@ -12,7 +15,34 @@ function M.create(id, name, class_id)
     assert(class, "unknown class: " .. tostring(class_id))
     return { id = id, name = name, class_id = class_id, level = 1, experience = 0,
         stats = copy(class.stats), health = class.stats.max_health, status = "available",
-        equipment = {}, inventory = {}, history = {} }
+        equipment = {}, inventory = {}, injuries = {}, history = {} }
+end
+function M.injury_definition(injury_id) return M.INJURIES[injury_id] end
+function M.has_injury(entry, injury_id)
+    for _, existing in ipairs(entry.injuries or {}) do if existing == injury_id then return true end end
+    return false
+end
+function M.add_injury(entry, injury_id)
+    local definition = assert(M.injury_definition(injury_id), "unknown injury")
+    entry.injuries = entry.injuries or {}
+    if M.has_injury(entry, injury_id) then return false end
+    table.insert(entry.injuries, injury_id)
+    for stat, modifier in pairs(definition.stat_modifiers or {}) do entry.stats[stat] = entry.stats[stat] + modifier end
+    if entry.stats.max_health then entry.health = math.min(entry.health, entry.stats.max_health) end
+    entry.history = entry.history or {}
+    table.insert(entry.history, { type = "injury", injury_id = injury_id })
+    return true
+end
+function M.treat_injury(entry, injury_id)
+    local definition = assert(M.injury_definition(injury_id), "unknown injury")
+    local index
+    for i, existing in ipairs(entry.injuries or {}) do if existing == injury_id then index = i; break end end
+    assert(index, "character does not have this injury")
+    for stat, modifier in pairs(definition.stat_modifiers or {}) do entry.stats[stat] = entry.stats[stat] - modifier end
+    table.remove(entry.injuries, index)
+    entry.history = entry.history or {}
+    table.insert(entry.history, { type = "injury_treated", injury_id = injury_id })
+    return definition.recovery_cost
 end
 function M.is_deployable(entry) return entry.status == "available" and entry.health > 0 end
 function M.add_experience(entry, amount)

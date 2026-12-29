@@ -149,7 +149,7 @@ local function finish(profile, session, operation_id, outcome, cause)
         if completed and outcome == "extracted" and definition.reward then gold_reward = gold_reward + (definition.reward.gold or 0) end
     end
     if gold_reward > 0 then profile.gold = (profile.gold or 0) + gold_reward end
-    profiles.return_from_expedition(profile, session.character_id, outcome, {
+    local returned_character = profiles.return_from_expedition(profile, session.character_id, outcome, {
         expedition_id = session.id, dungeon_id = session.dungeon_id, objectives = objective_results,
         gold_reward = gold_reward, cause = cause,
     })
@@ -158,7 +158,8 @@ local function finish(profile, session, operation_id, outcome, cause)
     end
     local result = { operation_id = operation_id, expedition_id = session.id, dungeon_id = session.dungeon_id,
         character_id = session.character_id, outcome = outcome, cause = cause,
-        loot = session.loot, objectives = objective_results, gold_reward = gold_reward }
+        loot = session.loot, objectives = objective_results, gold_reward = gold_reward,
+        injuries = returned_character.injuries }
     profile.expedition_results[operation_id] = result
     session.state = "resolved"
     return result
