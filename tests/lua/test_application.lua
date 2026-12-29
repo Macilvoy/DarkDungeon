@@ -206,7 +206,7 @@ test("antidote use and poison state survive application reload", function()
     app.active_run.combat.enemy.health = 100
     for _ = 1, 3 do application.defend(app); application.enemy_attack(app) end
     assert(app.active_run.combat.enemy.intent == "poison_shot")
-    application.defend(app)
+    application.player_attack(app)
     application.enemy_attack(app)
     local resumed = application.new(adapter)
     assert(resumed.active_run.combat.statuses.poison.turns == 3)

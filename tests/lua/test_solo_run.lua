@@ -194,7 +194,7 @@ test("Bone Archer poison shot applies a three-turn poison that antidote clears",
     run.combat.enemy.health = 100
     for _ = 1, 3 do solo.defend(profile, run); solo.enemy_attack(profile, run) end
     assert(run.combat.enemy.intent == "poison_shot")
-    solo.defend(profile, run)
+    solo.player_attack(profile, run)
     local damage, state, _, intent = solo.enemy_attack(profile, run)
     assert(intent == "poison_shot" and damage > 0 and state == "player_turn")
     assert(run.combat.statuses.poison.turns == 3)
@@ -216,7 +216,7 @@ test("poison ticks for three player actions and can cause permanent death", func
     solo.move(run, "ossuary")
     run.combat.enemy.health = 100
     for _ = 1, 3 do solo.defend(profile, run); solo.enemy_attack(profile, run) end
-    solo.defend(profile, run)
+    solo.player_attack(profile, run)
     solo.enemy_attack(profile, run)
     assert(run.combat.statuses.poison.turns == 3)
     hero.health = 1
