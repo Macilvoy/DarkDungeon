@@ -61,6 +61,14 @@ function M.status(app)
         table.insert(lines, "loot_available=" .. tostring(current_room.loot ~= nil and not (run.collected_rooms and run.collected_rooms[run.room_id])))
         table.insert(lines, "is_exit=" .. tostring(room.exit == true or run.room_id == require("game.domain.dungeons").get(run.dungeon_id).exit_room))
         table.insert(lines, "has_crypt_key=" .. tostring((run.loot and (run.loot.crypt_key or 0) > 0) == true))
+        table.insert(lines, "reliquary_sealed=" .. tostring(run.interactions and run.interactions.seal_reliquary == true))
+        table.insert(lines, "prisoner_freed=" .. tostring(run.interactions and run.interactions.free_prisoner == true))
+        table.insert(lines, "bell_silenced=" .. tostring(run.interactions and run.interactions.silence_bell == true))
+        table.insert(lines, "bandage_available=" .. tostring((app.profile.inventory.bandage or 0) > 0 and hero and hero.health < hero.stats.max_health))
+        table.insert(lines, "antidote_available=" .. tostring((app.profile.inventory.antidote or 0) > 0 and run.combat and run.combat.statuses.poison ~= nil))
+        local ability_used = false
+        for _, used in pairs(run.combat and run.combat.abilities_used or {}) do if used then ability_used = true end end
+        table.insert(lines, "ability_available=" .. tostring(run.combat ~= nil and not ability_used))
         table.insert(lines, "door_unlocked=" .. tostring(run.unlocked_doors and run.unlocked_doors.sanctum == true))
         local exits = {}
         for _, room_id in ipairs(room.forward_connections or room.connections or {}) do
