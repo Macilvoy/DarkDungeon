@@ -164,7 +164,7 @@ function on_message(self, message_id, message, sender)
     local room = string.match(state.expedition or "", "room=(.+)$") or ""
     local enemy_name, enemy_hp, enemy_intent, enemy_state = string.match(state.enemy or "", "^(.+) HP (%d+) intent=([^ ]+) state=(.+)$")
     local objective_lines = {}
-    for line in string.gmatch(self.latest_status, "[^\\n]+") do
+    for line in string.gmatch(self.latest_status, "[^\n]+") do
         local objective, complete = string.match(line, "^objective=([^ ]+) complete=(%a+)$")
         if objective then
             table.insert(objective_lines, string.upper(string.gsub(objective, "_", " ")) .. (complete == "true" and "  [DONE]" or "  [OPEN]"))
