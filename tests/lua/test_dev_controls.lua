@@ -136,6 +136,25 @@ test("dungeon status exposes only forward tile choices and tracks depth", functi
     assert(next_tile:match("forward_exits=cells,sanctum"))
 end)
 
+
+test("forward branch through the Forgotten Cells rejoins at the exit without backtracking", function()
+    local stored
+    local adapter = { save = function(key, value) stored = copy(value); return true end, load = function() return copy(stored) end }
+    local app = application.new(adapter)
+    controls.execute(app, "recruit")
+    controls.execute(app, "start")
+    controls.execute(app, "crypt")
+    while app.active_run.combat and app.active_run.combat.state ~= "won" do controls.execute(app, "attack") end
+    controls.execute(app, "loot")
+    controls.execute(app, "cells")
+    while app.active_run.combat and app.active_run.combat.state ~= "won" do controls.execute(app, "attack") end
+    controls.execute(app, "loot")
+    controls.execute(app, "rescue")
+    assert(controls.execute(app, "sanctum"):match("Silent Sanctum"))
+    local result = application.extract(app, "forward-cells-exit")
+    assert(result.outcome == "extracted")
+end)
+
 print("All debug control flow tests passed.")
 
 test("keyboard class ability command works in an active encounter", function()
