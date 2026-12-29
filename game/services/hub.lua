@@ -2,7 +2,20 @@ local profiles = require "game.services.profile"
 local items = require "game.domain.items"
 local characters = require "game.domain.character"
 local M = {}
-local FACILITIES = { training_hall = { max_level = 2, upgrade_costs = { 50, 100 }, training_discount = { 0, 0.10, 0.20 } } }
+local FACILITIES = {
+    training_hall = { max_level = 2, upgrade_costs = { 50, 100 }, discount = { 0, 0.10, 0.20 } },
+    blacksmith = { max_level = 2, upgrade_costs = { 50, 100 }, discount = { 0, 0.05, 0.10 } },
+    infirmary = { max_level = 2, upgrade_costs = { 50, 100 }, discount = { 0, 0.10, 0.20 } },
+    recruitment_hall = { max_level = 2, upgrade_costs = { 50, 100 }, discount = { 0, 0.10, 0.20 } },
+}
+local function facility_level(profile, facility_id)
+    return (profile.facilities and profile.facilities[facility_id]) or 0
+end
+function M.facility_discount(profile, facility_id)
+    local definition = assert(FACILITIES[facility_id], "unknown facility")
+    return definition.discount[facility_level(profile, facility_id) + 1] or 0
+end
+function M.recruitment_discount(profile) return M.facility_discount(profile, "recruitment_hall") end
 function M.select_character(profile, character_id)
     local found
     for _, entry in ipairs(profile.roster) do
@@ -17,8 +30,7 @@ function M.train(profile, character_id, stat)
     for _, candidate in ipairs(profile.roster) do if candidate.id == character_id then entry = candidate end end
     assert(entry and entry.status == "available", "available character not found")
     assert(stat == "power" or stat == "defense" or stat == "max_health", "unsupported training stat")
-    local facility = FACILITIES.training_hall
-    local discount = facility.training_discount[(profile.facilities.training_hall or 0) + 1] or 0
+    local discount = M.facility_discount(profile, "training_hall")
     local cost = math.max(1, math.floor(25 * entry.level * (1 - discount)))
     assert(profile.gold >= cost, "not enough gold")
     profile.gold = profile.gold - cost
@@ -32,8 +44,10 @@ function M.treat_injury(profile, character_id, injury_id)
     assert(entry and entry.status == "available", "available character not found")
     local definition = assert(characters.injury_definition(injury_id), "unknown injury")
     assert(characters.has_injury(entry, injury_id), "character does not have this injury")
-    assert(profile.gold >= definition.recovery_cost, "not enough gold")
-    local cost = characters.treat_injury(entry, injury_id)
+    local discount = M.facility_discount(profile, "infirmary")
+    local cost = math.max(1, math.floor(definition.recovery_cost * (1 - discount)))
+    assert(profile.gold >= cost, "not enough gold")
+    characters.treat_injury(entry, injury_id)
     profile.gold = profile.gold - cost
     return cost
 end
@@ -50,7 +64,7 @@ function M.upgrade_facility(profile, facility_id)
 end
 function M.facility_upgrade_cost(profile, facility_id)
     local definition = assert(FACILITIES[facility_id], "unknown facility")
-    local level = (profile.facilities and profile.facilities[facility_id]) or 0
+    local level = facility_level(profile, facility_id)
     return definition.upgrade_costs[level + 1], level, definition.max_level
 end
 function M.workflow_snapshot(profile)
@@ -90,7 +104,8 @@ function M.buy_item(profile, item_id, amount)
     local definition = assert(items.get(item_id), "unknown item")
     assert(type(amount) == "number" and amount > 0 and amount == math.floor(amount), "amount must be a positive integer")
     assert(type(definition.cost) == "number" and definition.cost > 0, "item is not purchasable")
-    local cost = amount * definition.cost
+    local unit_cost = math.max(1, math.floor(definition.cost * (1 - M.facility_discount(profile, "blacksmith"))))
+    local cost = amount * unit_cost
     assert(profile.gold >= cost, "not enough gold")
     profiles.add_item(profile, item_id, amount)
     profile.gold = profile.gold - cost

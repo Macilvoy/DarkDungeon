@@ -21,11 +21,11 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Permanent death, character history, and detailed memorial records.
 - [x] Versioned profile shape and persistence adapter boundary.
 - [x] Pure Lua regression tests wired into CI.
-- [x] Version 1 to version 12 save migration, including the persistent economy transaction ledger and facility state, including the persistent economy transaction ledger, including one-time interaction state for active expeditions, including active expedition, recruitment, character-history, memorial, hazard, and discovery-objective state.
+- [x] Version 1 to version 16 save migration covering economy transactions, facilities, active expedition state, recruitment, character history, memorials, hazards, objectives, traits, injuries, and defeated-room state.
 - [x] Primary/backup save recovery with explicit failure when both copies are invalid.
 - [x] Persistent character traits with data-driven stat modifiers and deterministic recruitment assignment.
 - [ ] Full progression balance.
-- [x] Persistent Wounded injury from surviving an expedition at critical health, with a paid hub treatment and version 11-to-12 migration.
+- [x] Persistent Wounded injury from surviving an expedition at critical health, with paid hub treatment and version 11-to-12 migration.
 - [x] Distinct Knight, Rogue, and Cleric combat abilities with once-per-encounter limits and save/resume support.
 
 **Exit criteria:** recruitment, naming, equipment, progression, save/load, and irreversible death are covered by repeatable tests.
@@ -38,8 +38,8 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Consumable use and equipment-derived combat bonuses.
 - [x] Persistent recruitment candidate generation, first-hire/later-hire costs, and eight-living-adventurer roster limit (provisional values).
 - [x] Character expedition history, detailed memorial records, and defensive memorial/history queries.
-- [x] Persistent Training Hall upgrades with capped levels and reduced training costs (provisional prices/discounts).
-- [x] Economy transaction ledger with stable operation IDs, replay-safe purchases/training, and conflicting-ID rejection.
+- [x] Persistent Training Hall, Blacksmith, Infirmary, and Recruitment Hall upgrades with capped levels and training, purchase, treatment, and recruitment discounts (provisional prices/discounts).
+- [x] Economy transaction ledger with stable operation IDs, replay-safe purchases/training/facility upgrades, and conflicting-ID rejection.
 
 ## Phase 3 — Dungeon and solo expedition systems
 - [x] Initial data-driven Catacombs rooms and connections.
@@ -50,7 +50,6 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] One-time room interaction objective with extraction-gated reward (Whispering Reliquary in the Sanctum).
 - [x] Optional prisoner rescue interaction with extraction-gated reward and active-save migration support.
 - [x] Cell Warden encounter guarding the Forgotten Cells rescue branch, with its own defeat objective and extraction reward.
-- [x] Second handcrafted dungeon, the Drowned Chapel, with a Bell Keeper, Drowned Prior boss, discovery reward, and bell-silencing objective.
 - [x] Second handcrafted dungeon, the Drowned Chapel, with a Bell Keeper, Drowned Prior boss, discovery reward, and bell-silencing objective.
 - [ ] Further dungeon content and additional objective types (survive, boss, etc.).
 - [x] Room navigation and one-time discovery state.
@@ -89,7 +88,7 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Persist and resume an active solo expedition after reload.
 - [x] Roll back in-memory state when a save adapter reports failure.
 - [x] Complete local browser save/load and schema migration boundary.
-- [x] Deterministic combat simulation matrix covering both Catacombs encounters, all initial classes, five equipment loadouts, three starting-health levels, zero-to-two bandages, Bleeding/Poison counterplay, defensive responses, and class abilities (540 scenarios).
+- [x] Deterministic combat simulation matrix covering all three Catacombs encounters, all initial classes, five equipment loadouts, three starting-health levels, zero-to-two bandages, Bleeding/Poison counterplay, defensive responses, and class abilities (810 scenarios).
 - [x] Keyboard-driven debug playthrough flow for recruitment, hub preparation, dungeon traversal, combat, loot, hazards, extraction, and retreat (temporary non-visual prototype).
 - [ ] Accessibility and production input behavior requirements.
 - [ ] Performance and failure-recovery checks.
@@ -111,4 +110,4 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [ ] Native mobile packaging and QA.
 
 ## Current next action
-Add persistent character traits and injuries, further enemy patterns/status effects, and expand the solo content loop. Keep all visual and audio production out of scope until Phase 6.
+Add further dungeon content/objective types, finish balance and failure-recovery checks, and prepare the multiplayer protocol boundary. Keep all visual and audio production out of scope until Phase 6. Keep all visual and audio production out of scope until Phase 6.

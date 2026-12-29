@@ -393,3 +393,16 @@ test("Drowned Chapel boss and bell progress survive application reload", functio
     assert(resumed.active_run.objectives.silence_chapel_bell == true)
     application.extract(resumed, "drowned-chapel-reload-extract")
 end)
+
+test("facility upgrades and discounted purchases are replay-safe", function()
+    local stored
+    local adapter = { save = function(key, value) stored = copy(value); return true end, load = function() return copy(stored) end }
+    local app = application.new(adapter)
+    assert(application.upgrade_facility(app, "blacksmith", "smith-upgrade-1") == 50)
+    assert(application.buy_item(app, "bandage", 2, "smith-bandage-purchase-1") == 18)
+    assert(application.buy_item(app, "bandage", 2, "smith-bandage-purchase-1") == 18)
+    assert(app.profile.gold == 32 and app.profile.inventory.bandage == 4)
+    local resumed = application.new(adapter)
+    assert(resumed.profile.facilities.blacksmith == 1)
+    assert(resumed.profile.gold == 32 and resumed.profile.inventory.bandage == 4)
+end)
