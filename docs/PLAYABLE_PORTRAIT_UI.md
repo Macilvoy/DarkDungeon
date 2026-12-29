@@ -4,7 +4,7 @@ The portrait client now presents a player-facing action interface instead of the
 
 ## First playable flow
 
-1. Recruit the free first adventurer.
+1. Choose one of three offered class candidates and recruit the free first adventurer.
 2. In the refuge, equip the starting rusty sword, optionally buy a bandage, and enter the Catacombs.
 3. Use the on-screen travel actions to move between connected rooms.
 4. Resolve enemy turns with attack, class ability, guard, bandage, or antidote actions.
