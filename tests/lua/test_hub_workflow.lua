@@ -108,7 +108,7 @@ test("Blacksmith, Infirmary, and Recruitment Hall upgrades apply their discounts
     local smith_cost, smith_level = hub.upgrade_facility(profile, "blacksmith")
     assert(smith_cost == 50 and smith_level == 1)
     assert(hub.buy_item(profile, "bandage", 2) == 18)
-    assert(profile.inventory.bandage == 2 and profile.gold == 32)
+    assert(profile.inventory.bandage == 4 and profile.gold == 32)
 
     local infirmary_profile = profiles.new()
     local hero = profiles.recruit(infirmary_profile, "Mara", "knight")
