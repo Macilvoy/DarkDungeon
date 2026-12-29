@@ -165,6 +165,9 @@ local function set_scene_mode(self, combat, room)
         gui.set_color(self.nodes.scene_door_outer, rgba(54, 43, 38))
         gui.set_color(self.nodes.scene_light, rgba(105, 67, 35))
     end
+    if combat then
+        for _, id in ipairs(detail_ids) do gui.set_enabled(self.nodes[id], false) end
+    end
     for _, id in ipairs(combat_ids) do gui.set_enabled(self.nodes[id], combat) end
     set(self, "scene_caption", combat and "ENCOUNTER" or (room ~= "" and string.upper(room) or "THE CATACOMBS"))
 end
