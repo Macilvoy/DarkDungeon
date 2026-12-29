@@ -23,6 +23,7 @@ test("keyboard command adapter can complete a solo Catacombs run", function()
     }
     local app = application.new(adapter)
     assert(controls.execute(app, "recruit"):match("Recruited"))
+    controls.execute(app, "select_character:" .. app.profile.roster[1].id)
     assert(controls.execute(app, "buy_kit"):match("Purchased"))
     assert(controls.execute(app, "start"):match("Started"))
     assert(controls.execute(app, "crypt"):match("Flooded Crypt"))
@@ -71,17 +72,22 @@ test("keyboard command adapter supports optional hazard handling and blocks inva
 end)
 
 
-test("player-facing recruitment selects one of the offered class candidates", function()
+test("player-facing recruitment offers a free first choice and requires explicit selection", function()
     local stored
     local adapter = { save = function(key, value) stored = copy(value); return true end, load = function() return copy(stored) end }
     local app = application.new(adapter)
     local status = controls.status(app)
     local candidates = application.recruitment_candidates(app)
     assert(#candidates == 3)
+    assert(status:match("first_recruitment=true"))
     assert(string.find(status, "candidate=" .. candidates[1].id, 1, true))
+    assert(candidates[2].cost == 0)
     local result = controls.execute(app, "recruit_candidate:" .. candidates[2].id)
-    assert(result:match("Recruited"))
+    assert(result:match("Recruited") and result:match("0 gold"))
     assert(app.profile.roster[1].class_id == candidates[2].class_id)
+    assert(application.hub_workflow(app).state == "roster")
+    assert(app.profile.selected_character_id == nil, "recruitment must not silently select the new adventurer")
+    controls.execute(app, "select_character:" .. app.profile.roster[1].id)
     assert(application.hub_workflow(app).state == "prepared")
     local refreshed = controls.status(app)
     assert(not string.find(refreshed, "candidate=" .. candidates[2].id, 1, true))
@@ -93,6 +99,7 @@ test("on-screen travel can return from the crypt to the buried gate", function()
     local adapter = { save = function(key, value) stored = copy(value); return true end, load = function() return copy(stored) end }
     local app = application.new(adapter)
     controls.execute(app, "recruit")
+    controls.execute(app, "select_character:" .. app.profile.roster[1].id)
     controls.execute(app, "start")
     controls.execute(app, "crypt")
     while app.active_run.combat.state ~= "won" do
@@ -108,6 +115,7 @@ test("on-screen combat resolves the enemy turn automatically and reports its res
     local adapter = { save = function(key, value) stored = copy(value); return true end, load = function() return copy(stored) end }
     local app = application.new(adapter)
     controls.execute(app, "recruit")
+    controls.execute(app, "select_character:" .. app.profile.roster[1].id)
     controls.execute(app, "start")
     controls.execute(app, "crypt")
     local before = app.profile.roster[1].health
@@ -123,6 +131,7 @@ test("dungeon status exposes only forward tile choices and tracks depth", functi
     local adapter = { save = function(key, value) stored = copy(value); return true end, load = function() return copy(stored) end }
     local app = application.new(adapter)
     controls.execute(app, "recruit")
+    controls.execute(app, "select_character:" .. app.profile.roster[1].id)
     controls.execute(app, "start")
     local initial = controls.status(app)
     assert(initial:match("depth=1"))
@@ -142,6 +151,7 @@ test("forward branch through the Forgotten Cells rejoins at the exit without bac
     local adapter = { save = function(key, value) stored = copy(value); return true end, load = function() return copy(stored) end }
     local app = application.new(adapter)
     controls.execute(app, "recruit")
+    controls.execute(app, "select_character:" .. app.profile.roster[1].id)
     controls.execute(app, "start")
     controls.execute(app, "crypt")
     while app.active_run.combat and app.active_run.combat.state ~= "won" do controls.execute(app, "attack") end
@@ -162,6 +172,7 @@ test("keyboard class ability command works in an active encounter", function()
     local adapter = { save = function(key, value) stored = copy(value); return true end, load = function() return copy(stored) end }
     local app = application.new(adapter)
     controls.execute(app, "recruit")
+    controls.execute(app, "select_character:" .. app.profile.roster[1].id)
     controls.execute(app, "start")
     controls.execute(app, "crypt")
     local output = controls.execute(app, "ability")
@@ -174,6 +185,7 @@ test("keyboard prototype supports the Forgotten Cells rescue objective", functio
     local adapter = { save = function(key, value) stored = copy(value); return true end, load = function() return copy(stored) end }
     local app = application.new(adapter)
     controls.execute(app, "recruit")
+    controls.execute(app, "select_character:" .. app.profile.roster[1].id)
     controls.execute(app, "start")
     controls.execute(app, "crypt")
     while app.active_run.combat.state ~= "won" do
@@ -196,6 +208,7 @@ test("keyboard prototype can launch and complete the Drowned Chapel boss objecti
     local adapter = { save = function(key, value) stored = copy(value); return true end, load = function() return copy(stored) end }
     local app = application.new(adapter)
     controls.execute(app, "recruit")
+    controls.execute(app, "select_character:" .. app.profile.roster[1].id)
     local hero = app.profile.roster[1]
     profiles.equip(app.profile, hero.id, "rusty_sword")
     profiles.equip(app.profile, hero.id, "leather_armor")

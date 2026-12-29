@@ -26,13 +26,16 @@ local function texture_box(x, y, w, h, frame, tint, z)
     return n
 end
 
-local function label(x, y, value, color, scale, pivot, z)
+local function label(x, y, value, color, scale, pivot, z, max_width)
     local n = gui.new_text_node(vmath.vector3(x, y, z or 0.1), value or "")
     gui.set_font(n, "default")
     gui.set_color(n, color or C.text)
-    local readable_scale = math.max(1.45, (scale or 0.7) * 1.75)
-    gui.set_scale(n, vmath.vector3(readable_scale, readable_scale, 1))
     gui.set_pivot(n, pivot or gui.PIVOT_W)
+    local readable_scale = math.max(0.80, math.min(1.20, (scale or 0.7) * 1.15))
+    local width_limit = max_width or ((pivot == gui.PIVOT_CENTER) and 680 or 660)
+    local estimated_width = #(value or "") * 8.5 * readable_scale
+    if estimated_width > width_limit then readable_scale = readable_scale * width_limit / estimated_width end
+    gui.set_scale(n, vmath.vector3(readable_scale, readable_scale, 1))
     return n
 end
 
@@ -56,8 +59,8 @@ local function clear_screen(self)
     self.buttons = {}
 end
 
-local function add_label(self, x, y, value, color, scale, pivot)
-    local n = label(x, y, value, color, scale, pivot)
+local function add_label(self, x, y, value, color, scale, pivot, z, max_width)
+    local n = label(x, y, value, color, scale, pivot, z, max_width)
     table.insert(self.screen_nodes, n)
     return n
 end
@@ -66,7 +69,7 @@ local function add_button(self, x, y, w, h, title, command, tint)
     local bg = box(x, y, w, h, tint or C.panel_alt, 0.05)
     local edge = box(x - w / 2 + 3, y, 4, h - 8, C.gold, 0.06)
     local top = box(x, y + h / 2 - 2, w - 8, 2, C.line, 0.06)
-    local txt = label(x + 5, y - 4, title, C.text, 0.58, gui.PIVOT_CENTER, 0.1)
+    local txt = label(x + 5, y - 4, title, C.text, 0.68, gui.PIVOT_CENTER, 0.1, w - 24)
     table.insert(self.buttons, { node = bg, command = command })
     table.insert(self.screen_nodes, bg)
     table.insert(self.screen_nodes, edge)
@@ -195,52 +198,78 @@ local function render_refuge(self, s)
         end
     end
     add_label(self, 360, 790, "THE COMPANY REFUGE", C.gold, 0.92, gui.PIVOT_CENTER)
-    add_label(self, 360, 760, selected_name .. "  ·  " .. selected_class, C.text, 0.48, gui.PIVOT_CENTER)
+    add_label(self, 360, 760, selected_name .. "  ·  " .. selected_class, C.text, 0.58, gui.PIVOT_CENTER)
     local tiles = {
-        { "ROSTER", "screen:roster" }, { "RECRUITMENT", "screen:recruitment" },
+        { "ROSTER", "screen:roster" },
+        { "RECRUITMENT", "screen:recruitment", s.can_recruit == "true" },
         { "ARMORY", "screen:armory" }, { "TRAINING", "screen:training" },
         { "SUPPLIES", "screen:supplies" }, { "MEMORIAL", "screen:memorial" },
     }
-    for i, tile in ipairs(tiles) do
-        local col = (i - 1) % 2
-        local row = math.floor((i - 1) / 2)
-        add_button(self, 185 + col * 350, 660 - row * 102, 310, 78, tile[1], tile[2])
+    local visible_index = 0
+    for _, tile in ipairs(tiles) do
+        if tile[3] ~= false then
+            local col = visible_index % 2
+            local row = math.floor(visible_index / 2)
+            add_button(self, 185 + col * 350, 660 - row * 102, 310, 78, tile[1], tile[2])
+            visible_index = visible_index + 1
+        end
     end
     add_button(self, 360, 315, 650, 92, "EXPEDITIONS  ·  DESCEND INTO THE DARK", "screen:expeditions", C.green)
     add_label(self, 360, 235, "PREPARE YOUR COMPANY. SURVIVE THE DESCENT.", C.muted, 0.45, gui.PIVOT_CENTER)
 end
 
 local function render_recruitment(self, s)
-    add_page_header(self, "RECRUITMENT HALL", "Choose who will carry the lantern into the dark.")
+    local first = s.first_recruitment == "true"
+    add_label(self, 360, 1090, first and "CHOOSE YOUR FIRST ADVENTURER" or "RECRUITMENT HALL", C.gold, 0.90, gui.PIVOT_CENTER)
+    add_label(self, 360, 1045,
+        first and "Choose a class. Your first adventurer costs nothing." or "The company needs a new soul to carry its lantern.",
+        C.muted, 0.62, gui.PIVOT_CENTER)
     if #s.candidates == 0 then
-        add_label(self, 360, 650, "No candidates are currently available.", C.muted, 0.65, gui.PIVOT_CENTER)
+        add_label(self, 360, 650, "No candidates are currently available.", C.muted, 0.72, gui.PIVOT_CENTER)
     else
+        local roles = {
+            knight = "FRONT LINE  ·  HIGH VITALITY",
+            rogue = "SCOUT  ·  HIGH POWER AND SPEED",
+            cleric = "SUPPORT  ·  HEALING AND WARDS",
+        }
         for i, candidate in ipairs(s.candidates) do
             local id, name, class_id, trait, cost = string.match(candidate, "^([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)$")
             if id then
-                local y = 870 - (i - 1) * 150
-                add_label(self, 80, y + 25, string.upper(name) .. "  ·  " .. string.upper(class_id), C.text, 0.7)
-                add_label(self, 80, y - 15, string.upper(trait) .. "     " .. cost .. " GOLD", C.muted, 0.52)
-                add_button(self, 545, y, 210, 72, "RECRUIT", "recruit_candidate:" .. id, C.green)
+                local y = 850 - (i - 1) * 215
+                local card = box(360, y, 640, 170, C.panel, -0.05)
+                table.insert(self.screen_nodes, card)
+                local edge = box(46, y, 4, 154, C.gold, 0.02)
+                table.insert(self.screen_nodes, edge)
+                add_label(self, 78, y + 40, string.upper(name) .. "  ·  " .. string.upper(class_id), C.text, 0.78, gui.PIVOT_W, 0.1, 360)
+                add_label(self, 78, y + 5, roles[class_id] or string.upper(class_id), C.gold, 0.56, gui.PIVOT_W, 0.1, 360)
+                add_label(self, 78, y - 32, string.upper(trait), C.muted, 0.56, gui.PIVOT_W, 0.1, 360)
+                add_button(self, 550, y - 5, 190, 72, first and "CHOOSE" or ("HIRE  ·  " .. cost .. " G"),
+                    "recruit_candidate:" .. id, C.green)
             end
         end
     end
 end
 
 local function render_roster(self, s)
-    add_page_header(self, "ADVENTURER ROSTER", "Select the companion you want to prepare.")
+    add_page_header(self, "ADVENTURER ROSTER", s.selected_character == "true" and "Choose who will lead the next expedition." or "Select an adventurer before entering the dungeon.")
     if #s.members == 0 then
-        add_label(self, 360, 650, "Your company has no living adventurers.", C.muted, 0.62, gui.PIVOT_CENTER)
+        add_label(self, 360, 650, "Your company has no living adventurers.", C.muted, 0.72, gui.PIVOT_CENTER)
     else
-        for i, member in ipairs(s.members) do
+        local row = 0
+        for _, member in ipairs(s.members) do
             local id, name, class_id, status, hp, max_hp, level, selected = string.match(member, "^([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)$")
-            if id then
-                local y = 875 - (i - 1) * 66
-                local state = selected == "true" and "  ·  SELECTED" or ""
-                add_label(self, 60, y, string.upper(name) .. "  ·  " .. string.upper(class_id) .. state, C.text, 0.58)
-                add_label(self, 60, y - 27, "LEVEL " .. level .. "     HP " .. hp .. "/" .. max_hp .. "     " .. string.upper(status), C.muted, 0.46)
+            if id and status ~= "dead" then
+                local y = 870 - row * 82
+                row = row + 1
+                local state = selected == "true" and "  ·  CURRENT" or ""
+                local panel = box(360, y - 12, 640, 68, C.panel, -0.05)
+                table.insert(self.screen_nodes, panel)
+                add_label(self, 55, y + 5, string.upper(name) .. "  ·  " .. string.upper(class_id) .. state, C.text, 0.62, gui.PIVOT_W, 0.1, 435)
+                add_label(self, 55, y - 22, "LEVEL " .. level .. "   ·   HP " .. hp .. "/" .. max_hp .. "   ·   " .. string.upper(status), C.muted, 0.48, gui.PIVOT_W, 0.1, 435)
                 if status == "available" and selected ~= "true" then
-                    add_button(self, 570, y - 5, 170, 54, "SELECT", "select_character:" .. id)
+                    add_button(self, 570, y - 10, 160, 52, "SELECT", "select_character:" .. id)
+                elseif status == "available" and selected == "true" then
+                    add_label(self, 570, y - 10, "SELECTED", C.gold, 0.56, gui.PIVOT_CENTER)
                 end
             end
         end
@@ -308,16 +337,17 @@ local function tracked_box(self, x, y, w, h, color, z)
     return node
 end
 
-local function action_button(self, index, title, command, tint)
+local function action_button(self, index, title, command, tint, base_y)
     local col = (index - 1) % 2
     local row = math.floor((index - 1) / 2)
-    add_button(self, 190 + col * 340, 355 - row * 82, 300, 68, title, command, tint)
+    add_button(self, 190 + col * 340, (base_y or 390) - row * 72, 300, 58, title, command, tint)
 end
 
 local function render_combat(self, s, enemy_name, enemy_hp, intent, enemy_state)
     -- Combat is its own composition: the corridor is hidden and the combatants occupy the stage.
-    tracked_box(self, 360, 790, 680, 620, vmath.vector4(0.035, 0.028, 0.026, 1), -0.15)
-    tracked_box(self, 360, 505, 720, 470, vmath.vector4(0.018, 0.018, 0.02, 1), -0.14)
+    set_corridor(self, true, true)
+    tracked_box(self, 360, 790, 680, 620, vmath.vector4(0.035, 0.028, 0.026, 0.38), -0.15)
+    tracked_box(self, 360, 505, 720, 470, vmath.vector4(0.018, 0.018, 0.02, 0.90), -0.14)
     local hero_head = gui.new_pie_node(vmath.vector3(235, 835, 0.02), vmath.vector3(76, 82, 0))
     gui.set_color(hero_head, vmath.vector4(0.55, 0.48, 0.36, 1))
     table.insert(self.screen_nodes, hero_head)
@@ -338,29 +368,29 @@ local function render_combat(self, s, enemy_name, enemy_hp, intent, enemy_state)
     add_label(self, 360, 1065, string.upper(enemy_name or "HOSTILE PRESENCE") .. "  ·  " .. tostring(enemy_hp or "?") .. " HP", C.text, 0.72, gui.PIVOT_CENTER)
     add_label(self, 360, 1025, "INTENT  ·  " .. string.upper(intent or "UNKNOWN"), C.gold, 0.62, gui.PIVOT_CENTER)
     tracked_box(self, 360, 260, 700, 390, C.panel, -0.02)
-    add_label(self, 360, 430, "YOUR TURN  ·  ENEMY ACTS AUTOMATICALLY", C.gold, 0.76, gui.PIVOT_CENTER)
+    add_label(self, 360, 440, "YOUR TURN  ·  ENEMY ACTS AUTOMATICALLY", C.gold, 0.66, gui.PIVOT_CENTER)
     if enemy_state == "player_turn" then
-        action_button(self, 1, "ATTACK", "attack", C.red)
+        action_button(self, 1, "ATTACK", "attack", C.red, 365)
         local next_action = 2
         if s.ability_available == "true" then
-            action_button(self, next_action, "CLASS ABILITY", "ability")
+            action_button(self, next_action, "CLASS ABILITY", "ability", nil, 365)
             next_action = next_action + 1
         end
-        action_button(self, next_action, "GUARD", "guard")
+        action_button(self, next_action, "GUARD", "guard", nil, 365)
         next_action = next_action + 1
         if s.bandage_available == "true" then
-            action_button(self, next_action, "BANDAGE", "bandage")
+            action_button(self, next_action, "BANDAGE", "bandage", nil, 365)
             next_action = next_action + 1
         end
         if s.antidote_available == "true" then
-            action_button(self, next_action, "ANTIDOTE", "use_antidote")
+            action_button(self, next_action, "ANTIDOTE", "use_antidote", nil, 365)
         end
     end
 end
 
 local function render_exploration(self, s, room_id, room_name)
     set_corridor(self, true, true)
-    add_label(self, 360, 1110, string.upper(room_name or "UNKNOWN CHAMBER"), C.gold, 1.05, gui.PIVOT_CENTER)
+    add_label(self, 360, 1110, string.upper(room_name or "UNKNOWN CHAMBER"), C.gold, 0.90, gui.PIVOT_CENTER)
     add_label(self, 360, 1065, "DEPTH " .. tostring(s.depth or "1") .. "  ·  " .. string.upper(room_id or ""), C.text, 0.78, gui.PIVOT_CENTER)
     tracked_box(self, 360, 255, 720, 500, C.bg, -0.02)
     local hazard_state = string.match(s.hazard or "", "state=([^ ]+)")
@@ -405,11 +435,11 @@ local function render_exploration(self, s, room_id, room_name)
         if room_id == "cells" and s.prisoner_freed ~= "true" then add("FREE PRISONER", "rescue") end
         if room_id == "sanctuary" and s.bell_silenced ~= "true" then add("SILENCE THE BELL", "silence_bell") end
         if s.is_exit == "true" then add("EXTRACT", "extract", C.green) end
-        for i, item in ipairs(actions) do action_button(self, i, item[1], item[2], item[3]) end
+        for i, item in ipairs(actions) do action_button(self, i, item[1], item[2], item[3], 390) end
         if hazard_state == "armed" then
             local has_kit = false
             for _, item in ipairs(s.inventory) do if string.find(item, "disarm_kit", 1, true) then has_kit = true end end
-            add_label(self, 360, 88, has_kit and "DISARM THE TRAP OR ACCEPT THE DAMAGE." or "A DISARM KIT IS REQUIRED TO DISARM THIS TRAP.", C.muted, 0.58, gui.PIVOT_CENTER)
+            add_label(self, 360, 215, has_kit and "DISARM THE TRAP OR ACCEPT THE DAMAGE." or "A DISARM KIT IS REQUIRED TO DISARM THIS TRAP.", C.muted, 0.56, gui.PIVOT_CENTER)
         end
     end
 end
@@ -419,9 +449,6 @@ local function render_expedition(self, s)
     local room_name = string.match(s.expedition or "", "room=(.+)$") or "Unknown chamber"
     local enemy_name, enemy_hp, intent, enemy_state = string.match(s.enemy or "", "^(.+) HP (%d+) intent=([^ ]+) state=(.+)$")
     if enemy_state == "won" or enemy_state == "player_down" then enemy_name = nil end
-    gui.set_enabled(self.corridor_backdrop, false)
-    gui.set_enabled(self.corridor_shade, false)
-    for _, node in ipairs(self.corridor_nodes) do gui.set_enabled(node, false) end
     if enemy_name and (enemy_state == "player_turn" or enemy_state == "enemy_turn") then
         render_combat(self, s, enemy_name, enemy_hp, intent, enemy_state)
     else
@@ -435,6 +462,14 @@ local function draw(self, raw, feedback)
     local expedition = workflow == "expedition"
     if workflow == "recruitment" and tonumber(s.roster or "0") == 0 then
         self.screen = "recruitment"
+    elseif self.pending_recruitment_purchase then
+        self.pending_recruitment_purchase = false
+        if not string.match(feedback or "", "^Action blocked:") then
+            self.screen = workflow == "prepared" and "refuge" or "roster"
+        end
+    elseif self.pending_character_selection then
+        self.pending_character_selection = false
+        if workflow == "prepared" then self.screen = "refuge" end
     elseif expedition then
         if self.pending_expedition_start then
             self.screen = "expedition"
@@ -455,8 +490,8 @@ local function draw(self, raw, feedback)
     gui.set_text(self.roster, "ROSTER  " .. (s.roster or "0") .. " / 8")
     local message = feedback or "Choose a department."
     local action_text, enemy_text = string.match(message, "^(.-)  (Enemy .+)$")
-    gui.set_text(self.feedback, string.sub(action_text or message, 1, 64))
-    gui.set_text(self.feedback_detail, string.sub(enemy_text or "", 1, 64))
+    gui.set_text(self.feedback, string.sub(action_text or message, 1, 88))
+    gui.set_text(self.feedback_detail, string.sub(enemy_text or "", 1, 88))
     gui.set_enabled(self.feedback, true)
     gui.set_enabled(self.feedback_detail, enemy_text ~= nil)
 
@@ -476,13 +511,13 @@ function init(self)
     box(360, 640, 720, 1280, C.bg, -1)
     box(360, 1225, 720, 110, C.panel, -0.2)
     box(360, 1168, 720, 2, C.line, -0.1)
-    self.brand = label(30, 1234, "THE LAST COMPANY", C.gold, 0.82)
-    self.gold = label(690, 1235, "GOLD  100", C.gold, 0.62, gui.PIVOT_E)
-    self.roster = label(690, 1192, "ROSTER  0 / 8", C.text, 0.54, gui.PIVOT_E)
+    self.brand = label(30, 1234, "THE LAST COMPANY", C.gold, 0.82, gui.PIVOT_W, 0.1, 300)
+    self.gold = label(690, 1235, "GOLD  100", C.gold, 0.72, gui.PIVOT_E, 0.1, 190)
+    self.roster = label(690, 1192, "ROSTER  0 / 8", C.text, 0.66, gui.PIVOT_E, 0.1, 190)
     box(360, 155, 720, 82, C.panel, -0.2)
     box(360, 198, 720, 2, C.line, -0.1)
-    self.feedback = label(30, 175, "Choose a department.", C.text, 0.60)
-    self.feedback_detail = label(30, 135, "", C.gold, 0.60)
+    self.feedback = label(30, 175, "Choose a department.", C.text, 0.70, gui.PIVOT_W, 0.1, 650)
+    self.feedback_detail = label(30, 135, "", C.gold, 0.66, gui.PIVOT_W, 0.1, 650)
     gui.set_enabled(self.feedback_detail, false)
     build_corridor(self)
     build_refuge_scene(self)
@@ -510,6 +545,11 @@ function on_input(self, action_id, action)
                 draw(self, self.last_raw, self.expedition_tab == "travel" and "Choose a connected chamber." or "Choose an action for this room.")
             else
                 self.expedition_tab = "room"
+                if string.sub(item.command, 1, 18) == "recruit_candidate:" then
+                    self.pending_recruitment_purchase = true
+                elseif string.sub(item.command, 1, 17) == "select_character:" then
+                    self.pending_character_selection = true
+                end
                 if item.command == "start" or item.command == "start_chapel" then
                     self.pending_expedition_start = true
                 end

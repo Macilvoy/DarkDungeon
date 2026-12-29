@@ -2,7 +2,7 @@ local application = require "game.services.application"
 local M = {}
 
 M.INSTRUCTIONS = {
-    "R recruit/select first available candidate",
+    "R open recruitment; choose a candidate, then select them from the roster",
     "K buy a disarm kit (in the hub)",
     "S start the Catacombs; B start the Drowned Chapel",
     "Move forward through the available passage. At a junction, choose one of the forward routes.",
@@ -24,6 +24,9 @@ function M.status(app)
         "workflow=" .. workflow.state,
         "gold=" .. tostring(app.profile.gold),
         "roster=" .. tostring(require("game.services.profile").roster_count(app.profile)),
+        "can_recruit=" .. tostring(workflow.can_recruit),
+        "selected_character=" .. tostring(workflow.selected_character_id ~= nil),
+        "first_recruitment=" .. tostring((app.profile.next_character_id or 1) == 1 and #(app.profile.memorial or {}) == 0),
     }
     for _, entry in ipairs(app.profile.roster) do
         table.insert(lines, "member=" .. table.concat({
@@ -114,14 +117,12 @@ function M.execute(app, command)
     local candidate_id = string.match(command, "^recruit_candidate:(.+)$")
     if candidate_id then
         local hero, cost = application.recruit_candidate(app, candidate_id)
-        application.select_character(app, hero.id)
-        return "Recruited and selected " .. hero.name .. " the " .. hero.class_id .. " (cost " .. cost .. ")."
+        return "Recruited " .. hero.name .. " the " .. hero.class_id .. " for " .. cost .. " gold. Select them in the roster when ready."
     elseif command == "recruit" then
         local candidates = application.recruitment_candidates(app)
         local candidate = assert(candidates[1], "no recruitment candidates are available")
         local hero, cost = application.recruit_candidate(app, candidate.id)
-        application.select_character(app, hero.id)
-        return "Recruited and selected " .. hero.name .. " the " .. hero.class_id .. " (cost " .. cost .. ")."
+        return "Recruited " .. hero.name .. " the " .. hero.class_id .. " for " .. cost .. " gold. Select them in the roster when ready."
     elseif string.match(command, "^select_character:") then
         local character_id = string.match(command, "^select_character:(.+)$")
         local hero = application.select_character(app, character_id)
