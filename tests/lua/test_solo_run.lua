@@ -521,6 +521,7 @@ test("Drowned Chapel supports a complete solo expedition with two encounters and
     profiles.equip(profile, hero.id, "rusty_sword")
     profiles.equip(profile, hero.id, "leather_armor")
     local run = solo.start(profile, hero.id, "drowned_chapel")
+    solo.resolve_hazard(profile, run, "trigger")
     assert(run.room_id == "entry")
     solo.move(run, "choir")
     while run.state == "active" and run.combat.state ~= "won" do

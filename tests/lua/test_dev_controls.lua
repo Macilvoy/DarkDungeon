@@ -117,6 +117,7 @@ test("keyboard prototype can launch and complete the Drowned Chapel boss objecti
     profiles.equip(app.profile, hero.id, "leather_armor")
     application.save(app)
     controls.execute(app, "start_chapel")
+    application.resolve_hazard(app, "trigger")
     controls.execute(app, "choir")
     while app.active_run.combat.state ~= "won" do
         controls.execute(app, "attack")

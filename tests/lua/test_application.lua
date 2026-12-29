@@ -376,6 +376,7 @@ test("Drowned Chapel boss and bell progress survive application reload", functio
     application.equip(app, hero.id, "rusty_sword")
     application.equip(app, hero.id, "leather_armor")
     application.start_expedition(app, "drowned_chapel")
+    application.resolve_hazard(app, "trigger")
     application.move(app, "choir")
     while app.active_run.combat.state ~= "won" do
         application.player_attack(app)
