@@ -1,0 +1,40 @@
+# Visual Foundation
+
+## Intent
+This is the first presentation milestone, not final art. It turns the keyboard-driven systems prototype into a readable on-screen experience while preserving the existing domain and save boundaries.
+
+## Placeholder resource
+- Universal placeholder: `/assets/textures/T_Fallback.jpg`.
+- The current image is 2×2 pixels. It is a flat placeholder, not a production material or environment texture.
+- GUI surfaces tint the image at draw time. Do not edit or overwrite the source file.
+- Keep the resource alias stable so a future texture or atlas can replace it without changing gameplay services.
+
+## Visual language
+- Dark charcoal and near-black foundations.
+- Restrained rust, bronze, parchment, and muted gold accents.
+- Deep red is reserved for danger and critical health; muted green for safe/healthy state.
+- Strong framing, negative space, restrained labels, and compact information hierarchy.
+- Avoid glossy fantasy UI, saturated color, and decorative clutter.
+
+## Camera requirements
+### Exploration
+- First-person forward view, with no visible hands, arms, weapons, or player avatar.
+- Narrow sightlines and layered corridor framing should make rooms feel enclosed.
+- Room names, discovered clues, threats, and interactions should be legible without a large permanent HUD.
+### Combat
+- Separate encounter composition.
+- Show the acting adventurer as a complete figure from behind/three-quarter rear; no first-person weapon view.
+- Keep enemies opposite the party and reserve clear space for intent, status, and action feedback.
+- Turn-based pacing is still provisional; presentation must not hard-code turn order as a permanent rule.
+
+## Replaceability and asset intake
+- Do not embed image-specific assumptions in domain modules.
+- Keep texture paths in Defold resources and presentation scripts.
+- Record source, author, license, and attribution for all third-party art before shipping.
+- Use placeholders until a reviewed, correctly licensed asset is assigned.
+- Prefer atlases for related UI sprites and sprite animations; keep source art outside generated build output.
+
+## Current prototype limitations
+- The initial GUI shell uses primitive tinted panels and abstract silhouettes.
+- It is a layout and state-feedback proof, not a finished exploration scene, combat camera, or final UI.
+- Final character, enemy, environment, lighting, animation, and sound assets remain outstanding.
