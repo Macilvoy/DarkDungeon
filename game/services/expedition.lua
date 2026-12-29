@@ -27,6 +27,7 @@ function M.move(session, room_id)
     local door = room.doors and room.doors[room_id]
     if door and door.locked then assert(session.unlocked_doors and session.unlocked_doors[room_id], "door is locked") end
     session.room_id = room_id
+    session.visited = session.visited or {}
     session.visited[room_id] = true
     return dungeon.rooms[room_id]
 end
@@ -42,6 +43,7 @@ function M.open_door(profile, session, destination_room_id)
     session.unlocked_doors = session.unlocked_doors or {}
     if session.unlocked_doors[destination_room_id] then return false end
     local key_id = assert(door.key_id, "locked door has no key definition")
+    session.loot = session.loot or {}
     local source = session.loot[key_id] and session.loot[key_id] > 0 and "loot" or "inventory"
     local count = source == "loot" and session.loot[key_id] or (profile.inventory[key_id] or 0)
     assert(count > 0, "required key is missing")
@@ -86,6 +88,7 @@ end
 function M.discover(session)
     assert(session.state == "active", "expedition is not active")
     local room = dungeons.get(session.dungeon_id).rooms[session.room_id]
+    session.discovered = session.discovered or {}
     if session.discovered[session.room_id] then return nil end
     session.discovered[session.room_id] = true
     return room.discovery
@@ -103,6 +106,8 @@ function M.collect_room_loot(session)
     assert(session.state == "active", "expedition is not active")
     local room = dungeons.get(session.dungeon_id).rooms[session.room_id]
     if room.hazard then assert(session.hazards and session.hazards[session.room_id], "must resolve the room hazard before looting") end
+    session.collected_rooms = session.collected_rooms or {}
+    session.loot = session.loot or {}
     if not room.loot or session.collected_rooms[session.room_id] then return false end
     for item, amount in pairs(room.loot) do session.loot[item] = (session.loot[item] or 0) + amount end
     session.collected_rooms[session.room_id] = true
@@ -120,6 +125,7 @@ local function finish(profile, session, operation_id, outcome, cause)
     assert(type(operation_id) == "string" and operation_id ~= "", "operation id required")
     assert(session.state == "active", "expedition is not active")
     assert(not profile.expedition_results[operation_id], "outcome already committed")
+    session.loot = session.loot or {}
     local objective_results, gold_reward = {}, 0
     local definitions = dungeons.get(session.dungeon_id).objectives or {}
     for objective_id, definition in pairs(definitions) do

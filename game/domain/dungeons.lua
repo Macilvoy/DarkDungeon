@@ -18,6 +18,12 @@ M.definitions = {
                 count = 1,
                 reward = { gold = 10 },
             },
+            discover_ossuary = {
+                name = "Explore the Bone Ossuary",
+                type = "discover_room",
+                room_id = "ossuary",
+                reward = { gold = 10 },
+            },
         },
         rooms = {
             entrance = {

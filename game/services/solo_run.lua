@@ -28,6 +28,20 @@ function M.move(session, room_id)
     session.combat = room.enemy and combat.new(room.enemy) or nil
     return room, session.combat
 end
+function M.discover(session)
+    assert(session.state == "active", "expedition is not active")
+    if session.combat then assert(session.combat.state == "won", "must resolve the current encounter before exploring") end
+    local discovery = expedition.discover(session)
+    if discovery then
+        local definitions = dungeons.get(session.dungeon_id).objectives or {}
+        for objective_id, definition in pairs(definitions) do
+            if definition.type == "discover_room" and definition.room_id == session.room_id then
+                expedition.complete_objective(session, objective_id)
+            end
+        end
+    end
+    return discovery
+end
 function M.player_attack(profile, session)
     assert(session.state == "active", "expedition is not active")
     local encounter = assert(session.combat, "there is no active encounter")
