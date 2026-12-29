@@ -55,6 +55,9 @@ function M.status(app)
         local room = require("game.domain.dungeons").get(run.dungeon_id).rooms[run.room_id]
         table.insert(lines, "expedition=" .. run.id .. " room=" .. room.name)
         table.insert(lines, "room_id=" .. run.room_id)
+        table.insert(lines, "discovered=" .. tostring(run.discovered and run.discovered[run.room_id] == true))
+        local current_room = require("game.domain.dungeons").get(run.dungeon_id).rooms[run.room_id]
+        table.insert(lines, "loot_available=" .. tostring(current_room.loot ~= nil and not (run.collected_rooms and run.collected_rooms[run.room_id])))
         table.insert(lines, "is_exit=" .. tostring(room.exit == true or run.room_id == require("game.domain.dungeons").get(run.dungeon_id).exit_room))
         table.insert(lines, "has_crypt_key=" .. tostring((run.loot and (run.loot.crypt_key or 0) > 0) == true))
         local exits = {}
@@ -131,7 +134,7 @@ function M.execute(app, command)
     elseif command == "start_chapel" then
         local run = application.start_expedition(app, "drowned_chapel")
         return "Started " .. run.id .. " in the Drowned Chapel."
-    elseif command == "crypt" or command == "ossuary" or command == "sanctum" or command == "cells" or command == "choir" or command == "sanctuary" or command == "entry" then
+    elseif command == "entrance" or command == "crypt" or command == "ossuary" or command == "sanctum" or command == "cells" or command == "choir" or command == "sanctuary" or command == "entry" then
         local room_id = command
         local room, encounter = application.move(app, room_id)
         return "Entered " .. room.name .. (encounter and ("; " .. encounter.enemy.name .. " is present.") or ".")

@@ -88,6 +88,21 @@ test("player-facing recruitment selects one of the offered class candidates", fu
     assert(not string.find(refreshed, "candidate=" .. candidates[2].id, 1, true))
 end)
 
+
+test("on-screen travel can return from the crypt to the buried gate", function()
+    local stored
+    local adapter = { save = function(key, value) stored = copy(value); return true end, load = function() return copy(stored) end }
+    local app = application.new(adapter)
+    controls.execute(app, "recruit")
+    controls.execute(app, "start")
+    controls.execute(app, "crypt")
+    while app.active_run.combat.state ~= "won" do
+        controls.execute(app, "attack")
+        if app.active_run.combat.state == "enemy_turn" then controls.execute(app, "enemy") end
+    end
+    assert(controls.execute(app, "entrance"):match("Buried Gate"))
+    assert(app.active_run.room_id == "entrance")
+end)
 print("All debug control flow tests passed.")
 
 test("keyboard class ability command works in an active encounter", function()

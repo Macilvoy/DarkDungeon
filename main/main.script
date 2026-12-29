@@ -26,6 +26,7 @@ function init(self)
         [hash("buy_bandage")] = "buy_bandage",
         [hash("use_antidote")] = "use_antidote",
         [hash("entry")] = "entry",
+        [hash("entrance")] = "entrance",
         [hash("start")] = "start",
         [hash("start_chapel")] = "start_chapel",
         [hash("crypt")] = "crypt",
