@@ -34,7 +34,7 @@ function M.status(app)
     end
     for _, entry in ipairs(application.memorial_entries(app)) do
         table.insert(lines, "fallen=" .. table.concat({
-            entry.id, entry.name, entry.class_id, entry.cause_of_death or "Unknown",
+            entry.id, entry.name, entry.class_id, entry.cause or "Unknown",
             entry.dungeon_id or "Unknown", entry.room_id or "Unknown"
         }, "|"))
     end
@@ -101,6 +101,10 @@ function M.execute(app, command)
     elseif command == "buy_antidote" then
         local cost = application.buy_item(app, "antidote", 1)
         return "Purchased one antidote for " .. cost .. " gold."
+    elseif string.match(command, "^buy:") then
+        local item_id = string.match(command, "^buy:(.+)$")
+        local cost = application.buy_item(app, item_id, 1)
+        return "Purchased " .. item_id .. " for " .. cost .. " gold."
     elseif string.match(command, "^equip:") then
         local item_id = string.match(command, "^equip:(.+)$")
         local workflow = application.hub_workflow(app)
