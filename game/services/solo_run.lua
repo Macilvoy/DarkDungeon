@@ -64,7 +64,16 @@ function M.enemy_attack(profile, session)
     assert(session.state == "active", "expedition is not active")
     local encounter = assert(session.combat, "there is no active encounter")
     local character = character_for(profile, session.character_id)
+    local status_damage = characters.tick_status_effects(character)
+    if character.health == 0 then
+        encounter.state = "player_down"
+        session.death_result = expedition.character_died(profile, session, "status-death-" .. session.id .. "-" .. tostring((encounter.enemy_turns or 0) + 1), "Killed by bleeding")
+        return status_damage, encounter.state, session.death_result, "bleeding"
+    end
     local damage, state, intent = combat.enemy_attack(encounter, character, equipment_bonus(character, "defense"))
+    if intent == "barbed_shot" and damage > 0 and character.health > 0 then
+        characters.add_status_effect(character, "bleeding", 2, 2)
+    end
     if encounter.state == "player_down" then
         session.death_result = expedition.character_died(profile, session, "death-" .. session.id, "Killed by " .. encounter.enemy.name)
     end
