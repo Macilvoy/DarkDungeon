@@ -112,6 +112,10 @@ test("keyboard prototype can launch and complete the Drowned Chapel boss objecti
     local adapter = { save = function(key, value) stored = copy(value); return true end, load = function() return copy(stored) end }
     local app = application.new(adapter)
     controls.execute(app, "recruit")
+    local hero = app.profile.roster[1]
+    profiles.equip(app.profile, hero.id, "rusty_sword")
+    profiles.equip(app.profile, hero.id, "leather_armor")
+    application.save(app)
     controls.execute(app, "start_chapel")
     controls.execute(app, "choir")
     while app.active_run.combat.state ~= "won" do
