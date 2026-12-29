@@ -5,10 +5,10 @@ M.INSTRUCTIONS = {
     "R recruit/select first available candidate",
     "K buy a disarm kit (in the hub)",
     "S start the Catacombs; B start the Drowned Chapel",
-    "1 move to the Flooded Crypt; 2 move to the Bone Ossuary; 3 move to the Sanctum; 4 enter the Forgotten Cells; 5 enter the Sunken Choir; 6 enter the Drowned Sanctuary",
-    "A attack; Q use the class ability (once per encounter); G guard; E resolve the enemy turn; H use a bandage",
+    "Move forward through the available passage. At a junction, choose one of the forward routes.",
+    "A attack; Q class ability; G guard; H bandage. Enemy turns resolve automatically after your action.",
     "L collect room loot; J discover a room; D disarm a hazard; F trigger a hazard",
-    "O unlock the Sanctum door; P seal the reliquary; V free the prisoner; N silence the chapel bell; X extract; T retreat; I print status; Esc quit",
+    "O unlock the Sanctum door; P seal the reliquary; V free the prisoner; N silence the chapel bell; X extract at the exit; I print status; Esc quit",
 }
 
 function M.status(app)
@@ -61,7 +61,9 @@ function M.status(app)
         table.insert(lines, "is_exit=" .. tostring(room.exit == true or run.room_id == require("game.domain.dungeons").get(run.dungeon_id).exit_room))
         table.insert(lines, "has_crypt_key=" .. tostring((run.loot and (run.loot.crypt_key or 0) > 0) == true))
         local exits = {}
-        for _, room_id in ipairs(room.connections or {}) do table.insert(exits, room_id) end
+        for _, room_id in ipairs(room.forward_connections or room.connections or {}) do
+            if room_id ~= run.previous_room_id then table.insert(exits, room_id) end
+        end
         table.sort(exits)
         table.insert(lines, "exits=" .. table.concat(exits, ","))
         if run.combat then
@@ -77,6 +79,18 @@ function M.status(app)
         if amount > 0 then table.insert(lines, "inventory=" .. item .. " x" .. tostring(amount)) end
     end
     return table.concat(lines, "\n")
+end
+
+local function resolve_automatic_enemy_turn(app, feedback)
+    local run = app.active_run
+    if not run or not run.combat or run.combat.state ~= "enemy_turn" then return feedback end
+    local damage, state, result, intent = application.enemy_attack(app)
+    local response = "Enemy " .. tostring(intent) .. ": "
+        .. tostring(damage) .. " damage to your adventurer."
+    if result then response = response .. " " .. tostring(result.cause) .. "; the adventurer has fallen."
+    elseif state == "won" then response = response .. " The encounter is over."
+    end
+    return feedback .. "  " .. response
 end
 
 function M.execute(app, command)
@@ -125,7 +139,7 @@ function M.execute(app, command)
         return "Purchased one bandage for " .. cost .. " gold."
     elseif command == "use_antidote" then
         application.use_antidote(app)
-        return "Poison cured."
+        return resolve_automatic_enemy_turn(app, "The antidote neutralised the poison.")
     elseif command == "buy_kit" then
         local cost = application.buy_item(app, "disarm_kit", 1)
         return "Purchased a disarm kit for " .. cost .. " gold."
@@ -152,22 +166,22 @@ function M.execute(app, command)
         return rescued and ("Freed " .. definition.name .. ".") or (definition.name .. " was already freed.")
     elseif command == "attack" then
         local damage, state = application.player_attack(app)
-        return "Dealt " .. damage .. " damage; encounter state: " .. state .. "."
+        return resolve_automatic_enemy_turn(app, "Your attack dealt " .. damage .. " damage.")
     elseif command == "ability" then
         local amount, state, result = application.use_ability(app)
         local ability_name = result and result.ability_id or "class ability"
-        if result and result.healing then return ability_name .. " restored " .. result.healing .. " health; encounter state: " .. state .. "." end
-        return ability_name .. " dealt " .. amount .. " damage; encounter state: " .. state .. "."
+        if result and result.healing then return resolve_automatic_enemy_turn(app, ability_name .. " restored " .. result.healing .. " health.") end
+        return resolve_automatic_enemy_turn(app, ability_name .. " dealt " .. amount .. " damage.")
     elseif command == "guard" then
         application.defend(app)
-        return "Guarding against the next enemy attack."
+        return resolve_automatic_enemy_turn(app, "You take a defensive stance.")
     elseif command == "enemy" then
         local damage, state, result, intent = application.enemy_attack(app)
         if result then return "Enemy used " .. tostring(intent) .. " for " .. damage .. " damage. " .. result.cause .. "; the character is dead." end
         return "Enemy used " .. tostring(intent) .. " for " .. damage .. " damage; encounter state: " .. state .. "."
     elseif command == "bandage" then
         local healed = application.use_bandage(app)
-        return "Recovered " .. healed .. " health."
+        return resolve_automatic_enemy_turn(app, "Bandage restored " .. healed .. " health.")
     elseif command == "loot" then
         return application.collect_room_loot(app) and "Collected the room's loot." or "There is no uncollected loot here."
     elseif command == "disarm" then
@@ -182,10 +196,6 @@ function M.execute(app, command)
         local run = assert(app.active_run, "there is no active expedition")
         local result = application.extract(app, "debug-extract-" .. run.id)
         return "Extracted successfully. Gold reward: " .. result.gold_reward .. "."
-    elseif command == "retreat" then
-        local run = assert(app.active_run, "there is no active expedition")
-        local result = application.retreat(app, "debug-retreat-" .. run.id)
-        return "Retreated. Objective gold reward: " .. result.gold_reward .. "."
     end
     error("unknown debug command: " .. tostring(command))
 end
