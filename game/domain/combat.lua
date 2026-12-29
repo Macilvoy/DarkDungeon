@@ -1,5 +1,5 @@
 local M = {}
-local INTENT_MULTIPLIER = { strike = 1, heavy_strike = 1.5, aimed_shot = 1.5 }
+local INTENT_MULTIPLIER = { strike = 1, heavy_strike = 1.5, aimed_shot = 1.5, barbed_shot = 1.5 }
 local function copy_sequence(sequence)
     if type(sequence) ~= "table" then return nil end
     local result = {}
