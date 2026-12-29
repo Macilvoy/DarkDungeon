@@ -197,10 +197,12 @@ end
 local function render_armory(self, s)
     add_page_header(self, "THE ARMORY", "Equip your selected adventurer before an expedition.")
     add_label(self, 65, 760, "EQUIPMENT", C.gold, 0.62)
-    add_button(self, 360, 680, 570, 72, "EQUIP  ·  RUSTY SWORD", "equip:rusty_sword")
-    add_button(self, 360, 585, 570, 72, "EQUIP  ·  IRON SWORD", "equip:iron_sword")
-    add_button(self, 360, 490, 570, 72, "EQUIP  ·  LEATHER ARMOR", "equip:leather_armor")
-    add_label(self, 65, 385, "Owned: " .. (#s.inventory > 0 and table.concat(s.inventory, "   ·   ") or "No stored supplies."), C.muted, 0.5)
+    add_button(self, 360, 755, 570, 66, "EQUIP  ·  RUSTY SWORD", "equip:rusty_sword")
+    add_button(self, 360, 675, 570, 66, "EQUIP  ·  IRON SWORD", "equip:iron_sword")
+    add_button(self, 360, 595, 570, 66, "EQUIP  ·  LEATHER ARMOR", "equip:leather_armor")
+    add_button(self, 360, 495, 570, 66, "BUY  ·  IRON SWORD  ·  60 GOLD", "buy:iron_sword", C.green)
+    add_button(self, 360, 415, 570, 66, "BUY  ·  LEATHER ARMOR  ·  30 GOLD", "buy:leather_armor", C.green)
+    add_label(self, 65, 335, "Owned: " .. (#s.inventory > 0 and table.concat(s.inventory, "   ·   ") or "No stored supplies."), C.muted, 0.46)
 end
 
 local function render_training(self, s)
