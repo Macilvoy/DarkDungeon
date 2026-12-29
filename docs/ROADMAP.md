@@ -18,10 +18,10 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Roster lifecycle and deployment guards.
 - [x] Equipment definitions, inventory counts, and equip/unequip transfer.
 - [x] Experience and basic level progression.
-- [x] Permanent death, character history, and detailed memorial records.
+- [x] Permanent death, character history, and detailed last-stand memorial records (trait, final stats/health, equipment, injuries, dungeon, room, and enemy context).
 - [x] Versioned profile shape and persistence adapter boundary.
 - [x] Pure Lua regression tests wired into CI.
-- [x] Version 1 to version 16 save migration covering economy transactions, facilities, active expedition state, recruitment, character history, memorials, hazards, objectives, traits, injuries, and defeated-room state.
+- [x] Version 1 to version 18 save migration covering economy transactions, facilities, active expedition state, recruitment, character history, memorials, hazards, objectives, traits, injuries, and defeated-room state.
 - [x] Primary/backup save recovery with explicit failure when both copies are invalid.
 - [x] Persistent character traits with data-driven stat modifiers and deterministic recruitment assignment.
 - [ ] Full progression balance.
