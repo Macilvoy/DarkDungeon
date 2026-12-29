@@ -188,17 +188,20 @@ local function set_refuge_scene(self, enabled)
 end
 
 local function render_refuge(self, s)
+    local selected_stats = ""
     local selected_name, selected_class = "NO ADVENTURER SELECTED", "RECRUIT TO BEGIN"
     for _, member in ipairs(s.members) do
         local id, name, class_id, status, hp, max_hp, level, selected =
             string.match(member, "^([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)$")
         if selected == "true" then
             selected_name, selected_class = string.upper(name), string.upper(class_id)
+            selected_stats = "LEVEL " .. level .. "  |  HP " .. hp .. "/" .. max_hp
             break
         end
     end
     add_label(self, 360, 790, "THE COMPANY REFUGE", C.gold, 0.92, gui.PIVOT_CENTER)
     add_label(self, 360, 760, selected_name .. "  ·  " .. selected_class, C.text, 0.58, gui.PIVOT_CENTER)
+    add_label(self, 360, 720, selected_stats, C.gold, 0.65, gui.PIVOT_CENTER)
     local tiles = {
         { "ROSTER", "screen:roster" },
         { "RECRUITMENT", "screen:recruitment", s.can_recruit == "true" },
@@ -220,6 +223,9 @@ end
 
 local function render_recruitment(self, s)
     local first = s.first_recruitment == "true"
+    if tonumber(s.roster or "0") > 0 then
+        add_button(self, 360, 250, 570, 60, "BACK TO REFUGE", "screen:refuge")
+    end
     add_label(self, 360, 1090, first and "CHOOSE YOUR FIRST ADVENTURER" or "RECRUITMENT HALL", C.gold, 0.90, gui.PIVOT_CENTER)
     add_label(self, 360, 1045,
         first and "Choose a class. Your first adventurer costs nothing." or "The company needs a new soul to carry its lantern.",
@@ -289,6 +295,8 @@ end
 
 local function render_training(self, s)
     add_page_header(self, "TRAINING HALL", "Spend gold to permanently improve your selected adventurer.")
+    add_label(self, 360, 940, s.adventurer or "Select an adventurer first.", C.text, 0.65, gui.PIVOT_CENTER, 0.1, 640)
+    add_label(self, 360, 895, s.stats or "", C.gold, 0.65, gui.PIVOT_CENTER, 0.1, 640)
     add_button(self, 360, 820, 570, 82, "TRAIN POWER  ·  +1", "train:power")
     add_button(self, 360, 700, 570, 82, "TRAIN DEFENSE  ·  +1", "train:defense")
     add_button(self, 360, 580, 570, 82, "TRAIN VITALITY  ·  +1 MAX HP", "train:max_health")
