@@ -63,6 +63,7 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [ ] Additional trap types and environmental events.
 - [x] Richer enemy behavior: Bone Archer can telegraph a Brace that sacrifices its attack to halve the next player hit.
 - [x] Bleeding and poison status effects with distinct durations, telegraphed enemy attacks, and dedicated cleansing consumables.
+- [x] Bone Archer Sapping Blow intent and two-action Weakened status, with Cleric cleansing and persisted combat state.
 - [ ] Further enemy behavior patterns and additional status effects.
 - [x] Objective completion tracking and extraction-gated prototype reward.
 - [ ] Supplies and additional objective reward types.
