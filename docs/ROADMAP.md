@@ -77,7 +77,8 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Roll back in-memory state when a save adapter reports failure.
 - [x] Complete local browser save/load and schema migration boundary.
 - [x] Deterministic combat simulation matrix covering both Catacombs encounters, all initial classes, five equipment loadouts, three starting-health levels, zero-to-two bandages, and a defensive response strategy (270 scenarios).
-- [ ] Accessibility and input behavior requirements.
+- [x] Keyboard-driven debug playthrough flow for recruitment, hub preparation, dungeon traversal, combat, loot, hazards, extraction, and retreat (temporary non-visual prototype).
+- [ ] Accessibility and production input behavior requirements.
 - [ ] Performance and failure-recovery checks.
 
 ## Phase 6 — Visuals, audio, and user experience (intentionally last)
