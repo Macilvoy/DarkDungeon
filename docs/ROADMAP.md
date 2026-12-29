@@ -58,7 +58,8 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Telegraphed Ossuary shelf hazard with disarm-kit or damage resolution and persisted state.
 - [ ] Additional trap types and environmental events.
 - [x] Richer enemy behavior: Bone Archer can telegraph a Brace that sacrifices its attack to halve the next player hit.
-- [ ] Status effects and further enemy behavior patterns.
+- [x] Bleeding and poison status effects with distinct durations, telegraphed enemy attacks, and dedicated cleansing consumables.
+- [ ] Further enemy behavior patterns and additional status effects.
 - [x] Objective completion tracking and extraction-gated prototype reward.
 - [ ] Supplies and additional objective reward types.
 - [x] Automated tests for a complete solo expedition success/death path.
