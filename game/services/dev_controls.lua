@@ -2,7 +2,7 @@ local application = require "game.services.application"
 local M = {}
 
 M.INSTRUCTIONS = {
-    "R recruit/select first available candidate",
+    "R open recruitment; choose a candidate, then select them from the roster",
     "K buy a disarm kit (in the hub)",
     "S start the Catacombs; B start the Drowned Chapel",
     "Move forward through the available passage. At a junction, choose one of the forward routes.",
