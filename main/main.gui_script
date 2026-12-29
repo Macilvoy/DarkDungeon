@@ -362,13 +362,19 @@ local function render_combat(self, s, enemy_name, enemy_hp, intent, enemy_state)
     table.insert(self.screen_nodes, enemy_body)
     local enemy_legs = box(500, 560, 126, 88, vmath.vector4(0.09, 0.075, 0.07, 1), 0.02)
     table.insert(self.screen_nodes, enemy_legs)
-    add_label(self, 235, 470, "YOUR ADVENTURER", C.text, 0.72, gui.PIVOT_CENTER)
+    local hp, max_hp = string.match(s.adventurer or "", "HP (%d+)/(%d+)")
+    add_label(self, 235, 470, "HP " .. (hp or "?") .. "/" .. (max_hp or "?"), C.text, 0.82, gui.PIVOT_CENTER)
+    if hp and max_hp then
+        tracked_box(self, 235, 500, 180, 12, C.bg, 0.03)
+        local width = 180 * math.max(0, math.min(1, tonumber(hp) / math.max(1, tonumber(max_hp))))
+        tracked_box(self, 145 + width / 2, 500, math.max(1, width), 10, C.green, 0.04)
+    end
     add_label(self, 500, 470, string.upper(enemy_name or "THE ENEMY"), C.red, 0.72, gui.PIVOT_CENTER)
     add_label(self, 360, 1110, "ENCOUNTER", C.gold, 1.05, gui.PIVOT_CENTER)
     add_label(self, 360, 1065, string.upper(enemy_name or "HOSTILE PRESENCE") .. "  ·  " .. tostring(enemy_hp or "?") .. " HP", C.text, 0.72, gui.PIVOT_CENTER)
     add_label(self, 360, 1025, "INTENT  ·  " .. string.upper(intent or "UNKNOWN"), C.gold, 0.62, gui.PIVOT_CENTER)
     tracked_box(self, 360, 260, 700, 390, C.panel, -0.02)
-    add_label(self, 360, 440, "YOUR TURN  ·  ENEMY ACTS AUTOMATICALLY", C.gold, 0.66, gui.PIVOT_CENTER)
+    add_label(self, 360, 440, enemy_state == "player_turn" and "YOUR TURN" or "ENEMY TURN", C.gold, 0.85, gui.PIVOT_CENTER)
     if enemy_state == "player_turn" then
         action_button(self, 1, "ATTACK", "attack", C.red, 365)
         local next_action = 2
@@ -413,7 +419,7 @@ local function render_exploration(self, s, room_id, room_name)
     do
         local actions = {}
         local function add(title, command, tint) table.insert(actions, { title, command, tint }) end
-        if s.discovered ~= "true" then add("SEARCH THE ROOM", "discover") end
+        if s.discovered ~= "true" and hazard_state ~= "armed" and (room_id == "cells" or room_id == "ossuary" or room_id == "choir") then add("INSPECT", "discover") end
         if s.loot_available == "true" and hazard_state ~= "armed" then add("COLLECT LOOT", "loot", C.green) end
         if hazard_state == "armed" then
             local has_kit = false
@@ -421,7 +427,7 @@ local function render_exploration(self, s, room_id, room_name)
             if has_kit then add("DISARM TRAP", "disarm") end
             add("TRIGGER TRAP", "trigger", C.red)
         end
-        if room_id == "crypt" and s.has_crypt_key == "true" then add("UNLOCK SANCTUM", "door", C.green) end
+        if hazard_state ~= "armed" and room_id == "crypt" and s.has_crypt_key == "true" and s.door_unlocked ~= "true" then add("UNLOCK SANCTUM", "door", C.green) end
         if room_id == "sanctum" and s.reliquary_sealed ~= "true" then add("SEAL RELIQUARY", "interact") end
         if room_id == "cells" and s.prisoner_freed ~= "true" then add("FREE PRISONER", "rescue") end
         if room_id == "sanctuary" and s.bell_silenced ~= "true" then add("SILENCE THE BELL", "silence_bell") end
@@ -475,6 +481,8 @@ local function draw(self, raw, feedback)
     elseif self.screen == "expedition" then
         self.screen = "refuge"
     end
+    local moved = self.last_room ~= nil and s.room_id ~= nil and self.last_room ~= s.room_id
+    self.last_room = s.room_id
     local show_corridor = self.screen == "expedition"
     set_corridor(self, show_corridor, expedition)
     set_refuge_scene(self, self.screen == "refuge")
@@ -503,6 +511,13 @@ local function draw(self, raw, feedback)
     elseif self.screen == "expedition" then render_expedition(self, s) end
     gui.move_above(self.feedback, nil)
     gui.move_above(self.feedback_detail, nil)
+    if moved and show_corridor then
+        for _, n in ipairs(self.corridor_nodes) do
+            gui.cancel_animation(n, "scale")
+            gui.set_scale(n, vmath.vector3(0.88, 0.88, 1))
+            gui.animate(n, "scale", vmath.vector3(1, 1, 1), gui.EASING_OUTQUAD, 0.32)
+        end
+    end
 end
 
 function init(self)
