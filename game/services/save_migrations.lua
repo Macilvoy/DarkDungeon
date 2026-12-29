@@ -1,6 +1,6 @@
 local dungeons = require "game.domain.dungeons"
 local M = {}
-local CURRENT_VERSION = 9
+local CURRENT_VERSION = 18
 local function migrate_to_v2(profile)
     if profile.next_expedition_id == nil then profile.next_expedition_id = 1 end
     if profile.expedition_results == nil then profile.expedition_results = {} end
@@ -85,6 +85,77 @@ local function migrate_to_v9(profile)
     end
     profile.version = 9
 end
+local function migrate_to_v10(profile)
+    if type(profile.economy_transactions) ~= "table" then profile.economy_transactions = {} end
+    profile.version = 10
+end
+local function migrate_to_v11(profile)
+    if type(profile.facilities) ~= "table" then profile.facilities = {} end
+    if profile.facilities.training_hall == nil then profile.facilities.training_hall = 0 end
+    profile.version = 11
+end
+local function migrate_to_v12(profile)
+    for _, entry in ipairs(profile.roster or {}) do
+        if type(entry.injuries) ~= "table" then entry.injuries = {} end
+    end
+    profile.version = 12
+end
+local function migrate_to_v13(profile)
+    for _, entry in ipairs(profile.roster or {}) do
+        if entry.trait_id == nil then entry.trait_id = "unremarkable" end
+    end
+    for _, candidate in ipairs(profile.recruitment_candidates or {}) do
+        if candidate.trait_id == nil then candidate.trait_id = "unremarkable" end
+    end
+    profile.version = 13
+end
+local function migrate_to_v14(profile)
+    local run = profile.active_expedition
+    if run then
+        local dungeon = assert(dungeons.get(run.dungeon_id), "active expedition references an unknown dungeon")
+        run.objectives = type(run.objectives) == "table" and run.objectives or {}
+        for objective_id in pairs(dungeon.objectives or {}) do
+            if run.objectives[objective_id] == nil then run.objectives[objective_id] = false end
+        end
+    end
+    profile.version = 14
+end
+local function migrate_to_v15(profile)
+    local run = profile.active_expedition
+    if run then
+        run.defeated_enemies = type(run.defeated_enemies) == "table" and run.defeated_enemies or {}
+        if run.combat and run.combat.state == "won" then
+            local room = dungeons.get(run.dungeon_id).rooms[run.room_id]
+            if room and room.enemy then run.defeated_enemies[run.room_id] = true end
+        end
+    end
+    profile.version = 15
+end
+local function migrate_to_v16(profile)
+    local run = profile.active_expedition
+    if run then
+        local dungeon = assert(dungeons.get(run.dungeon_id), "active expedition references an unknown dungeon")
+        run.objectives = type(run.objectives) == "table" and run.objectives or {}
+        for objective_id in pairs(dungeon.objectives or {}) do
+            if run.objectives[objective_id] == nil then run.objectives[objective_id] = false end
+        end
+    end
+    profile.version = 16
+end
+local function migrate_to_v17(profile)
+    local run = profile.active_expedition
+    if run then run.pending_statuses = type(run.pending_statuses) == "table" and run.pending_statuses or {} end
+    profile.version = 17
+end
+local function migrate_to_v18(profile)
+    for _, record in ipairs(profile.memorial or {}) do
+        if record.trait_id == nil then record.trait_id = "unremarkable" end
+        if type(record.final_stats) ~= "table" then record.final_stats = {} end
+        if type(record.equipment) ~= "table" then record.equipment = {} end
+        if type(record.injuries) ~= "table" then record.injuries = {} end
+    end
+    profile.version = 18
+end
 function M.migrate(profile)
     assert(type(profile) == "table", "save profile must be a table")
     local changed = false
@@ -97,6 +168,15 @@ function M.migrate(profile)
         elseif profile.version == 6 then migrate_to_v7(profile)
         elseif profile.version == 7 then migrate_to_v8(profile)
         elseif profile.version == 8 then migrate_to_v9(profile)
+        elseif profile.version == 9 then migrate_to_v10(profile)
+        elseif profile.version == 10 then migrate_to_v11(profile)
+        elseif profile.version == 11 then migrate_to_v12(profile)
+        elseif profile.version == 12 then migrate_to_v13(profile)
+        elseif profile.version == 13 then migrate_to_v14(profile)
+        elseif profile.version == 14 then migrate_to_v15(profile)
+        elseif profile.version == 15 then migrate_to_v16(profile)
+        elseif profile.version == 16 then migrate_to_v17(profile)
+        elseif profile.version == 17 then migrate_to_v18(profile)
         else error("unsupported save version: " .. tostring(profile.version)) end
         changed = true
     end

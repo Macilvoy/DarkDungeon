@@ -1,4 +1,5 @@
 local combat = require "game.domain.combat"
+local classes = require "game.domain.classes"
 local dungeons = require "game.domain.dungeons"
 local expedition = require "game.services.expedition"
 local items = require "game.domain.items"
@@ -25,7 +26,12 @@ function M.move(session, room_id)
     assert(session.state == "active", "expedition is not active")
     if session.combat then assert(session.combat.state == "won", "must resolve the current encounter first") end
     local room = expedition.move(session, room_id)
-    session.combat = room.enemy and combat.new(room.enemy) or nil
+    session.defeated_enemies = session.defeated_enemies or {}
+    session.combat = room.enemy and not session.defeated_enemies[room_id] and combat.new(room.enemy) or nil
+    if session.combat and session.pending_statuses then
+        for status_id, effect in pairs(session.pending_statuses) do session.combat.statuses[status_id] = effect end
+        session.pending_statuses = {}
+    end
     return room, session.combat
 end
 function M.discover(session)
@@ -45,9 +51,9 @@ end
 local function apply_player_turn_status(profile, session)
     local encounter = session.combat
     local character = character_for(profile, session.character_id)
-    combat.tick_statuses(encounter, character)
+    local _, lethal_status = combat.tick_statuses(encounter, character)
     if character.health == 0 then
-        session.death_result = expedition.character_died(profile, session, "status-" .. session.id, "Died from bleeding")
+        session.death_result = expedition.character_died(profile, session, "status-" .. session.id, "Died from " .. tostring(lethal_status or "status"))
         return false
     end
     return true
@@ -66,6 +72,8 @@ function M.player_attack(profile, session)
     if not can_act then return 0, encounter.state, session.death_result end
     local damage = combat.player_attack(encounter, character, equipment_bonus(character, "power"))
     if encounter.state == "won" then
+        session.defeated_enemies = session.defeated_enemies or {}
+        session.defeated_enemies[session.room_id] = true
         session.encounter_wins = session.encounter_wins + 1
         local objective_definitions = dungeons.get(session.dungeon_id).objectives or {}
         for objective_id, definition in pairs(objective_definitions) do
@@ -77,6 +85,25 @@ function M.player_attack(profile, session)
         session.experience_awarded = session.experience_awarded + 25
     end
     return damage, encounter.state
+end
+function M.use_ability(profile, session)
+    assert(session.state == "active", "expedition is not active")
+    local encounter = assert(session.combat, "there is no active encounter")
+    assert(encounter.state == "player_turn", "not the player's turn")
+    local character = character_for(profile, session.character_id)
+    local can_act = apply_player_turn_status(profile, session)
+    if not can_act then return 0, encounter.state, session.death_result end
+    local ability = assert(classes.get_ability(character.class_id), "class ability is not defined")
+    local amount, state, result = combat.use_ability(encounter, character, ability, equipment_bonus(character, "power"))
+    if encounter.state == "won" then
+        session.encounter_wins = session.encounter_wins + 1
+        for objective_id, definition in pairs(dungeons.get(session.dungeon_id).objectives or {}) do
+            if definition.type == "defeat_enemy" and definition.enemy_id == encounter.enemy.id then expedition.complete_objective(session, objective_id) end
+        end
+        characters.add_experience(character, 25)
+        session.experience_awarded = session.experience_awarded + 25
+    end
+    return amount, state, result
 end
 function M.enemy_attack(profile, session)
     assert(session.state == "active", "expedition is not active")
@@ -114,6 +141,20 @@ function M.use_bandage(profile, session)
     end
     return healed
 end
+function M.use_antidote(profile, session)
+    assert(session.state == "active", "expedition is not active")
+    local character = character_for(profile, session.character_id)
+    assert(character.health > 0, "a dead character cannot use items")
+    local encounter = assert(session.combat, "antidotes can only be used during combat")
+    assert(encounter.state == "player_turn", "cannot use a consumable outside the player's turn")
+    assert(encounter.statuses and encounter.statuses.poison, "character is not poisoned")
+    local count = profile.inventory.antidote or 0
+    assert(count > 0, "no antidotes available")
+    if count == 1 then profile.inventory.antidote = nil else profile.inventory.antidote = count - 1 end
+    combat.clear_status(encounter, "poison")
+    encounter.state = "enemy_turn"
+    return true
+end
 function M.open_door(profile, session, destination_room_id)
     assert(session.state == "active", "expedition is not active")
     if session.combat then assert(session.combat.state == "won", "must resolve the current encounter before opening doors") end
@@ -129,12 +170,16 @@ function M.resolve_hazard(profile, session, action)
     if not hazard then return { status = state or "resolved", damage = 0 } end
     if action == "disarm" then return { status = "disarmed", damage = 0 } end
     local character = character_for(profile, session.character_id)
+    if hazard.status then
+        session.pending_statuses = session.pending_statuses or {}
+        session.pending_statuses[hazard.status.id] = { damage = hazard.status.damage, turns = hazard.status.turns }
+    end
     local damage = characters.apply_environmental_damage(character, hazard.damage)
     local death_result
     if character.health == 0 then
         death_result = expedition.character_died(profile, session, "hazard-" .. session.id, "Killed by " .. hazard.name)
     end
-    return { status = death_result and "dead" or "triggered", damage = damage, death_result = death_result }
+    return { status = death_result and "dead" or "triggered", damage = damage, pending_status = hazard.status and hazard.status.id or nil, death_result = death_result }
 end
 function M.collect_room_loot(session)
     assert(session.state == "active", "expedition is not active")

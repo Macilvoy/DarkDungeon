@@ -40,8 +40,8 @@ The hub is the persistent management space. Its initial functions:
 - Equip weapons, armor, accessories, and consumables.
 - Train or improve characters.
 - Manage storage and expedition resources.
-- Upgrade facilities as the progression system expands.
-- Visit a memorial for fallen adventurers.
+- Upgrade the Training Hall, Blacksmith, Infirmary, and Recruitment Hall to improve training costs, equipment/supply prices, injury treatment, and recruitment costs. Facility effects are provisional and should remain readable and modest.
+- Visit a memorial for fallen adventurers. Each record preserves the adventurer's trait, final attributes and health, equipment, injuries, cause of death, dungeon, room, enemy (when applicable), and expedition history.
 - Select solo or multiplayer expedition.
 
 The first launch begins with recruitment. The player chooses their first adventurer from a small candidate selection. The current systems prototype presents one Knight, Rogue, and Cleric candidate at a time; the first recruit is free, later recruits cost 50 gold, and the active roster is capped at eight living adventurers. Candidate names rotate through a fixed deterministic pool so saves remain reproducible. These are provisional prototype rules for testing, not locked balance.
@@ -134,6 +134,20 @@ The following are candidate archetypes, not a locked launch roster:
 
 Start with a smaller class subset for the first playable build. Class identity should come from distinct decisions and abilities, not just different numerical bonuses.
 
+### Initial class abilities (prototype)
+
+Each initial class has one distinct ability usable once per encounter. These are prototype mechanics for testing class identity and turn economy; numerical values and final presentation remain provisional.
+
+- **Knight — Shield Bash:** deals bonus melee damage and guards against the next enemy attack if the enemy survives.
+- **Rogue — Precision Strike:** deals bonus damage and ignores the enemy's Brace defense.
+- **Cleric — Restorative Prayer:** restores health, cleanses Bleeding, or wards against the next attack when no healing or cleansing is needed.
+
+Abilities consume the adventurer's action. Usage is stored in encounter state and survives expedition save/resume. The system is data-driven so later classes can provide different effects without embedding class checks in the combat resolver.
+
+### Traits
+
+Every newly recruited adventurer receives one persistent defining trait. Traits are visible on recruitment candidates and remain attached to the character. The initial data-driven pool includes neutral, defensive, resilient, aggressive, frail, resolute, and cunning traits; each modifies a small set of base attributes. Recruitment assigns traits deterministically by candidate cycle so candidate pools remain reproducible across saves. Trait modifiers stack with level progression and equipment, while the trait itself cannot currently be rerolled or changed. Values are provisional.
+
 ### Recruitment
 
 The first launch requires the player to recruit their first character. Later, recruitment expands the roster and replaces losses. Candidate quality, recruitment costs, refresh rules, and roster limits remain open balance decisions; the current values are explicitly provisional.
@@ -143,6 +157,10 @@ The first launch requires the player to recruit their first character. Later, re
 Characters may gain experience, levels, class abilities, equipment specialization, traits, and cosmetic options. Their expedition history records recruitment, deployment, level-ups, extraction, retreat, and death. A memorial preserves each fallen character's cause of death, dungeon, expedition identifier, and recorded history without restoring them to active play.
 
 ## 6. Permadeath, injury, and expedition outcomes
+
+### Injuries (prototype)
+
+Surviving an expedition while at or below one quarter of maximum health causes the adventurer to return Wounded. Wounded reduces maximum health by 4 until treated. Duplicate Wounded injuries do not stack. Treatment is available in the hub for a provisional 30 gold and restores maximum health but does not heal current health. Injury state and treatment history persist across saves. The threshold, penalty, and cost are provisional balance values.
 
 ### Permadeath
 
@@ -196,8 +214,9 @@ Possible objectives:
 
 Initial thematic dungeon candidates:
 - **Catacombs:** undead, tombs, narrow corridors, and traps.
+- **Drowned Chapel:** submerged sacred spaces, a bell keeper, and a drowned priest guarding a bell that must be silenced.
 
-The first Catacombs systems fixture has a provisional primary objective: defeat the Grave Watcher in the Flooded Crypt. Its prototype reward is 25 gold, granted only when the adventurer extracts. The crypt also contains a key that unlocks the sanctum door; the key is consumed when used. An optional route through the Bone Ossuary leads to a Bone Archer guarding an iron sword. A telegraphed collapsing bone shelf blocks looting and departure until resolved: a purchased disarm kit safely disarms it, or the player can trigger it and take environmental damage. Retreat remains possible. The side encounter can be skipped. Recovering the iron sword completes a provisional optional item-recovery objective; its 10-gold reward is granted only after extraction. The Sanctum contains a Whispering Reliquary; interacting with its seal completes an optional objective worth 15 gold on extraction. These objective, reward, hazard, and lock rules are placeholders for playtesting, not locked economy or combat balance.
+The first Catacombs systems fixture has a provisional primary objective: defeat the Grave Watcher in the Flooded Crypt. An optional branch through the Forgotten Cells is guarded by a Cell Warden. Defeating the Warden and freeing a surviving prisoner are separate objectives; their rewards are granted only after extraction. Its prototype reward is 25 gold, granted only when the adventurer extracts. The crypt also contains a key that unlocks the sanctum door; the key is consumed when used. An optional route through the Bone Ossuary leads to a Bone Archer guarding an iron sword. A telegraphed collapsing bone shelf blocks looting and departure until resolved: a purchased disarm kit safely disarms it, or the player can trigger it and take environmental damage. Retreat remains possible. The side encounter can be skipped. Recovering the iron sword completes a provisional optional item-recovery objective; its 10-gold reward is granted only after extraction. The Sanctum contains a Whispering Reliquary; interacting with its seal completes an optional objective worth 15 gold on extraction. These objective, reward, hazard, and lock rules are placeholders for playtesting, not locked economy or combat balance. The Drowned Chapel prototype begins in the Flooded Narthex, where a Poison Needle Latch can be disarmed or triggered. Triggering it damages the adventurer and carries Poison into the next encounter. It then passes through the Sunken Choir guarded by a Bell Keeper, and ends in the Drowned Sanctuary with the Drowned Prior and a one-time bell-silencing interaction. Exploration, keeper defeat, prior defeat, and bell silencing grant separate rewards only after extraction.
 - **Blighted Village:** disease, abandoned homes, and hostile inhabitants.
 - **Sunken Temple:** occult threats, rituals, and curses.
 - **Forgotten Mine:** subterranean creatures, unstable tunnels, and valuable materials.
@@ -219,7 +238,7 @@ Combat systems to explore:
 - Limited healing and consumables.
 - Enemy behavior patterns and boss mechanics.
 
-The current combat fixture gives the Grave Watcher a heavy-strike/strike sequence and the Bone Archer an aimed-shot/strike/brace sequence. Enemy intent is visible before the action. Guard consumes the player's action and halves the next incoming hit; a bracing enemy deals no damage that turn but halves the next player hit. An unguarded aimed shot can inflict Bleeding, which deals one damage at the start of each of the next two player actions. A Bandage both heals and clears Bleeding; guarding prevents the effect. These are provisional tactical rules, not a commitment to turn-based combat. A deterministic balance sweep compares both encounters across the three initial classes, five equipment loadouts, three starting-health levels, zero-to-two bandages, Bleeding/cleansing behavior, and a guard-response strategy (270 scenarios). Its purpose is to expose extreme outcomes and regressions, not to declare final balance.
+The current combat fixture gives the Grave Watcher a heavy-strike/strike sequence and the Bone Archer an aimed-shot/strike/brace/poison-shot sequence. Enemy intent is visible before the action. Guard consumes the player's action and halves the next incoming hit; a bracing enemy deals no damage that turn but halves the next player hit. An unguarded aimed shot can inflict Bleeding, which deals one damage at the start of each of the next two player actions. A Bandage both heals and clears Bleeding; guarding prevents the effect. The Bone Archer can also telegraph a poison shot that inflicts Poison for three player actions; an Antidote clears Poison but does not heal, while a Bandage does not cure it. Guarding prevents the poison application. These are provisional tactical rules, not a commitment to turn-based combat. A deterministic balance sweep compares both encounters across the three initial classes, five equipment loadouts, three starting-health levels, zero-to-two bandages, Bleeding/cleansing behavior, and a guard-response strategy (270 scenarios). Its purpose is to expose extreme outcomes and regressions, not to declare final balance.
 
 ## 9. Survival and supplies
 

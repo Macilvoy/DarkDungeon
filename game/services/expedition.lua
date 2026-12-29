@@ -12,7 +12,7 @@ function M.start(profile, character_id, dungeon_id)
     return { id = expedition_id, character_id = character_id, dungeon_id = dungeon_id,
         room_id = dungeon.start_room, visited = { [dungeon.start_room] = true },
         discovered = {}, collected_rooms = {}, interactions = {}, loot = {}, objectives = objectives,
-        unlocked_doors = {}, hazards = {}, state = "active" }
+        unlocked_doors = {}, hazards = {}, defeated_enemies = {}, pending_statuses = {}, state = "active" }
 end
 function M.move(session, room_id)
     assert(session.state == "active", "expedition is not active")
@@ -102,7 +102,7 @@ function M.interact(session, interaction_id)
     if session.interactions[interaction_id] then return false, definition end
     session.interactions[interaction_id] = true
     for objective_id, objective in pairs(dungeon.objectives or {}) do
-        if objective.type == "interact" and objective.room_id == session.room_id and objective.interaction_id == interaction_id then
+        if (objective.type == "interact" or objective.type == "rescue") and objective.room_id == session.room_id and objective.interaction_id == interaction_id then
             M.complete_objective(session, objective_id)
         end
     end
@@ -149,16 +149,18 @@ local function finish(profile, session, operation_id, outcome, cause)
         if completed and outcome == "extracted" and definition.reward then gold_reward = gold_reward + (definition.reward.gold or 0) end
     end
     if gold_reward > 0 then profile.gold = (profile.gold or 0) + gold_reward end
-    profiles.return_from_expedition(profile, session.character_id, outcome, {
+    local returned_character = profiles.return_from_expedition(profile, session.character_id, outcome, {
         expedition_id = session.id, dungeon_id = session.dungeon_id, objectives = objective_results,
-        gold_reward = gold_reward, cause = cause,
+        gold_reward = gold_reward, cause = cause, room_id = session.room_id,
+        enemy_id = session.combat and session.combat.enemy and session.combat.enemy.id or nil,
     })
     if outcome == "extracted" or outcome == "retreated" then
         for item, amount in pairs(session.loot) do profiles.add_item(profile, item, amount) end
     end
     local result = { operation_id = operation_id, expedition_id = session.id, dungeon_id = session.dungeon_id,
         character_id = session.character_id, outcome = outcome, cause = cause,
-        loot = session.loot, objectives = objective_results, gold_reward = gold_reward }
+        loot = session.loot, objectives = objective_results, gold_reward = gold_reward,
+        injuries = returned_character.injuries }
     profile.expedition_results[operation_id] = result
     session.state = "resolved"
     return result

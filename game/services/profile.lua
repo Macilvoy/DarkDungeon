@@ -1,8 +1,9 @@
 local character = require "game.domain.character"
 local items = require "game.domain.items"
 local classes = require "game.domain.classes"
+local traits = require "game.domain.traits"
 local M = {}
-local SAVE_VERSION = 9
+local SAVE_VERSION = 18
 local function copy_value(value)
     if type(value) ~= "table" then return value end
     local result = {}
@@ -15,19 +16,19 @@ end
 function M.new()
     return { version = SAVE_VERSION, next_character_id = 1, next_expedition_id = 1, roster = {}, memorial = {},
         inventory = { bandage = 2, rusty_sword = 1, leather_armor = 1 }, gold = 100, expedition_results = {},
-        recruitment_cycle = 0, recruitment_candidates = {} }
+        recruitment_cycle = 0, recruitment_candidates = {}, economy_transactions = {}, facilities = { training_hall = 0 } }
 end
 function M.roster_count(profile)
     local count = 0
     for _, entry in ipairs(profile.roster) do if entry.status ~= "dead" then count = count + 1 end end
     return count
 end
-function M.recruit(profile, name, class_id)
+function M.recruit(profile, name, class_id, trait_id)
     assert(M.roster_count(profile) < 8, "roster is full")
     local id = "adventurer-" .. tostring(profile.next_character_id)
-    local entry = character.create(id, name, class_id)
+    local entry = character.create(id, name, class_id, trait_id)
     profile.next_character_id = profile.next_character_id + 1
-    table.insert(entry.history, { type = "recruited", class_id = class_id })
+    table.insert(entry.history, { type = "recruited", class_id = class_id, trait_id = entry.trait_id })
     table.insert(profile.roster, entry)
     return entry
 end
@@ -73,16 +74,23 @@ function M.return_from_expedition(profile, id, outcome, metadata)
     table.insert(entry.history, {
         type = outcome, expedition_id = metadata.expedition_id, dungeon_id = metadata.dungeon_id,
         cause = metadata.cause, objectives = copy_value(metadata.objectives), gold_reward = metadata.gold_reward or 0,
+        room_id = metadata.room_id, enemy_id = metadata.enemy_id,
     })
     if outcome == "dead" then
         entry.status = "dead"
         table.insert(profile.memorial, {
             id = entry.id, name = entry.name, class_id = entry.class_id, level = entry.level,
             cause = metadata.cause or "Unknown", dungeon_id = metadata.dungeon_id,
-            expedition_id = metadata.expedition_id, history = copy_value(entry.history),
+            expedition_id = metadata.expedition_id, room_id = metadata.room_id, enemy_id = metadata.enemy_id,
+            trait_id = entry.trait_id, final_stats = copy_value(entry.stats), final_health = entry.health,
+            equipment = copy_value(entry.equipment), injuries = copy_value(entry.injuries),
+            history = copy_value(entry.history),
         })
     else
         entry.status = "available"
+        if entry.health > 0 and entry.health <= math.floor(entry.stats.max_health * 0.25) then
+            character.add_injury(entry, "wounded")
+        end
     end
     return entry
 end
@@ -99,11 +107,20 @@ function M.validate(profile)
     assert(type(profile.gold) == "number" and profile.gold >= 0, "invalid gold balance")
     assert(type(profile.recruitment_cycle) == "number" and profile.recruitment_cycle >= 0 and profile.recruitment_cycle == math.floor(profile.recruitment_cycle), "invalid recruitment cycle")
     assert(type(profile.recruitment_candidates) == "table", "invalid recruitment candidates")
+    assert(type(profile.economy_transactions) == "table", "invalid economy transaction ledger")
+    assert(type(profile.facilities) == "table", "invalid facility state")
+    assert(type(profile.facilities.training_hall) == "number" and profile.facilities.training_hall >= 0 and profile.facilities.training_hall <= 2 and profile.facilities.training_hall == math.floor(profile.facilities.training_hall), "invalid training hall level")
+    for operation_id, transaction in pairs(profile.economy_transactions) do
+        assert(type(operation_id) == "string" and operation_id:match("%S"), "invalid economy operation id")
+        assert(type(transaction) == "table" and type(transaction.kind) == "string" and type(transaction.request) == "table", "invalid economy transaction")
+        assert(type(transaction.result) == "number" and transaction.result >= 0, "invalid economy transaction result")
+    end
     local candidate_ids = {}
     for _, candidate in ipairs(profile.recruitment_candidates) do
         assert(type(candidate.id) == "string" and not candidate_ids[candidate.id], "duplicate or invalid candidate id")
         candidate_ids[candidate.id] = true
         assert(type(candidate.name) == "string" and candidate.name:match("%S"), "invalid candidate name")
+        assert(traits.get(candidate.trait_id), "invalid candidate trait")
         assert(classes.get(candidate.class_id), "invalid candidate class")
     end
     if profile.next_expedition_id ~= nil then
@@ -115,10 +132,17 @@ function M.validate(profile)
         ids[entry.id] = true
         assert(entry.status == "available" or entry.status == "deployed" or entry.status == "dead", "invalid character status")
         assert(type(entry.history) == "table", "character history is missing")
+        assert(traits.get(entry.trait_id), "invalid character trait")
+        assert(type(entry.injuries) == "table", "character injuries are missing")
+        assert(type(entry.health) == "number" and entry.health >= 0 and entry.health <= entry.stats.max_health, "invalid character health")
+        for _, injury_id in ipairs(entry.injuries) do assert(character.injury_definition(injury_id), "unknown character injury") end
     end
     for _, record in ipairs(profile.memorial) do
         assert(type(record.id) == "string" and type(record.name) == "string", "invalid memorial record")
         assert(type(record.cause) == "string" and type(record.history) == "table", "memorial history is missing")
+        assert(traits.get(record.trait_id), "memorial trait is missing or invalid")
+        assert(type(record.final_stats) == "table" and type(record.equipment) == "table" and type(record.injuries) == "table", "memorial final-state snapshot is missing")
+        if record.final_health ~= nil then assert(type(record.final_health) == "number" and record.final_health >= 0, "invalid memorial final health") end
     end
     if profile.active_expedition then
         local run = profile.active_expedition
@@ -132,6 +156,10 @@ function M.validate(profile)
         end
         assert(type(run.unlocked_doors) == "table", "active expedition door state is missing")
         assert(type(run.hazards) == "table", "active expedition hazard state is missing")
+        assert(type(run.defeated_enemies) == "table", "active expedition defeated-enemy state is missing")
+        assert(type(run.pending_statuses) == "table", "active expedition pending status state is missing")
+        for status_id, effect in pairs(run.pending_statuses) do assert(type(status_id) == "string" and type(effect) == "table" and type(effect.turns) == "number", "invalid pending expedition status") end
+        for room_id, defeated in pairs(run.defeated_enemies) do assert(type(room_id) == "string" and defeated == true, "invalid defeated-enemy state") end
         for room_id, state in pairs(run.hazards) do
             assert(type(room_id) == "string" and (state == "disarmed" or state == "triggered"), "invalid active expedition hazard state")
         end

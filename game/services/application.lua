@@ -78,12 +78,41 @@ function M.equip(app, character_id, item_id)
     return mutate(app, function() hub_available(app); return profiles.equip(app.profile, character_id, item_id) end)
 end
 
-function M.train(app, character_id, stat)
-    return mutate(app, function() hub_available(app); return hub.train(app.profile, character_id, stat) end)
+local function economy_transaction(app, operation_id, kind, request, callback)
+    if operation_id == nil then return callback() end
+    assert(type(operation_id) == "string" and operation_id:match("%S"), "economy operation id must be a non-empty string")
+    local ledger = app.profile.economy_transactions
+    local previous = ledger[operation_id]
+    if previous then
+        assert(previous.kind == kind, "economy operation id was already used for a different request")
+        for key, value in pairs(request) do assert(previous.request[key] == value, "economy operation id was already used for a different request") end
+        for key, value in pairs(previous.request) do assert(request[key] == value, "economy operation id was already used for a different request") end
+        return previous.result
+    end
+    local result = callback()
+    ledger[operation_id] = { kind = kind, request = copy(request), result = result }
+    return result
 end
 
-function M.buy_item(app, item_id, amount)
-    return mutate(app, function() hub_available(app); return hub.buy_item(app.profile, item_id, amount) end)
+function M.upgrade_facility(app, facility_id, operation_id)
+    return mutate(app, function() hub_available(app); return economy_transaction(app, operation_id, "upgrade_facility", { facility_id = facility_id }, function() return hub.upgrade_facility(app.profile, facility_id) end) end)
+end
+
+function M.treat_injury(app, character_id, injury_id, operation_id)
+    return mutate(app, function()
+        hub_available(app)
+        return economy_transaction(app, operation_id, "treat_injury", { character_id = character_id, injury_id = injury_id }, function()
+            return hub.treat_injury(app.profile, character_id, injury_id)
+        end)
+    end)
+end
+
+function M.train(app, character_id, stat, operation_id)
+    return mutate(app, function() hub_available(app); return economy_transaction(app, operation_id, "train", { character_id = character_id, stat = stat }, function() return hub.train(app.profile, character_id, stat) end) end)
+end
+
+function M.buy_item(app, item_id, amount, operation_id)
+    return mutate(app, function() hub_available(app); return economy_transaction(app, operation_id, "buy_item", { item_id = item_id, amount = amount }, function() return hub.buy_item(app.profile, item_id, amount) end) end)
 end
 
 function M.start_expedition(app, dungeon_id)
@@ -120,6 +149,14 @@ function M.player_attack(app)
     end)
 end
 
+function M.use_ability(app)
+    return mutate(app, function()
+        local amount, state, result = solo.use_ability(app.profile, active_run(app))
+        if state == "player_down" then app.profile.active_expedition = nil end
+        return amount, state, result
+    end)
+end
+
 function M.enemy_attack(app)
     return mutate(app, function()
         local damage, state, result, intent = solo.enemy_attack(app.profile, active_run(app))
@@ -138,6 +175,10 @@ end
 
 function M.use_bandage(app)
     return mutate(app, function() return solo.use_bandage(app.profile, active_run(app)) end)
+end
+
+function M.use_antidote(app)
+    return mutate(app, function() return solo.use_antidote(app.profile, active_run(app)) end)
 end
 
 function M.open_door(app, destination_room_id)

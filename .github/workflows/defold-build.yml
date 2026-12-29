@@ -22,6 +22,8 @@ jobs:
         run: lua5.1 tests/lua/test_solo_run.lua
       - name: Run application/session persistence tests
         run: lua5.1 tests/lua/test_application.lua
+      - name: Run complete solo vertical slice acceptance test
+        run: lua5.1 tests/lua/test_vertical_slice.lua
       - name: Run save migration and recovery tests
         run: lua5.1 tests/lua/test_save_recovery.lua
       - name: Run recruitment system tests
@@ -32,6 +34,8 @@ jobs:
         run: lua5.1 tests/lua/test_hub_workflow.lua
       - name: Run debug control flow tests
         run: lua5.1 tests/lua/test_dev_controls.lua
+      - name: Run party protocol validation tests
+        run: lua5.1 tests/lua/test_party_protocol.lua
       - name: Run deterministic combat balance fixtures
         run: lua5.1 tests/lua/test_balance.lua
   html5-build:
