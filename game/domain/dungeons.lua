@@ -106,7 +106,12 @@ M.definitions = {
             silence_chapel_bell = { name = "Silence the Chapel Bell", type = "interact", room_id = "sanctuary", interaction_id = "silence_bell", reward = { gold = 20 } },
         },
         rooms = {
-            entry = { name = "Flooded Narthex", connections = { "choir" }, discovery = "Cold water covers the chapel floor. A bell tolls somewhere below.", loot = { bandage = 1 } },
+            entry = {
+                name = "Flooded Narthex", connections = { "choir" },
+                discovery = "Cold water covers the chapel floor. A bell tolls somewhere below.",
+                hazard = { id = "poison_needle_latch", name = "Poison Needle Latch", warning = "A thin metal pin glints inside the chapel door latch. The mechanism is coated in a dark residue.", damage = 2, status = { id = "poison", damage = 1, turns = 3 } },
+                loot = { bandage = 1 },
+            },
             choir = {
                 name = "Sunken Choir", connections = { "entry", "sanctuary" },
                 discovery = "The choir stalls are broken. A bell keeper blocks the passage to the sanctuary.",

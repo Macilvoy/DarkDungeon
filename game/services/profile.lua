@@ -3,7 +3,7 @@ local items = require "game.domain.items"
 local classes = require "game.domain.classes"
 local traits = require "game.domain.traits"
 local M = {}
-local SAVE_VERSION = 16
+local SAVE_VERSION = 17
 local function copy_value(value)
     if type(value) ~= "table" then return value end
     local result = {}
@@ -150,6 +150,8 @@ function M.validate(profile)
         assert(type(run.unlocked_doors) == "table", "active expedition door state is missing")
         assert(type(run.hazards) == "table", "active expedition hazard state is missing")
         assert(type(run.defeated_enemies) == "table", "active expedition defeated-enemy state is missing")
+        assert(type(run.pending_statuses) == "table", "active expedition pending status state is missing")
+        for status_id, effect in pairs(run.pending_statuses) do assert(type(status_id) == "string" and type(effect) == "table" and type(effect.turns) == "number", "invalid pending expedition status") end
         for room_id, defeated in pairs(run.defeated_enemies) do assert(type(room_id) == "string" and defeated == true, "invalid defeated-enemy state") end
         for room_id, state in pairs(run.hazards) do
             assert(type(room_id) == "string" and (state == "disarmed" or state == "triggered"), "invalid active expedition hazard state")

@@ -521,6 +521,7 @@ test("Drowned Chapel supports a complete solo expedition with two encounters and
     profiles.equip(profile, hero.id, "rusty_sword")
     profiles.equip(profile, hero.id, "leather_armor")
     local run = solo.start(profile, hero.id, "drowned_chapel")
+    solo.resolve_hazard(profile, run, "trigger")
     assert(run.room_id == "entry")
     solo.move(run, "choir")
     while run.state == "active" and run.combat.state ~= "won" do
@@ -544,6 +545,25 @@ test("Drowned Chapel supports a complete solo expedition with two encounters and
     assert(result.gold_reward == 85 and profile.gold == 185)
     assert(result.objectives.discover_choir == true)
     profiles.validate(profile)
+end)
+
+test("Poison Needle Latch transfers its status into the next encounter", function()
+    local profile = profiles.new()
+    local hero = profiles.recruit(profile, "Mara", "knight")
+    local run = solo.start(profile, hero.id, "drowned_chapel")
+    local hazard = solo.inspect_hazard(run)
+    assert(hazard.id == "poison_needle_latch")
+    local result = solo.resolve_hazard(profile, run, "trigger")
+    assert(result.pending_status == "poison" and run.pending_statuses.poison.turns == 3)
+    solo.move(run, "choir")
+    assert(run.combat.statuses.poison.turns == 3 and next(run.pending_statuses) == nil)
+    local health = hero.health
+    solo.player_attack(profile, run)
+    assert(hero.health == health - 1 and run.combat.statuses.poison.turns == 2)
+    solo.enemy_attack(profile, run)
+    run.combat.enemy.health = 1
+    solo.player_attack(profile, run)
+    solo.retreat(profile, run, "poison-needle-retreat")
 end)
 
 print("All solo-run integration tests passed.")

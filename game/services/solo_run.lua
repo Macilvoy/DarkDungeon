@@ -28,6 +28,10 @@ function M.move(session, room_id)
     local room = expedition.move(session, room_id)
     session.defeated_enemies = session.defeated_enemies or {}
     session.combat = room.enemy and not session.defeated_enemies[room_id] and combat.new(room.enemy) or nil
+    if session.combat and session.pending_statuses then
+        for status_id, effect in pairs(session.pending_statuses) do session.combat.statuses[status_id] = effect end
+        session.pending_statuses = {}
+    end
     return room, session.combat
 end
 function M.discover(session)
@@ -166,12 +170,16 @@ function M.resolve_hazard(profile, session, action)
     if not hazard then return { status = state or "resolved", damage = 0 } end
     if action == "disarm" then return { status = "disarmed", damage = 0 } end
     local character = character_for(profile, session.character_id)
+    if hazard.status then
+        session.pending_statuses = session.pending_statuses or {}
+        session.pending_statuses[hazard.status.id] = { damage = hazard.status.damage, turns = hazard.status.turns }
+    end
     local damage = characters.apply_environmental_damage(character, hazard.damage)
     local death_result
     if character.health == 0 then
         death_result = expedition.character_died(profile, session, "hazard-" .. session.id, "Killed by " .. hazard.name)
     end
-    return { status = death_result and "dead" or "triggered", damage = damage, death_result = death_result }
+    return { status = death_result and "dead" or "triggered", damage = damage, pending_status = hazard.status and hazard.status.id or nil, death_result = death_result }
 end
 function M.collect_room_loot(session)
     assert(session.state == "active", "expedition is not active")
