@@ -101,4 +101,30 @@ test("injuries reduce maximum health until treated at the hub", function()
     profiles.validate(profile)
 end)
 
+test("Blacksmith, Infirmary, and Recruitment Hall upgrades apply their discounts", function()
+    local hub = require "game.services.hub"
+    local recruitment = require "game.services.recruitment"
+    local profile = profiles.new()
+    local smith_cost, smith_level = hub.upgrade_facility(profile, "blacksmith")
+    assert(smith_cost == 50 and smith_level == 1)
+    assert(hub.buy_item(profile, "bandage", 2) == 18)
+    assert(profile.inventory.bandage == 2 and profile.gold == 32)
+
+    local infirmary_profile = profiles.new()
+    local hero = profiles.recruit(infirmary_profile, "Mara", "knight")
+    hero.health = 5
+    characters.add_injury(hero, "wounded")
+    assert(hub.upgrade_facility(infirmary_profile, "infirmary") == 50)
+    assert(hub.treat_injury(infirmary_profile, hero.id, "wounded") == 27)
+    assert(infirmary_profile.gold == 23 and hero.stats.max_health == 32)
+
+    local recruitment_profile = profiles.new()
+    local candidates = recruitment.get_candidates(recruitment_profile)
+    recruitment.recruit_candidate(recruitment_profile, candidates[1].id)
+    assert(hub.upgrade_facility(recruitment_profile, "recruitment_hall") == 50)
+    local remaining = recruitment.get_candidates(recruitment_profile)
+    assert(recruitment.recruit_candidate(recruitment_profile, remaining[1].id) ~= nil)
+    assert(recruitment_profile.gold == 5, "Recruitment Hall should reduce the later hire cost to 45 gold")
+end)
+
 print("All hub workflow tests passed.")

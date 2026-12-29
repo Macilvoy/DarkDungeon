@@ -40,7 +40,7 @@ The hub is the persistent management space. Its initial functions:
 - Equip weapons, armor, accessories, and consumables.
 - Train or improve characters.
 - Manage storage and expedition resources.
-- Upgrade facilities as the progression system expands.
+- Upgrade the Training Hall, Blacksmith, Infirmary, and Recruitment Hall to improve training costs, equipment/supply prices, injury treatment, and recruitment costs. Facility effects are provisional and should remain readable and modest.
 - Visit a memorial for fallen adventurers.
 - Select solo or multiplayer expedition.
 

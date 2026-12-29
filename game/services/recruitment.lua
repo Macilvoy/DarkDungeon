@@ -1,6 +1,7 @@
 local classes = require "game.domain.classes"
 local profiles = require "game.services.profile"
 local traits = require "game.domain.traits"
+local hub = require "game.services.hub"
 local M = {}
 local MAX_ROSTER_SIZE = 8
 local RECRUITMENT_COST = 50
@@ -32,7 +33,7 @@ function M.get_candidates(profile)
     if profiles.roster_count(profile) >= MAX_ROSTER_SIZE then return {} end
     if type(profile.recruitment_candidates) ~= "table" then profile.recruitment_candidates = {} end
     if #profile.recruitment_candidates == 0 then generate(profile) end
-    local cost = #profile.roster == 0 and 0 or RECRUITMENT_COST
+    local cost = #profile.roster == 0 and 0 or math.max(1, math.floor(RECRUITMENT_COST * (1 - hub.recruitment_discount(profile))))
     local result = {}
     for _, candidate in ipairs(profile.recruitment_candidates) do
         local trait = assert(traits.get(candidate.trait_id), "candidate trait definition missing")
