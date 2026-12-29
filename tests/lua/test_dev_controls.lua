@@ -71,6 +71,23 @@ test("keyboard command adapter supports optional hazard handling and blocks inva
     assert(not pcall(controls.execute, app, "unknown"))
 end)
 
+
+test("player-facing recruitment selects one of the offered class candidates", function()
+    local stored
+    local adapter = { save = function(key, value) stored = copy(value); return true end, load = function() return copy(stored) end }
+    local app = application.new(adapter)
+    local status = controls.status(app)
+    local candidates = application.recruitment_candidates(app)
+    assert(#candidates == 3)
+    assert(string.find(status, "candidate=" .. candidates[1].id, 1, true))
+    local result = controls.execute(app, "recruit_candidate:" .. candidates[2].id)
+    assert(result:match("Recruited"))
+    assert(app.profile.roster[1].class_id == candidates[2].class_id)
+    assert(application.hub_workflow(app).state == "prepared")
+    local refreshed = controls.status(app)
+    assert(not string.find(refreshed, "candidate=" .. candidates[2].id, 1, true))
+end)
+
 print("All debug control flow tests passed.")
 
 test("keyboard class ability command works in an active encounter", function()
