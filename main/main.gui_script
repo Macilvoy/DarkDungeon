@@ -138,9 +138,13 @@ function init(self)
     label(self, "objective2", 1028, 480, "adventurer.", palette.muted, 0.65)
     label(self, "enemy", 1028, 414, "NO KNOWN THREAT", palette.muted, 0.65)
     label(self, "intent", 1028, 384, "", palette.danger, 0.65)
-    label(self, "conditions", 1028, 330, "CONDITIONS", palette.gold, 0.7)
-    label(self, "condition_detail", 1028, 300, "None recorded", palette.muted, 0.62)
-    label(self, "loot", 1028, 244, "", palette.parchment, 0.62)
+    label(self, "enemy_health", 1028, 354, "", palette.muted, 0.62)
+    label(self, "conditions", 1028, 315, "CONDITIONS", palette.gold, 0.7)
+    label(self, "condition_detail", 1028, 285, "None recorded", palette.muted, 0.62)
+    label(self, "objectives_heading", 1028, 235, "OBJECTIVES", palette.gold, 0.7)
+    label(self, "objectives_detail", 1028, 205, "No active objective", palette.muted, 0.6)
+    label(self, "loot", 1028, 155, "", palette.parchment, 0.62)
+    label(self, "feedback", 640, 645, "The company awaits its first contract.", palette.parchment, 0.62)
 
     box(self, "footer", 640, 48, 1280, 96, palette.panel)
     box(self, "footer_rule", 640, 96, 1280, 2, palette.edge)
@@ -158,7 +162,14 @@ function on_message(self, message_id, message, sender)
     local state = parse(self.latest_status)
     local hero_name, hero_class, hp, max_hp = string.match(state.adventurer or "", "^([^%(]+)%(([^,]+),.-%) HP (%d+)/(%d+)")
     local room = string.match(state.expedition or "", "room=(.+)$") or ""
-    local enemy_name, enemy_hp, enemy_intent = string.match(state.enemy or "", "^([^H]+) HP (%d+) intent=([^ ]+)")
+    local enemy_name, enemy_hp, enemy_intent, enemy_state = string.match(state.enemy or "", "^(.+) HP (%d+) intent=([^ ]+) state=(.+)$")
+    local objective_lines = {}
+    for line in string.gmatch(self.latest_status, "[^\\n]+") do
+        local objective, complete = string.match(line, "^objective=([^ ]+) complete=(%a+)$")
+        if objective then
+            table.insert(objective_lines, string.upper(string.gsub(objective, "_", " ")) .. (complete == "true" and "  [DONE]" or "  [OPEN]"))
+        end
+    end
     local conditions = {}
     for line in string.gmatch(self.latest_status, "[^\n]+") do
         if string.match(line, "^injury=") then table.insert(conditions, string.upper(string.gsub(line, "^injury=", ""))) end
@@ -183,6 +194,9 @@ function on_message(self, message_id, message, sender)
     set(self, "objective2", state.expedition and "Extraction is not guaranteed." or "The dead do not return.")
     set(self, "enemy", enemy_name and string.upper(enemy_name) or "NO KNOWN THREAT")
     set(self, "intent", enemy_intent and ("INTENT: " .. string.upper(enemy_intent)) or "")
+    set(self, "enemy_health", enemy_hp and ("THREAT VITALITY  " .. enemy_hp .. (enemy_state and ("  /  " .. string.upper(enemy_state)) or "")) or "")
+    set(self, "objectives_detail", #objective_lines > 0 and table.concat(objective_lines, "\\n") or (state.expedition and "Explore, survive, extract." or "No active objective"))
+    set(self, "feedback", message.feedback or "The company awaits its first contract.")
     set(self, "conditions", #conditions > 0 and "CONDITIONS" or "CONDITIONS")
     set(self, "condition_detail", #conditions > 0 and table.concat(conditions, ", ") or "None recorded")
     local supplies = {}
