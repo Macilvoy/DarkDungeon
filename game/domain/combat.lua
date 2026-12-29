@@ -1,5 +1,5 @@
 local M = {}
-local INTENT_MULTIPLIER = { strike = 1, heavy_strike = 1.5, aimed_shot = 1.5 }
+local INTENT_MULTIPLIER = { strike = 1, heavy_strike = 1.5, aimed_shot = 1.5, poison_shot = 1.25 }
 local function copy_sequence(sequence)
     if type(sequence) ~= "table" then return nil end
     local result = {}
@@ -66,6 +66,8 @@ function M.enemy_attack(encounter, character, armor_bonus)
     encounter.statuses = encounter.statuses or {}
     if intent == "aimed_shot" and not guarded and damage > 0 and character.health > 0 then
         encounter.statuses.bleeding = { damage = 1, turns = 2 }
+    elseif intent == "poison_shot" and not guarded and damage > 0 and character.health > 0 then
+        encounter.statuses.poison = { damage = 1, turns = 3 }
     end
     advance_intent(encounter)
     encounter.state = character.health == 0 and "player_down" or "player_turn"
@@ -73,19 +75,26 @@ function M.enemy_attack(encounter, character, armor_bonus)
 end
 function M.tick_statuses(encounter, character)
     encounter.statuses = encounter.statuses or {}
-    local effect = encounter.statuses.bleeding
-    if not effect then return 0 end
-    local damage = math.min(character.health, effect.damage or 1)
-    character.health = math.max(0, character.health - damage)
-    effect.turns = (effect.turns or 1) - 1
-    if effect.turns <= 0 then encounter.statuses.bleeding = nil end
-    encounter.log = encounter.log or {}
-    table.insert(encounter.log, { actor = "status", effect = "bleeding", damage = damage, remaining = effect.turns })
-    if character.health == 0 then
-        character.condition = "critical"
-        encounter.state = "player_down"
+    local total_damage, lethal_status = 0, nil
+    for _, status_id in ipairs({ "bleeding", "poison" }) do
+        local effect = encounter.statuses[status_id]
+        if effect then
+            local damage = math.min(character.health, effect.damage or 1)
+            character.health = math.max(0, character.health - damage)
+            total_damage = total_damage + damage
+            effect.turns = (effect.turns or 1) - 1
+            if effect.turns <= 0 then encounter.statuses[status_id] = nil end
+            encounter.log = encounter.log or {}
+            table.insert(encounter.log, { actor = "status", effect = status_id, damage = damage, remaining = effect.turns })
+            if character.health == 0 then
+                character.condition = "critical"
+                encounter.state = "player_down"
+                lethal_status = status_id
+                break
+            end
+        end
     end
-    return damage
+    return total_damage, lethal_status
 end
 function M.clear_status(encounter, status_id)
     if not encounter then return false end
