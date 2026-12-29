@@ -67,3 +67,15 @@ All details are generated from tintable fallback-texture GUI nodes. They are int
 When no expedition is active, the central scene now presents a separate refuge hall rather than reusing the dungeon corridor. Its placeholder composition includes a stone arch, banners, hearth, weapon rack, and training dummy. Starting an expedition switches back to the room-specific corridor; an active encounter switches to the full-body combat silhouettes.
 
 This is a visual state change only. Recruitment, roster, training, equipment, facilities, and memorial actions remain in their existing service layer and are not yet wired to clickable production UI.
+
+
+## Portrait-first presentation correction
+
+The game's reference canvas is now portrait 9:16 (720×1280). The HUD and world composition have been rebuilt for a narrow, tall viewport rather than squeezing a desktop three-column layout into a phone screen:
+- The title and company summary sit at the top.
+- The refuge/corridor/encounter occupies the central vertical stage.
+- The next-step journal and prototype controls are grouped below it.
+- Exploration remains first-person with no visible hands; combat keeps full-body figure placeholders.
+- The 2×2 fallback texture remains only a tintable layout placeholder, not finished environment art.
+
+This is a first portrait layout pass. It still needs runtime review at browser and mobile viewport sizes, and the current controls remain keyboard prototype controls rather than touch-ready production UI.
