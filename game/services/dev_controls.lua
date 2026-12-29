@@ -35,6 +35,7 @@ function M.status(app)
         table.insert(lines, "expedition=" .. run.id .. " room=" .. room.name)
         table.insert(lines, "room_id=" .. run.room_id)
         table.insert(lines, "is_exit=" .. tostring(room.exit == true or run.room_id == require("game.domain.dungeons").get(run.dungeon_id).exit_room))
+        table.insert(lines, "has_crypt_key=" .. tostring((run.loot and (run.loot.crypt_key or 0) > 0) == true))
         local exits = {}
         for _, room_id in ipairs(room.connections or {}) do table.insert(exits, room_id) end
         table.sort(exits)
