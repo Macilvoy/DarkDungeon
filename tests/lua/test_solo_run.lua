@@ -148,6 +148,33 @@ test("Bone Archer can telegraph a brace that halves the next player hit", functi
     profiles.validate(profile)
 end)
 
+test("Bone Archer barbed shot applies bleeding that ticks and expires", function()
+    local profile = profiles.new()
+    local hero = profiles.recruit(profile, "Ilya", "knight")
+    hero.health = hero.stats.max_health + 40
+    local run = solo.start(profile, hero.id, "catacombs")
+    solo.move(run, "ossuary")
+    for _ = 1, 3 do
+        solo.defend(run)
+        solo.enemy_attack(profile, run)
+    end
+    assert(run.combat.enemy.intent == "barbed_shot")
+    solo.defend(run)
+    local _, state, _, intent = solo.enemy_attack(profile, run)
+    assert(intent == "barbed_shot" and state == "player_turn")
+    assert(#hero.status_effects == 1)
+    assert(hero.status_effects[1].id == "bleeding" and hero.status_effects[1].ticks_remaining == 2)
+    local health_before = hero.health
+    solo.defend(run)
+    solo.enemy_attack(profile, run)
+    assert(hero.health < health_before and hero.status_effects[1].ticks_remaining == 1)
+    local after_first_tick = hero.health
+    solo.defend(run)
+    solo.enemy_attack(profile, run)
+    assert(hero.health < after_first_tick and #hero.status_effects == 0)
+    profiles.validate(profile)
+end)
+
 test("triggered Ossuary hazard can cause permanent death", function()
     local profile = profiles.new()
     local hero = profiles.recruit(profile, "Oren", "rogue")
