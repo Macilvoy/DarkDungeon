@@ -22,6 +22,7 @@ local palette = {
 local function box(self, id, x, y, width, height, tint)
     local node = gui.new_box_node(vmath.vector3(x, y, 0), vmath.vector3(width, height, 0))
     gui.set_texture(node, "fallback")
+    gui.play_flipbook(node, "T_Fallback")
     gui.set_color(node, tint or palette.panel)
     self.nodes[id] = node
     return node
