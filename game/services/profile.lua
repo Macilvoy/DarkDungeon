@@ -2,7 +2,7 @@ local character = require "game.domain.character"
 local items = require "game.domain.items"
 local classes = require "game.domain.classes"
 local M = {}
-local SAVE_VERSION = 8
+local SAVE_VERSION = 9
 local function copy_value(value)
     if type(value) ~= "table" then return value end
     local result = {}
@@ -115,6 +115,12 @@ function M.validate(profile)
         ids[entry.id] = true
         assert(entry.status == "available" or entry.status == "deployed" or entry.status == "dead", "invalid character status")
         assert(type(entry.history) == "table", "character history is missing")
+        assert(type(entry.status_effects) == "table", "character status effects are missing")
+        for _, effect in ipairs(entry.status_effects) do
+            assert(type(effect.id) == "string" and effect.id ~= "", "invalid character status effect id")
+            assert(type(effect.damage) == "number" and effect.damage > 0 and effect.damage == math.floor(effect.damage), "invalid character status effect damage")
+            assert(type(effect.ticks_remaining) == "number" and effect.ticks_remaining > 0 and effect.ticks_remaining == math.floor(effect.ticks_remaining), "invalid character status effect duration")
+        end
     end
     for _, record in ipairs(profile.memorial) do
         assert(type(record.id) == "string" and type(record.name) == "string", "invalid memorial record")
