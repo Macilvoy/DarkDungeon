@@ -122,6 +122,7 @@ test("keyboard prototype can launch and complete the Drowned Chapel boss objecti
         controls.execute(app, "attack")
         if app.active_run.combat.state == "enemy_turn" then controls.execute(app, "enemy") end
     end
+    controls.execute(app, "discover")
     controls.execute(app, "sanctuary")
     while app.active_run.combat.state ~= "won" do
         controls.execute(app, "attack")

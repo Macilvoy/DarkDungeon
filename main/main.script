@@ -27,6 +27,7 @@ function init(self)
         [hash("enemy")] = "enemy",
         [hash("bandage")] = "bandage",
         [hash("loot")] = "loot",
+        [hash("discover")] = "discover",
         [hash("disarm")] = "disarm",
         [hash("trigger")] = "trigger",
         [hash("door")] = "door",

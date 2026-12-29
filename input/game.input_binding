@@ -15,6 +15,7 @@ key_trigger { input: KEY_G action: "guard" }
 key_trigger { input: KEY_E action: "enemy" }
 key_trigger { input: KEY_H action: "bandage" }
 key_trigger { input: KEY_L action: "loot" }
+key_trigger { input: KEY_J action: "discover" }
 key_trigger { input: KEY_D action: "disarm" }
 key_trigger { input: KEY_F action: "trigger" }
 key_trigger { input: KEY_O action: "door" }

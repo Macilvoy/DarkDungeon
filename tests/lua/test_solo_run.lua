@@ -528,6 +528,7 @@ test("Drowned Chapel supports a complete solo expedition with two encounters and
         if run.combat.state == "enemy_turn" then solo.enemy_attack(profile, run) end
     end
     assert(run.state == "active" and run.objectives.defeat_bell_keeper == true)
+    solo.discover(run)
     solo.collect_room_loot(run)
     solo.move(run, "sanctuary")
     while run.state == "active" and run.combat.state ~= "won" do

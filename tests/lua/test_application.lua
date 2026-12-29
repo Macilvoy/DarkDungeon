@@ -381,6 +381,7 @@ test("Drowned Chapel boss and bell progress survive application reload", functio
         application.player_attack(app)
         if app.active_run.combat.state == "enemy_turn" then application.enemy_attack(app) end
     end
+    application.discover(app)
     application.move(app, "sanctuary")
     while app.active_run.combat.state ~= "won" do
         application.player_attack(app)
