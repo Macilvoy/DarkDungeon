@@ -410,7 +410,7 @@ test("class abilities provide distinct once-per-encounter combat choices", funct
 
     local cleric_profile = profiles.new()
     local cleric = profiles.recruit(cleric_profile, "Ilya", "cleric")
-    cleric.health = cleric.health - 6
+    cleric.health = cleric.health - 7
     local cleric_run = solo.start(cleric_profile, cleric.id, "catacombs")
     solo.move(cleric_run, "crypt")
     cleric_run.combat.statuses.bleeding = { damage = 1, turns = 2 }
