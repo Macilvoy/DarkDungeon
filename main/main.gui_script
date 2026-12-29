@@ -49,8 +49,14 @@ local function build_corridor(self)
             texture_box(p.right - p.side / 2, (p.top + p.bottom) / 2, p.side, height, "Brick_01-Layer_1-Right-64x256", tint, z),
             texture_box(mid, p.top - p.cap / 2, width, p.cap, "Brick_01-Layer_1-Top-256x64", tint, z),
             texture_box(mid, p.bottom + p.cap / 2, width, p.cap, "Brick_01-Layer_1_Bottom-256x64", tint, z),
-            texture_box(mid, (p.top + p.bottom) / 2, math.max(24, width - p.side * 2), math.max(24, height - p.cap * 2), "Brick_01-Layer_1_Center-128x128", vmath.vector4(0.28, 0.27, 0.25, 1), z - 0.01),
         }
+        -- Only the deepest wall closes the passage; the two nearer arches
+        -- leave their openings clear so the next layer remains visible.
+        if i == #levels then
+            table.insert(nodes, texture_box(mid, (p.top + p.bottom) / 2,
+                math.max(24, width - p.side * 2), math.max(24, height - p.cap * 2),
+                "Brick_01-Layer_1_Center-128x128", vmath.vector4(0.28, 0.27, 0.25, 1), z - 0.01))
+        end
         for _, node in ipairs(nodes) do table.insert(self.corridor_nodes, node) end
     end
     -- The far opening is kept dark so the player's eye is drawn down the hall.
@@ -82,12 +88,11 @@ local function set_corridor_surface(self, cave)
             "Brick_01-Layer_1_Center-128x128",
         }
     end
-    local frame_index = 1
     for i, node in ipairs(self.corridor_nodes) do
-        if i <= 15 then
-            gui.play_flipbook(node, frames[frame_index])
-            frame_index = frame_index + 1
-            if frame_index > 5 then frame_index = 1 end
+        if i <= 12 then
+            gui.play_flipbook(node, frames[((i - 1) % 4) + 1])
+        elseif i == 13 then
+            gui.play_flipbook(node, frames[5])
         end
     end
 end
@@ -245,7 +250,8 @@ function init(self)
     self.hero = label(self, 38, 1038, "NO ADVENTURER", C.text, 0.92)
     self.vitality = label(self, 38, 995, "RECRUIT YOUR FIRST COMPANION", C.gold, 0.58)
 
-    box(self, 360, 650, 660, 580, C.panel)
+    local scene_backdrop = box(self, 360, 650, 660, 580, C.panel)
+    gui.set_position(scene_backdrop, vmath.vector3(360, 650, -0.6))
     build_corridor(self)
     local scene_shade = box(self, 360, 650, 660, 580, vmath.vector4(0.025, 0.027, 0.032, 0.34))
     box(self, 360, 925, 660, 2, C.line)
