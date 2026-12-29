@@ -8,7 +8,7 @@ local LOADOUTS = {
     { id = "rusty_sword_leather", items = { "rusty_sword", "leather_armor" } },
     { id = "iron_sword_leather", items = { "iron_sword", "leather_armor" } },
 }
-local ENCOUNTERS = { "crypt", "ossuary" }
+local ENCOUNTERS = { "crypt", "ossuary", "cells" }
 local HEALTH_RATIOS = { 1, 0.5, 0.25 }
 local BANDAGE_COUNTS = { 0, 1, 2 }
 local ANTIDOTE_COUNTS = { 0, 1 }
