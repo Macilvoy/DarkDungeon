@@ -2,7 +2,7 @@ local character = require "game.domain.character"
 local items = require "game.domain.items"
 local classes = require "game.domain.classes"
 local M = {}
-local SAVE_VERSION = 10
+local SAVE_VERSION = 11
 local function copy_value(value)
     if type(value) ~= "table" then return value end
     local result = {}
@@ -15,7 +15,7 @@ end
 function M.new()
     return { version = SAVE_VERSION, next_character_id = 1, next_expedition_id = 1, roster = {}, memorial = {},
         inventory = { bandage = 2, rusty_sword = 1, leather_armor = 1 }, gold = 100, expedition_results = {},
-        recruitment_cycle = 0, recruitment_candidates = {}, economy_transactions = {} }
+        recruitment_cycle = 0, recruitment_candidates = {}, economy_transactions = {}, facilities = { training_hall = 0 } }
 end
 function M.roster_count(profile)
     local count = 0
@@ -100,6 +100,8 @@ function M.validate(profile)
     assert(type(profile.recruitment_cycle) == "number" and profile.recruitment_cycle >= 0 and profile.recruitment_cycle == math.floor(profile.recruitment_cycle), "invalid recruitment cycle")
     assert(type(profile.recruitment_candidates) == "table", "invalid recruitment candidates")
     assert(type(profile.economy_transactions) == "table", "invalid economy transaction ledger")
+    assert(type(profile.facilities) == "table", "invalid facility state")
+    assert(type(profile.facilities.training_hall) == "number" and profile.facilities.training_hall >= 0 and profile.facilities.training_hall <= 2 and profile.facilities.training_hall == math.floor(profile.facilities.training_hall), "invalid training hall level")
     for operation_id, transaction in pairs(profile.economy_transactions) do
         assert(type(operation_id) == "string" and operation_id:match("%S"), "invalid economy operation id")
         assert(type(transaction) == "table" and type(transaction.kind) == "string" and type(transaction.request) == "table", "invalid economy transaction")

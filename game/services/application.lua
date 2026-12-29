@@ -84,16 +84,18 @@ local function economy_transaction(app, operation_id, kind, request, callback)
     local ledger = app.profile.economy_transactions
     local previous = ledger[operation_id]
     if previous then
-        assert(previous.kind == kind and previous.request.item_id == request.item_id
-            and previous.request.amount == request.amount
-            and previous.request.character_id == request.character_id
-            and previous.request.stat == request.stat,
-            "economy operation id was already used for a different request")
+        assert(previous.kind == kind, "economy operation id was already used for a different request")
+        for key, value in pairs(request) do assert(previous.request[key] == value, "economy operation id was already used for a different request") end
+        for key, value in pairs(previous.request) do assert(request[key] == value, "economy operation id was already used for a different request") end
         return previous.result
     end
     local result = callback()
     ledger[operation_id] = { kind = kind, request = copy(request), result = result }
     return result
+end
+
+function M.upgrade_facility(app, facility_id, operation_id)
+    return mutate(app, function() hub_available(app); return economy_transaction(app, operation_id, "upgrade_facility", { facility_id = facility_id }, function() return hub.upgrade_facility(app.profile, facility_id) end) end)
 end
 
 function M.train(app, character_id, stat, operation_id)
