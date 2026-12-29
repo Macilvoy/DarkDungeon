@@ -302,6 +302,12 @@ local function render_expeditions(self, s)
     end
 end
 
+local function tracked_box(self, x, y, w, h, color, z)
+    local node = box(x, y, w, h, color, z)
+    table.insert(self.screen_nodes, node)
+    return node
+end
+
 local function action_button(self, index, title, command, tint)
     local col = (index - 1) % 2
     local row = math.floor((index - 1) / 2)
@@ -310,8 +316,8 @@ end
 
 local function render_combat(self, s, enemy_name, enemy_hp, intent, enemy_state)
     -- Combat is its own composition: the corridor is hidden and the combatants occupy the stage.
-    box(360, 790, 680, 620, vmath.vector4(0.035, 0.028, 0.026, 1), -0.15)
-    box(360, 505, 720, 470, vmath.vector4(0.018, 0.018, 0.02, 1), -0.14)
+    tracked_box(self, 360, 790, 680, 620, vmath.vector4(0.035, 0.028, 0.026, 1), -0.15)
+    tracked_box(self, 360, 505, 720, 470, vmath.vector4(0.018, 0.018, 0.02, 1), -0.14)
     local hero_head = gui.new_pie_node(vmath.vector3(235, 835, 0.02), vmath.vector3(76, 82, 0))
     gui.set_color(hero_head, vmath.vector4(0.55, 0.48, 0.36, 1))
     table.insert(self.screen_nodes, hero_head)
@@ -331,14 +337,16 @@ local function render_combat(self, s, enemy_name, enemy_hp, intent, enemy_state)
     add_label(self, 360, 1110, "ENCOUNTER", C.gold, 1.05, gui.PIVOT_CENTER)
     add_label(self, 360, 1065, string.upper(enemy_name or "HOSTILE PRESENCE") .. "  ·  " .. tostring(enemy_hp or "?") .. " HP", C.text, 0.72, gui.PIVOT_CENTER)
     add_label(self, 360, 1025, "INTENT  ·  " .. string.upper(intent or "UNKNOWN"), C.gold, 0.62, gui.PIVOT_CENTER)
-    box(360, 260, 700, 390, C.panel, -0.02)
+    tracked_box(self, 360, 260, 700, 390, C.panel, -0.02)
     add_label(self, 360, 430, enemy_state == "player_turn" and "YOUR TURN" or "ENEMY TURN", C.gold, 0.9, gui.PIVOT_CENTER)
     if enemy_state == "player_turn" then
         action_button(self, 1, "ATTACK", "attack", C.red)
         action_button(self, 2, "CLASS ABILITY", "ability")
         action_button(self, 3, "GUARD", "guard")
         action_button(self, 4, "BANDAGE", "bandage")
-        if s.enemy and string.find(s.enemy, "poison", 1, true) then action_button(self, 5, "ANTIDOTE", "use_antidote") end
+        for _, item in ipairs(s.inventory) do
+            if string.find(item, "antidote", 1, true) then action_button(self, 5, "ANTIDOTE", "use_antidote") end
+        end
     elseif enemy_state == "enemy_turn" then
         action_button(self, 1, "RESOLVE ENEMY TURN", "enemy", C.red)
     end
@@ -348,7 +356,7 @@ local function render_exploration(self, s, room_id, room_name)
     set_corridor(self, true, true)
     add_label(self, 360, 1110, string.upper(room_name or "UNKNOWN CHAMBER"), C.gold, 1.05, gui.PIVOT_CENTER)
     add_label(self, 360, 1065, "EXPLORATION  ·  " .. string.upper(room_id or ""), C.text, 0.68, gui.PIVOT_CENTER)
-    box(360, 255, 720, 500, C.bg, -0.02)
+    tracked_box(self, 360, 255, 720, 500, C.bg, -0.02)
     add_button(self, 190, 465, 300, 62, "ROOM ACTIONS", "expedition_tab:room", self.expedition_tab ~= "travel" and C.green or C.panel_alt)
     add_button(self, 530, 465, 300, 62, "TRAVEL", "expedition_tab:travel", self.expedition_tab == "travel" and C.green or C.panel_alt)
     if self.expedition_tab == "travel" then
