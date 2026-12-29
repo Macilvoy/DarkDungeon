@@ -358,8 +358,12 @@ local function render_exploration(self, s, room_id, room_name)
     local hazard_state = string.match(s.hazard or "", "state=([^ ]+)")
     if hazard_state == "armed" then self.expedition_tab = "room" end
     add_button(self, 190, 465, 300, 62, "ROOM ACTIONS", "expedition_tab:room", self.expedition_tab ~= "travel" and C.green or C.panel_alt)
-    if hazard_state ~= "armed" then
+    local forward_count = 0
+    for _ in string.gmatch(s.forward_exits or "", "[^,]+") do forward_count = forward_count + 1 end
+    if hazard_state ~= "armed" and forward_count > 0 then
         add_button(self, 530, 465, 300, 62, "GO FORWARD", "expedition_tab:travel", self.expedition_tab == "travel" and C.green or C.panel_alt)
+    elseif hazard_state ~= "armed" then
+        add_label(self, 530, 465, "DUNGEON END", C.gold, 0.7, gui.PIVOT_CENTER)
     else
         add_label(self, 530, 465, "TRAVEL LOCKED · RESOLVE HAZARD", C.muted, 0.62, gui.PIVOT_CENTER)
     end
