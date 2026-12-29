@@ -122,6 +122,18 @@ test("version seven active expeditions migrate discovery objective progress", fu
     assert(loaded.active_expedition.objectives.discover_ossuary == true)
     assert(adapter.primary.version == 8 and adapter.backup.version == 7)
 end)
+test("version eight profiles migrate persistent character conditions", function()
+    local old = profiles.new()
+    old.version = 8
+    local hero = profiles.recruit(old, "Ilya", "knight")
+    hero.status_effects = nil
+    local adapter = adapter_for(old, nil)
+    local loaded = saves.load(adapter)
+    assert(loaded.version == 9)
+    assert(type(loaded.roster[1].status_effects) == "table")
+    assert(#loaded.roster[1].status_effects == 0)
+    assert(adapter.primary.version == 9 and adapter.backup.version == 8)
+end)
 test("corrupt primary profile recovers from a valid backup", function()
     local backup = profiles.new()
     backup.version = 1
