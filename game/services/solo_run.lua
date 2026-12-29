@@ -45,9 +45,9 @@ end
 local function apply_player_turn_status(profile, session)
     local encounter = session.combat
     local character = character_for(profile, session.character_id)
-    combat.tick_statuses(encounter, character)
+    local _, lethal_status = combat.tick_statuses(encounter, character)
     if character.health == 0 then
-        session.death_result = expedition.character_died(profile, session, "status-" .. session.id, "Died from bleeding")
+        session.death_result = expedition.character_died(profile, session, "status-" .. session.id, "Died from " .. tostring(lethal_status or "status"))
         return false
     end
     return true
@@ -113,6 +113,20 @@ function M.use_bandage(profile, session)
         session.combat.state = "enemy_turn"
     end
     return healed
+end
+function M.use_antidote(profile, session)
+    assert(session.state == "active", "expedition is not active")
+    local character = character_for(profile, session.character_id)
+    assert(character.health > 0, "a dead character cannot use items")
+    local encounter = assert(session.combat, "antidotes can only be used during combat")
+    assert(encounter.state == "player_turn", "cannot use a consumable outside the player's turn")
+    assert(encounter.statuses and encounter.statuses.poison, "character is not poisoned")
+    local count = profile.inventory.antidote or 0
+    assert(count > 0, "no antidotes available")
+    if count == 1 then profile.inventory.antidote = nil else profile.inventory.antidote = count - 1 end
+    combat.clear_status(encounter, "poison")
+    encounter.state = "enemy_turn"
+    return true
 end
 function M.open_door(profile, session, destination_room_id)
     assert(session.state == "active", "expedition is not active")

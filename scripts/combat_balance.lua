@@ -11,8 +11,9 @@ local LOADOUTS = {
 local ENCOUNTERS = { "crypt", "ossuary" }
 local HEALTH_RATIOS = { 1, 0.5, 0.25 }
 local BANDAGE_COUNTS = { 0, 1, 2 }
+local ANTIDOTE_COUNTS = { 0, 1 }
 
-local function run_scenario(class_id, encounter_room, loadout, health_ratio, bandages, scenario_id)
+local function run_scenario(class_id, encounter_room, loadout, health_ratio, bandages, antidotes, scenario_id)
     local profile = profiles.new()
     local hero = profiles.recruit(profile, "Balance " .. class_id, class_id)
     for _, item_id in ipairs(loadout.items) do
@@ -21,13 +22,17 @@ local function run_scenario(class_id, encounter_room, loadout, health_ratio, ban
     end
     hero.health = math.max(1, math.floor(hero.stats.max_health * health_ratio))
     profile.inventory.bandage = bandages
+    profile.inventory.antidote = antidotes
     local run = solo.start(profile, hero.id, "catacombs")
     solo.move(run, encounter_room)
     local actions, action_limit, defends = 0, 30, 0
     while run.state == "active" and run.combat.state ~= "won" and actions < action_limit do
         if run.combat.state == "player_turn" then
             local bleeding = run.combat.statuses and run.combat.statuses.bleeding
-            if profile.inventory.bandage > 0 and hero.health < hero.stats.max_health
+            local poisoned = run.combat.statuses and run.combat.statuses.poison
+            if poisoned and (profile.inventory.antidote or 0) > 0 then
+                solo.use_antidote(profile, run)
+            elseif profile.inventory.bandage > 0 and hero.health < hero.stats.max_health
                 and (bleeding or hero.health <= math.floor(hero.stats.max_health * 0.4)) then
                 solo.use_bandage(profile, run)
             elseif run.combat.enemy.intent ~= "strike" and hero.health <= math.floor(hero.stats.max_health * 0.7) then
@@ -49,10 +54,11 @@ local function run_scenario(class_id, encounter_room, loadout, health_ratio, ban
     profiles.validate(profile)
     return {
         class_id = class_id, encounter = encounter_room, loadout = loadout.id,
-        health_ratio = health_ratio, starting_bandages = bandages,
+        health_ratio = health_ratio, starting_bandages = bandages, starting_antidotes = antidotes,
         outcome = hero.status == "dead" and "death" or "survived",
         actions = actions, remaining_health = hero.health,
-        bandages_used = bandages - (profile.inventory.bandage or 0), defends = defends,
+        bandages_used = bandages - (profile.inventory.bandage or 0),
+        antidotes_used = antidotes - (profile.inventory.antidote or 0), defends = defends,
     }
 end
 
@@ -67,26 +73,31 @@ function M.run()
             for _, loadout in ipairs(LOADOUTS) do
                 for _, health_ratio in ipairs(HEALTH_RATIOS) do
                     for _, bandages in ipairs(BANDAGE_COUNTS) do
-                        scenario_id = scenario_id + 1
-                        local row = run_scenario(class_id, encounter_room, loadout, health_ratio, bandages, scenario_id)
-                        table.insert(report.rows, row)
-                        report.total = report.total + 1
-                        report.defends = report.defends + row.defends
-                        local class_stats = report.by_class[class_id]
-                        local encounter_stats = report.by_encounter[encounter_room]
-                        class_stats.total, encounter_stats.total = class_stats.total + 1, encounter_stats.total + 1
-                        class_stats.defends = class_stats.defends + row.defends
-                        encounter_stats.defends = encounter_stats.defends + row.defends
-                        if row.outcome == "survived" then
-                            report.wins = report.wins + 1
-                            class_stats.wins, encounter_stats.wins = class_stats.wins + 1, encounter_stats.wins + 1
-                        else
-                            report.deaths = report.deaths + 1
-                            class_stats.deaths, encounter_stats.deaths = class_stats.deaths + 1, encounter_stats.deaths + 1
+                        for _, antidotes in ipairs(ANTIDOTE_COUNTS) do
+                            scenario_id = scenario_id + 1
+                            local row = run_scenario(class_id, encounter_room, loadout, health_ratio, bandages, antidotes, scenario_id)
+                            table.insert(report.rows, row)
+                            report.total = report.total + 1
+                            report.defends = report.defends + row.defends
+                            local class_stats = report.by_class[class_id]
+                            local encounter_stats = report.by_encounter[encounter_room]
+                            class_stats.total = class_stats.total + 1
+                            encounter_stats.total = encounter_stats.total + 1
+                            class_stats.defends = class_stats.defends + row.defends
+                            encounter_stats.defends = encounter_stats.defends + row.defends
+                            if row.outcome == "survived" then
+                                report.wins = report.wins + 1
+                                class_stats.wins = class_stats.wins + 1
+                                encounter_stats.wins = encounter_stats.wins + 1
+                            else
+                                report.deaths = report.deaths + 1
+                                class_stats.deaths = class_stats.deaths + 1
+                                encounter_stats.deaths = encounter_stats.deaths + 1
+                            end
+                            report.max_actions = math.max(report.max_actions, row.actions)
+                            class_stats.max_actions = math.max(class_stats.max_actions, row.actions)
+                            encounter_stats.max_actions = math.max(encounter_stats.max_actions, row.actions)
                         end
-                        report.max_actions = math.max(report.max_actions, row.actions)
-                        class_stats.max_actions = math.max(class_stats.max_actions, row.actions)
-                        encounter_stats.max_actions = math.max(encounter_stats.max_actions, row.actions)
                     end
                 end
             end
@@ -107,16 +118,16 @@ function M.format_summary(report)
         table.insert(lines, string.format("%s | %d | %d | %d | %d | %d", class_id, row.total, row.wins, row.deaths, row.max_actions, row.defends))
     end
     table.insert(lines, string.format("TOTAL | %d | %d | %d | %d | %d", report.total, report.wins, report.deaths, report.max_actions, report.defends))
-    table.insert(lines, "Matrix: two encounters, five equipment loadouts, three starting-health levels, and zero to two bandages.")
+    table.insert(lines, "Matrix: two encounters, five equipment loadouts, three starting-health levels, zero to two bandages, and zero or one antidote.")
     return table.concat(lines, "\n")
 end
 
 function M.format_rows(report)
-    local lines = { "encounter,class,loadout,health_ratio,bandages,outcome,actions,remaining_health,bandages_used,defends" }
+    local lines = { "encounter,class,loadout,health_ratio,bandages,antidotes,outcome,actions,remaining_health,bandages_used,antidotes_used,defends" }
     for _, row in ipairs(report.rows) do
         table.insert(lines, table.concat({
-            row.encounter, row.class_id, row.loadout, tostring(row.health_ratio), tostring(row.starting_bandages),
-            row.outcome, tostring(row.actions), tostring(row.remaining_health), tostring(row.bandages_used), tostring(row.defends)
+            row.encounter, row.class_id, row.loadout, tostring(row.health_ratio), tostring(row.starting_bandages), tostring(row.starting_antidotes),
+            row.outcome, tostring(row.actions), tostring(row.remaining_health), tostring(row.bandages_used), tostring(row.antidotes_used), tostring(row.defends)
         }, ","))
     end
     return table.concat(lines, "\n")

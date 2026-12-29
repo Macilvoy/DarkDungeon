@@ -75,3 +75,6 @@ High-risk invariants: dead characters cannot be deployed; characters cannot be d
 
 
 Economy mutations may carry a caller-generated operation ID. The profile ledger stores the operation kind, request parameters, and result. Replaying the same ID and request returns the original result without applying a second purchase or training increment; reusing an ID for a different request is rejected. Callers that need retry safety must supply stable IDs.
+
+
+Combat status effects are stored on the active encounter and therefore resume with the expedition save. Bleeding and Poison tick at the start of the player's action; their distinct durations are explicit encounter data. Bandages clear Bleeding, while Antidotes clear Poison, and using either combat consumable yields the turn to the enemy.

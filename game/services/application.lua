@@ -160,6 +160,10 @@ function M.use_bandage(app)
     return mutate(app, function() return solo.use_bandage(app.profile, active_run(app)) end)
 end
 
+function M.use_antidote(app)
+    return mutate(app, function() return solo.use_antidote(app.profile, active_run(app)) end)
+end
+
 function M.open_door(app, destination_room_id)
     return mutate(app, function() return solo.open_door(app.profile, active_run(app), destination_room_id) end)
 end

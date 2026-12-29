@@ -193,6 +193,37 @@ test("Ossuary hazard disarm state survives application reload", function()
 end)
 
 
+test("antidote use and poison state survive application reload", function()
+    local stored
+    local adapter = { save = function(key, value) stored = copy(value); return true end, load = function() return copy(stored) end }
+    local app = application.new(adapter)
+    local candidates = application.recruitment_candidates(app)
+    local hero = application.recruit_candidate(app, candidates[2].id)
+    application.select_character(app, hero.id)
+    application.buy_item(app, "antidote", 1, "buy-antidote-001")
+    application.start_expedition(app, "catacombs")
+    application.move(app, "ossuary")
+    app.active_run.combat.enemy.health = 100
+    for _ = 1, 2 do application.defend(app); application.enemy_attack(app) end
+    assert(app.active_run.combat.enemy.intent == "brace")
+    application.player_attack(app)
+    application.enemy_attack(app)
+    assert(app.active_run.combat.enemy.intent == "poison_shot")
+    application.player_attack(app)
+    application.enemy_attack(app)
+    local resumed = application.new(adapter)
+    assert(resumed.active_run.combat.statuses.poison.turns == 3)
+    assert(application.use_antidote(resumed))
+    assert(resumed.active_run.combat.statuses.poison == nil)
+    assert(resumed.profile.inventory.antidote == nil)
+    resumed.active_run.combat.enemy.health = 1
+    resumed.active_run.combat.enemy.intent = "brace"
+    application.enemy_attack(resumed)
+    application.player_attack(resumed)
+    assert(resumed.active_run.combat.state == "won")
+    application.retreat(resumed, "application-antidote-retreat")
+end)
+
 test("failed persistence rolls back the in-memory profile mutation", function()
     local stored
     local fail = false
