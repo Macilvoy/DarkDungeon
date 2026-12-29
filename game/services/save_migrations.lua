@@ -18,6 +18,8 @@ local function migrate_to_v3(profile)
                 if not completed and run.combat and run.combat.state == "won" then
                     completed = run.combat.enemy and run.combat.enemy.id == definition.enemy_id or false
                 end
+            elseif definition.type == "collect_item" then
+                completed = (run.loot and run.loot[definition.item_id] or 0) >= (definition.count or 1)
             elseif definition.type == "discover_room" then
                 completed = run.discovered and run.discovered[definition.room_id] == true or false
             end

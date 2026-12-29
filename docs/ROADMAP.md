@@ -21,14 +21,15 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Permanent death, character history, and detailed memorial records.
 - [x] Versioned profile shape and persistence adapter boundary.
 - [x] Pure Lua regression tests wired into CI.
-- [x] Version 1 to version 8 save migration, including active expedition, recruitment, character-history, memorial, hazard, and discovery-objective state.
+- [x] Version 1 to version 7 save migration, including active expedition, recruitment, character-history, memorial, and hazard state.
 - [x] Primary/backup save recovery with explicit failure when both copies are invalid.
 - [ ] Character traits, injuries, abilities, and full progression balance.
 
 **Exit criteria:** recruitment, naming, equipment, progression, save/load, and irreversible death are covered by repeatable tests.
 
 ## Phase 2 — Hub and economy systems
-- [ ] Hub workflow state machine and selected character.
+- [x] Derived hub workflow state snapshot (recruitment, roster, prepared, expedition) and UI-facing action capabilities.
+- [x] Selected-character availability reflected in the hub workflow snapshot.
 - [x] Training actions and costs.
 - [x] Item storage and fixed-price item purchases.
 - [x] Consumable use and equipment-derived combat bonuses.
@@ -41,9 +42,8 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Initial data-driven Catacombs rooms and connections.
 - [x] Data-driven primary objective and extraction-gated objective reward for the Catacombs fixture.
 - [x] Optional Ossuary side branch with a Bone Archer encounter and iron-sword loot.
-- [x] Optional room-discovery objective with extraction-gated reward and migration of existing active runs.
-- [x] Optional room-discovery objective with extraction-gated reward and migration of existing active runs.
-- [ ] Additional objective types and further dungeon content.
+- [x] Additional objective type: recover a named item from an optional branch, with reward granted only after extraction.
+- [ ] Further dungeon content and additional objective types (rescue, interact, survive, boss, etc.).
 - [x] Room navigation and one-time discovery state.
 - [x] Initial enemy definition and encounter turn state.
 - [x] Basic player/enemy attack resolution; turn-based pacing remains provisional.
@@ -77,7 +77,8 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Roll back in-memory state when a save adapter reports failure.
 - [x] Complete local browser save/load and schema migration boundary.
 - [x] Deterministic combat simulation matrix covering both Catacombs encounters, all initial classes, five equipment loadouts, three starting-health levels, zero-to-two bandages, and a defensive response strategy (270 scenarios).
-- [ ] Accessibility and input behavior requirements.
+- [x] Keyboard-driven debug playthrough flow for recruitment, hub preparation, dungeon traversal, combat, loot, hazards, extraction, and retreat (temporary non-visual prototype).
+- [ ] Accessibility and production input behavior requirements.
 - [ ] Performance and failure-recovery checks.
 
 ## Phase 6 — Visuals, audio, and user experience (intentionally last)
@@ -97,4 +98,4 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [ ] Native mobile packaging and QA.
 
 ## Current next action
-Add status effects and further enemy patterns, then build a small playable command/input flow without final art. Keep all visual and audio production out of scope until Phase 6.
+Continue logic-only dungeon traps, status effects, and richer enemy behavior; then add a small playable command/input flow without final art. Keep all visual and audio production out of scope until Phase 6.

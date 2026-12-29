@@ -1,4 +1,18 @@
-key_trigger {
-  input: KEY_ESC
-  action: "quit"
-}
+key_trigger { input: KEY_ESC action: "quit" }
+key_trigger { input: KEY_R action: "recruit" }
+key_trigger { input: KEY_K action: "buy_kit" }
+key_trigger { input: KEY_S action: "start" }
+key_trigger { input: KEY_1 action: "crypt" }
+key_trigger { input: KEY_2 action: "ossuary" }
+key_trigger { input: KEY_3 action: "sanctum" }
+key_trigger { input: KEY_A action: "attack" }
+key_trigger { input: KEY_G action: "guard" }
+key_trigger { input: KEY_E action: "enemy" }
+key_trigger { input: KEY_H action: "bandage" }
+key_trigger { input: KEY_L action: "loot" }
+key_trigger { input: KEY_D action: "disarm" }
+key_trigger { input: KEY_F action: "trigger" }
+key_trigger { input: KEY_O action: "door" }
+key_trigger { input: KEY_X action: "extract" }
+key_trigger { input: KEY_T action: "retreat" }
+key_trigger { input: KEY_I action: "status" }

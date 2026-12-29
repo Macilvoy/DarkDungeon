@@ -28,7 +28,7 @@ end
 
 local function mutate(app, callback)
     local snapshot = copy(app.profile)
-    local ok, first, second, third = pcall(callback)
+    local ok, first, second, third, fourth = pcall(callback)
     if not ok then
         restore(app, snapshot)
         error(first)
@@ -39,7 +39,7 @@ local function mutate(app, callback)
         error(saved_ok and "profile save failed" or saved)
     end
     app.active_run = app.profile.active_expedition
-    return first, second, third
+    return first, second, third, fourth
 end
 
 function M.new(adapter)
@@ -114,9 +114,9 @@ end
 
 function M.enemy_attack(app)
     return mutate(app, function()
-        local damage, state, result = solo.enemy_attack(app.profile, active_run(app))
+        local damage, state, result, intent = solo.enemy_attack(app.profile, active_run(app))
         if result then app.profile.active_expedition = nil end
-        return damage, state, result
+        return damage, state, result, intent
     end)
 end
 
@@ -161,6 +161,10 @@ function M.retreat(app, operation_id)
         app.profile.active_expedition = nil
         return result
     end)
+end
+
+function M.hub_workflow(app)
+    return hub.workflow_snapshot(app.profile)
 end
 
 function M.memorial_entries(app)

@@ -1,0 +1,102 @@
+local application = require "game.services.application"
+local M = {}
+
+M.INSTRUCTIONS = {
+    "R recruit/select first available candidate",
+    "K buy a disarm kit (in the hub)",
+    "S start the Catacombs",
+    "1 move to the Flooded Crypt; 2 move to the Bone Ossuary; 3 move to the Sanctum",
+    "A attack; G guard; E resolve the enemy turn; H use a bandage",
+    "L collect room loot; D disarm a hazard; F trigger a hazard",
+    "O unlock the Sanctum door; X extract; T retreat; I print status; Esc quit",
+}
+
+function M.status(app)
+    local workflow = application.hub_workflow(app)
+    local hero
+    for _, entry in ipairs(app.profile.roster) do
+        if entry.id == (app.active_run and app.active_run.character_id or workflow.selected_character_id) then
+            hero = entry
+            break
+        end
+    end
+    local lines = {
+        "workflow=" .. workflow.state,
+        "gold=" .. tostring(app.profile.gold),
+        "roster=" .. tostring(require("game.services.profile").roster_count(app.profile)),
+    }
+    if hero then
+        table.insert(lines, "adventurer=" .. hero.name .. " (" .. hero.class_id .. ") HP " .. hero.health .. "/" .. hero.stats.max_health .. " status=" .. hero.status)
+    end
+    if app.active_run then
+        local run = app.active_run
+        local room = require("game.domain.dungeons").get(run.dungeon_id).rooms[run.room_id]
+        table.insert(lines, "expedition=" .. run.id .. " room=" .. room.name)
+        if run.combat then
+            table.insert(lines, "enemy=" .. run.combat.enemy.name .. " HP " .. run.combat.enemy.health .. " intent=" .. tostring(run.combat.enemy.intent) .. " state=" .. run.combat.state)
+        end
+        local hazard = application.inspect_hazard(app)
+        if hazard then table.insert(lines, "hazard=" .. hazard.name .. " state=" .. hazard.state .. " damage=" .. hazard.damage) end
+        for item, amount in pairs(run.loot or {}) do table.insert(lines, "loot=" .. item .. " x" .. tostring(amount)) end
+        for objective, complete in pairs(run.objectives or {}) do table.insert(lines, "objective=" .. objective .. " complete=" .. tostring(complete)) end
+    end
+    for item, amount in pairs(app.profile.inventory or {}) do
+        if amount > 0 then table.insert(lines, "inventory=" .. item .. " x" .. tostring(amount)) end
+    end
+    return table.concat(lines, "\n")
+end
+
+function M.execute(app, command)
+    if command == "status" then return M.status(app) end
+    if command == "recruit" then
+        local candidates = application.recruitment_candidates(app)
+        local candidate = assert(candidates[1], "no recruitment candidates are available")
+        local hero, cost = application.recruit_candidate(app, candidate.id)
+        application.select_character(app, hero.id)
+        return "Recruited and selected " .. hero.name .. " the " .. hero.class_id .. " (cost " .. cost .. ")."
+    elseif command == "buy_kit" then
+        local cost = application.buy_item(app, "disarm_kit", 1)
+        return "Purchased a disarm kit for " .. cost .. " gold."
+    elseif command == "start" then
+        local run = application.start_expedition(app, "catacombs")
+        return "Started " .. run.id .. " in the Catacombs."
+    elseif command == "crypt" or command == "ossuary" or command == "sanctum" then
+        local room_id = command
+        local room, encounter = application.move(app, room_id)
+        return "Entered " .. room.name .. (encounter and ("; " .. encounter.enemy.name .. " is present.") or ".")
+    elseif command == "attack" then
+        local damage, state = application.player_attack(app)
+        return "Dealt " .. damage .. " damage; encounter state: " .. state .. "."
+    elseif command == "guard" then
+        application.defend(app)
+        return "Guarding against the next enemy attack."
+    elseif command == "enemy" then
+        local damage, state, result, intent = application.enemy_attack(app)
+        if result then return "Enemy used " .. tostring(intent) .. " for " .. damage .. " damage. " .. result.cause .. "; the character is dead." end
+        return "Enemy used " .. tostring(intent) .. " for " .. damage .. " damage; encounter state: " .. state .. "."
+    elseif command == "bandage" then
+        local healed = application.use_bandage(app)
+        return "Recovered " .. healed .. " health."
+    elseif command == "loot" then
+        return application.collect_room_loot(app) and "Collected the room's loot." or "There is no uncollected loot here."
+    elseif command == "disarm" then
+        local result = application.resolve_hazard(app, "disarm")
+        return "Hazard status: " .. result.status .. "."
+    elseif command == "trigger" then
+        local result = application.resolve_hazard(app, "trigger")
+        return "Hazard status: " .. result.status .. "; damage: " .. result.damage .. "."
+    elseif command == "door" then
+        return application.open_door(app, "sanctum") and "Unlocked the Sanctum door." or "The Sanctum door was already unlocked."
+    elseif command == "extract" then
+        local run = assert(app.active_run, "there is no active expedition")
+        local result = application.extract(app, "debug-extract-" .. run.id)
+        return "Extracted successfully. Gold reward: " .. result.gold_reward .. "."
+    elseif command == "retreat" then
+        local run = assert(app.active_run, "there is no active expedition")
+        local result = application.retreat(app, "debug-retreat-" .. run.id)
+        return "Retreated. Objective gold reward: " .. result.gold_reward .. "."
+    end
+    error("unknown debug command: " .. tostring(command))
+end
+
+return M

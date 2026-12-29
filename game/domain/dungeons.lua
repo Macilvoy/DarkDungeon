@@ -11,6 +11,13 @@ M.definitions = {
                 enemy_id = "grave_watcher",
                 reward = { gold = 25 },
             },
+            recover_iron_sword = {
+                name = "Recover the Iron Sword",
+                type = "collect_item",
+                item_id = "iron_sword",
+                count = 1,
+                reward = { gold = 10 },
+            },
             discover_ossuary = {
                 name = "Explore the Bone Ossuary",
                 type = "discover_room",
