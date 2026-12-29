@@ -26,7 +26,7 @@ test("version one profiles migrate and persist as version nine", function()
     old.next_expedition_id = nil
     local adapter = adapter_for(old, nil)
     local loaded = saves.load(adapter)
-    assert(loaded.version == 9 and loaded.next_expedition_id == 1)
+    assert(loaded.version == 10 and loaded.next_expedition_id == 1)
     assert(adapter.primary.version == 9)
     assert(adapter.backup.version == 1)
 end)

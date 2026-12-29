@@ -15,7 +15,7 @@ The repository contains the Defold bootstrap, automated HTML5 build validation, 
 - Data-driven Knight, Rogue, and Cleric definitions.
 - Character creation, naming, stats, experience, and lifecycle.
 - Persistent candidate-based recruitment, first-hire/later-hire costs, an eight-living-adventurer roster cap, equipment transfer, inventory, deployment, permadeath, character expedition histories, and detailed memorial records.
-- Versioned profile (schema v9), explicit save migration, and primary/backup recovery.
+- Versioned profile (schema v10), explicit save migration, and primary/backup recovery.
 - Hub workflow state snapshot for onboarding, roster management, prepared deployment, and active expeditions; training and fixed-price purchases.
 - Catacombs navigation with an optional Ossuary/Bone Archer encounter, a provisional primary objective, key-gated sanctum door, telegraphed Ossuary hazard with disarm-kit/damage choices, enemy intent telegraphs, a defensive Guard action, temporary Bleeding status with Bandage cleansing, room-discovery, item-recovery, and one-time reliquary-interaction objectives, combat consumables, loot, extraction-gated rewards, retreat, and permadeath integrated in a solo-run application service.
 - Four-player party cap, ready checks, leader-resolved dungeon vote ties, and deterministic leader transfer when the leader leaves (local prototype rules only).

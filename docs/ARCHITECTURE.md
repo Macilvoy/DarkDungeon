@@ -45,7 +45,7 @@ Will own hub screens, exploration view, combat encounter view, transitions, HUD,
 - scripts/combat_balance.lua: deterministic combat simulation across both Catacombs encounters, classes, equipment loadouts, starting health, supplies, Bleeding/cleansing, and a guard-response strategy.
 - game/services/application.lua: hub operations, solo expedition lifecycle, UI-facing hub workflow snapshot, save-on-mutation, active-run restoration, and in-memory rollback on reported save failure.
 - game/services/dev_controls.lua: temporary keyboard-driven debug command adapter for a complete non-visual solo playthrough; production presentation will replace this adapter.
-- game/services/save_migrations.lua: explicit version 1 to version 9 profile, active-expedition, recruitment-candidate, character-history, memorial, hazard-state, and discovery-objective migration.
+- game/services/save_migrations.lua: explicit version 1 to version 10 profile, active-expedition, recruitment-candidate, character-history, memorial, hazard-state, and discovery-objective migration.
 - game/services/save_service.lua: validated save/load, previous-good backup, and explicit primary/backup recovery.
 - platform/defold_save.lua: primary and backup sys.save/sys.load adapter.
 - tests/lua/test_gameplay.lua, tests/lua/test_solo_run.lua, tests/lua/test_application.lua, tests/lua/test_save_recovery.lua, tests/lua/test_recruitment.lua, tests/lua/test_memorial.lua, tests/lua/test_hub.lua, tests/lua/test_debug_flow.lua, and tests/lua/test_balance.lua: Lua 5.1 regression, integration, and balance tests.
@@ -72,3 +72,6 @@ Clients send intents, not authoritative outcomes. Use a versioned protocol and t
 - Authoritative multiplayer integration tests before online release.
 
 High-risk invariants: dead characters cannot be deployed; characters cannot be deployed twice; outcomes cannot be committed twice; rewards cannot be duplicated; clients cannot grant items or experience; a character cannot belong to two active expeditions; stale sessions cannot overwrite newer state.
+
+
+Economy mutations may carry a caller-generated operation ID. The profile ledger stores the operation kind, request parameters, and result. Replaying the same ID and request returns the original result without applying a second purchase or training increment; reusing an ID for a different request is rejected. Callers that need retry safety must supply stable IDs.
