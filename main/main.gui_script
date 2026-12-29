@@ -545,7 +545,7 @@ function on_input(self, action_id, action)
                 draw(self, self.last_raw, self.expedition_tab == "travel" and "Choose a connected chamber." or "Choose an action for this room.")
             else
                 self.expedition_tab = "room"
-                if string.sub(item.command, 1, 17) == "recruit_candidate:" then
+                if string.sub(item.command, 1, 18) == "recruit_candidate:" then
                     self.pending_recruitment_purchase = true
                 elseif string.sub(item.command, 1, 17) == "select_character:" then
                     self.pending_character_selection = true
