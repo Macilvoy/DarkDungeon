@@ -69,6 +69,20 @@ local function create_scene(self)
     box(self, "scene_floor_line2", 640, 183, 560, 2, rgba(70, 58, 48))
     box(self, "scene_left_shadow", 420, 370, 116, 392, rgba(13, 14, 16, 210))
     box(self, "scene_right_shadow", 860, 370, 116, 392, rgba(13, 14, 16, 210))
+    -- Room-specific silhouettes stay separate from gameplay data and final art.
+    box(self, "detail_water_a", 640, 245, 410, 3, rgba(73, 106, 111, 110))
+    box(self, "detail_water_b", 640, 229, 480, 2, rgba(73, 106, 111, 80))
+    box(self, "detail_bone_a", 430, 205, 42, 10, rgba(111, 99, 79))
+    box(self, "detail_bone_b", 458, 214, 26, 8, rgba(135, 121, 96))
+    box(self, "detail_bone_c", 850, 205, 48, 9, rgba(111, 99, 79))
+    box(self, "detail_bone_d", 826, 215, 24, 7, rgba(135, 121, 96))
+    box(self, "detail_cell_bar_1", 575, 375, 5, 250, rgba(74, 68, 61))
+    box(self, "detail_cell_bar_2", 605, 375, 5, 250, rgba(74, 68, 61))
+    box(self, "detail_cell_bar_3", 635, 375, 5, 250, rgba(74, 68, 61))
+    box(self, "detail_cell_bar_4", 665, 375, 5, 250, rgba(74, 68, 61))
+    box(self, "detail_cell_bar_5", 695, 375, 5, 250, rgba(74, 68, 61))
+    box(self, "detail_bell_rope", 640, 455, 4, 112, rgba(94, 81, 65))
+    box(self, "detail_bell", 640, 380, 58, 70, rgba(76, 66, 52))
     label(self, "scene_caption", 640, 594, "THE CATACOMBS", palette.gold, 0.85)
 
     -- Abstract full-body placeholders for encounter composition. These are
@@ -100,6 +114,57 @@ local function set_scene_mode(self, combat, room)
         "enemy_leg_left", "enemy_leg_right", "hero_caption", "enemy_caption",
     }
     for _, id in ipairs(exploration_ids) do gui.set_enabled(self.nodes[id], not combat) end
+    local detail_ids = {
+        "detail_water_a", "detail_water_b", "detail_bone_a", "detail_bone_b",
+        "detail_bone_c", "detail_bone_d", "detail_cell_bar_1", "detail_cell_bar_2",
+        "detail_cell_bar_3", "detail_cell_bar_4", "detail_cell_bar_5",
+        "detail_bell_rope", "detail_bell",
+    }
+    for _, id in ipairs(detail_ids) do gui.set_enabled(self.nodes[id], false) end
+    local room_lower = string.lower(room or "")
+    local flooded = string.find(room_lower, "flooded", 1, true) or string.find(room_lower, "sunken", 1, true) or string.find(room_lower, "drowned", 1, true)
+    local ossuary = string.find(room_lower, "ossuary", 1, true)
+    local cells = string.find(room_lower, "cells", 1, true)
+    local sanctuary = string.find(room_lower, "sanctuary", 1, true) or string.find(room_lower, "choir", 1, true)
+    if flooded then
+        gui.set_color(self.nodes.scene_wall_left, rgba(25, 34, 37))
+        gui.set_color(self.nodes.scene_wall_right, rgba(25, 34, 37))
+        gui.set_color(self.nodes.scene_floor, rgba(24, 39, 42))
+        gui.set_color(self.nodes.scene_door_outer, rgba(40, 48, 47))
+        gui.set_color(self.nodes.scene_light, rgba(65, 108, 111))
+        gui.set_enabled(self.nodes.detail_water_a, true)
+        gui.set_enabled(self.nodes.detail_water_b, true)
+    elseif ossuary then
+        gui.set_color(self.nodes.scene_wall_left, rgba(39, 34, 29))
+        gui.set_color(self.nodes.scene_wall_right, rgba(39, 34, 29))
+        gui.set_color(self.nodes.scene_floor, rgba(45, 39, 32))
+        gui.set_color(self.nodes.scene_door_outer, rgba(61, 52, 43))
+        gui.set_color(self.nodes.scene_light, rgba(130, 102, 65))
+        for _, id in ipairs({"detail_bone_a", "detail_bone_b", "detail_bone_c", "detail_bone_d"}) do gui.set_enabled(self.nodes[id], true) end
+    elseif cells then
+        gui.set_color(self.nodes.scene_wall_left, rgba(37, 31, 29))
+        gui.set_color(self.nodes.scene_wall_right, rgba(37, 31, 29))
+        gui.set_color(self.nodes.scene_floor, rgba(31, 27, 26))
+        gui.set_color(self.nodes.scene_door_outer, rgba(48, 40, 37))
+        gui.set_color(self.nodes.scene_light, rgba(115, 70, 47))
+        for _, id in ipairs({"detail_cell_bar_1", "detail_cell_bar_2", "detail_cell_bar_3", "detail_cell_bar_4", "detail_cell_bar_5"}) do gui.set_enabled(self.nodes[id], true) end
+    elseif sanctuary then
+        gui.set_color(self.nodes.scene_wall_left, rgba(22, 31, 33))
+        gui.set_color(self.nodes.scene_wall_right, rgba(22, 31, 33))
+        gui.set_color(self.nodes.scene_floor, rgba(27, 34, 35))
+        gui.set_color(self.nodes.scene_door_outer, rgba(48, 49, 42))
+        gui.set_color(self.nodes.scene_light, rgba(145, 112, 64))
+        gui.set_enabled(self.nodes.detail_bell_rope, true)
+        gui.set_enabled(self.nodes.detail_bell, true)
+        gui.set_enabled(self.nodes.detail_water_a, true)
+        gui.set_enabled(self.nodes.detail_water_b, true)
+    else
+        gui.set_color(self.nodes.scene_wall_left, rgba(31, 27, 27))
+        gui.set_color(self.nodes.scene_wall_right, rgba(31, 27, 27))
+        gui.set_color(self.nodes.scene_floor, rgba(37, 31, 29))
+        gui.set_color(self.nodes.scene_door_outer, rgba(54, 43, 38))
+        gui.set_color(self.nodes.scene_light, rgba(105, 67, 35))
+    end
     for _, id in ipairs(combat_ids) do gui.set_enabled(self.nodes[id], combat) end
     set(self, "scene_caption", combat and "ENCOUNTER" or (room ~= "" and string.upper(room) or "THE CATACOMBS"))
 end
