@@ -5,6 +5,10 @@ embedded_instances {
   "  id: \"bootstrap\"\n"
   "  component: \"/main/main.script\"\n"
   "}\n"
+  "components {\n"
+  "  id: \"interface\"\n"
+  "  component: \"/main/main.gui\"\n"
+  "}\n"
   ""
   position {
     x: 0.0
