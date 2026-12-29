@@ -59,8 +59,8 @@ local function clear_screen(self)
     self.buttons = {}
 end
 
-local function add_label(self, x, y, value, color, scale, pivot)
-    local n = label(x, y, value, color, scale, pivot)
+local function add_label(self, x, y, value, color, scale, pivot, z, max_width)
+    local n = label(x, y, value, color, scale, pivot, z, max_width)
     table.insert(self.screen_nodes, n)
     return n
 end
