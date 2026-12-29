@@ -25,6 +25,22 @@ function M.status(app)
         "gold=" .. tostring(app.profile.gold),
         "roster=" .. tostring(require("game.services.profile").roster_count(app.profile)),
     }
+    for _, entry in ipairs(app.profile.roster) do
+        table.insert(lines, "member=" .. table.concat({
+            entry.id, entry.name, entry.class_id, entry.status,
+            tostring(entry.health), tostring(entry.stats.max_health), tostring(entry.level or 1),
+            tostring(entry.id == app.profile.selected_character_id)
+        }, "|"))
+    end
+    for _, entry in ipairs(application.memorial_entries(app)) do
+        table.insert(lines, "fallen=" .. table.concat({
+            entry.id, entry.name, entry.class_id, entry.cause_of_death or "Unknown",
+            entry.dungeon_id or "Unknown", entry.room_id or "Unknown"
+        }, "|"))
+    end
+    for facility, level in pairs(app.profile.facilities or {}) do
+        table.insert(lines, "facility=" .. facility .. "|" .. tostring(level))
+    end
     if workflow.can_recruit then
         for _, candidate in ipairs(application.recruitment_candidates(app)) do
             table.insert(lines, "candidate=" .. candidate.id .. "|" .. candidate.name .. "|" .. candidate.class_id .. "|" .. candidate.trait_name .. "|" .. tostring(candidate.cost))
@@ -72,6 +88,19 @@ function M.execute(app, command)
         local hero, cost = application.recruit_candidate(app, candidate.id)
         application.select_character(app, hero.id)
         return "Recruited and selected " .. hero.name .. " the " .. hero.class_id .. " (cost " .. cost .. ")."
+    elseif string.match(command, "^select_character:") then
+        local character_id = string.match(command, "^select_character:(.+)$")
+        local hero = application.select_character(app, character_id)
+        return "Selected " .. hero.name .. "."
+    elseif string.match(command, "^train:") then
+        local stat = string.match(command, "^train:(.+)$")
+        local workflow = application.hub_workflow(app)
+        local character_id = assert(workflow.selected_character_id, "select an adventurer first")
+        local cost = application.train(app, character_id, stat)
+        return "Training complete. " .. stat .. " increased for " .. cost .. " gold."
+    elseif command == "buy_antidote" then
+        local cost = application.buy_item(app, "antidote", 1)
+        return "Purchased one antidote for " .. cost .. " gold."
     elseif command == "equip" then
         local workflow = application.hub_workflow(app)
         local hero_id = assert(workflow.selected_character_id, "select an adventurer first")
