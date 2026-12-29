@@ -106,7 +106,7 @@ test("Ossuary discovery completes an optional objective rewarded on extraction",
 end)
 test("Bone Archer aimed shot causes bleeding and a bandage cleanses it", function()
     local profile = profiles.new()
-    local hero = profiles.recruit(profile, "Vela", "rogue")
+    local hero = profiles.recruit(profile, "Vela", "cleric")
     local run = solo.start(profile, hero.id, "catacombs")
     solo.move(run, "ossuary")
     solo.player_attack(profile, run)
