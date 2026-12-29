@@ -99,6 +99,19 @@ Before adding any pack to the game:
 7. Create Defold atlases/materials only for reviewed assets.
 8. Build the HTML5 target and run gameplay tests after integration.
 
+## Imported source-pack assets
+
+The creator-provided SBS - Dungeon Crawler Pack/ and SBS - Cave Walls Addon/ folders were added to the repository by the project owner.
+
+The first integration atlas, assets/environment/dungeon.atlas, references only existing source files and does not duplicate or modify them:
+
+- Brick 1 Layer 1 center, left, right, top, and bottom wall modules.
+- Limestone Cave Layer 1 center module for the expedition scene.
+
+main/main.gui_script uses the Brick 1 stone surface in the Refuge and switches the tiled location backdrop to the Limestone Cave surface during an expedition. This is an initial material integration, not the final first-person corridor composition. The modular side/top/bottom pieces remain available for a later perspective scene built from a complete wall/floor/ceiling composition.
+
+The atlas uses the original PNGs in place. Keep the source folders unchanged. Before adding the remaining brick/cave variants, inspect the scene in Defold and choose a coherent palette; avoid adding every variant to one atlas without a concrete scene use.
+
 ## Current status
 
-Research only. No third-party asset binaries have been imported yet. The first archive to process should be the Old School Dungeon Crawler Pack, because it directly targets the required first-person camera and is CC0. Character and UI packs should be selected after checking whether their actual visual style fits the project's intended art direction.
+The first environment texture integration is in progress. Character, enemy, combat-background, and menu UI asset packs remain unimported; the existing user-provided character/environment PNGs still need visual review and mapping. The next art milestone is a proper portrait first-person corridor composition using the modular wall, floor, ceiling, and decoration pieces, followed by a separate full-character combat composition.

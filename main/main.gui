@@ -9,3 +9,7 @@ textures {
   name: "fallback"
   texture: "/assets/textures/fallback.atlas"
 }
+textures {
+  name: "dungeon"
+  texture: "/assets/environment/dungeon.atlas"
+}
