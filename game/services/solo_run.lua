@@ -42,10 +42,23 @@ function M.discover(session)
     end
     return discovery
 end
+local function apply_player_turn_status(profile, session)
+    local encounter = session.combat
+    local character = character_for(profile, session.character_id)
+    combat.tick_statuses(encounter, character)
+    if character.health == 0 then
+        session.death_result = expedition.character_died(profile, session, "status-" .. session.id, "Died from bleeding")
+        return false
+    end
+    return true
+end
 function M.player_attack(profile, session)
     assert(session.state == "active", "expedition is not active")
     local encounter = assert(session.combat, "there is no active encounter")
+    assert(encounter.state == "player_turn", "not the player's turn")
     local character = character_for(profile, session.character_id)
+    local can_act = apply_player_turn_status(profile, session)
+    if not can_act then return 0, encounter.state, session.death_result end
     local damage = combat.player_attack(encounter, character, equipment_bonus(character, "power"))
     if encounter.state == "won" then
         session.encounter_wins = session.encounter_wins + 1
@@ -70,10 +83,13 @@ function M.enemy_attack(profile, session)
     end
     return damage, encounter.state, session.death_result, intent
 end
-function M.defend(session)
+function M.defend(profile, session)
     assert(session.state == "active", "expedition is not active")
     local encounter = assert(session.combat, "there is no active encounter")
-    return combat.defend(encounter)
+    assert(encounter.state == "player_turn", "not the player's turn")
+    local can_act = apply_player_turn_status(profile, session)
+    if not can_act then return false, encounter.state, session.death_result end
+    return combat.defend(encounter), encounter.state, nil
 end
 function M.use_bandage(profile, session)
     assert(session.state == "active", "expedition is not active")
@@ -87,7 +103,10 @@ function M.use_bandage(profile, session)
     local healed = math.min(definition.healing, character.stats.max_health - character.health)
     profile.inventory.bandage = count - 1
     character.health = character.health + healed
-    if session.combat then session.combat.state = "enemy_turn" end
+    if session.combat then
+        combat.clear_status(session.combat, "bleeding")
+        session.combat.state = "enemy_turn"
+    end
     return healed
 end
 function M.open_door(profile, session, destination_room_id)

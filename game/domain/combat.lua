@@ -14,7 +14,8 @@ function M.new(enemy)
         defense = enemy.defense or 0, intent_sequence = sequence,
         intent = sequence and sequence[1] or enemy.intent or "strike",
     }
-    return { enemy = enemy_state, state = "player_turn", rounds = 0, enemy_turns = 0, guarding = false, log = {} }
+    return { enemy = enemy_state, state = "player_turn", rounds = 0, enemy_turns = 0,
+        guarding = false, statuses = {}, log = {} }
 end
 function M.player_attack(encounter, character, weapon_bonus)
     assert(encounter.state == "player_turn", "not the player's turn")
@@ -48,9 +49,36 @@ function M.enemy_attack(encounter, character, armor_bonus)
     encounter.enemy_turns = (encounter.enemy_turns or 0) + 1
     encounter.log = encounter.log or {}
     table.insert(encounter.log, { actor = "enemy", action = "attack", intent = intent, guarded = guarded, damage = damage })
+    encounter.statuses = encounter.statuses or {}
+    if intent == "aimed_shot" and not guarded and damage > 0 and character.health > 0 then
+        encounter.statuses.bleeding = { damage = 1, turns = 2 }
+    end
     local sequence = encounter.enemy.intent_sequence
     if sequence and #sequence > 0 then encounter.enemy.intent = sequence[(encounter.enemy_turns % #sequence) + 1] end
     encounter.state = character.health == 0 and "player_down" or "player_turn"
     return damage, encounter.state, intent
+end
+function M.tick_statuses(encounter, character)
+    encounter.statuses = encounter.statuses or {}
+    local effect = encounter.statuses.bleeding
+    if not effect then return 0 end
+    local damage = math.min(character.health, effect.damage or 1)
+    character.health = math.max(0, character.health - damage)
+    effect.turns = (effect.turns or 1) - 1
+    if effect.turns <= 0 then encounter.statuses.bleeding = nil end
+    encounter.log = encounter.log or {}
+    table.insert(encounter.log, { actor = "status", effect = "bleeding", damage = damage, remaining = effect.turns })
+    if character.health == 0 then
+        character.condition = "critical"
+        encounter.state = "player_down"
+    end
+    return damage
+end
+function M.clear_status(encounter, status_id)
+    if not encounter then return false end
+    encounter.statuses = encounter.statuses or {}
+    local existed = encounter.statuses[status_id] ~= nil
+    encounter.statuses[status_id] = nil
+    return existed
 end
 return M

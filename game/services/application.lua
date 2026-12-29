@@ -109,7 +109,11 @@ function M.discover(app)
 end
 
 function M.player_attack(app)
-    return mutate(app, function() return solo.player_attack(app.profile, active_run(app)) end)
+    return mutate(app, function()
+        local damage, state, result = solo.player_attack(app.profile, active_run(app))
+        if result then app.profile.active_expedition = nil end
+        return damage, state, result
+    end)
 end
 
 function M.enemy_attack(app)
@@ -121,7 +125,11 @@ function M.enemy_attack(app)
 end
 
 function M.defend(app)
-    return mutate(app, function() return solo.defend(active_run(app)) end)
+    return mutate(app, function()
+        local guarded, state, result = solo.defend(app.profile, active_run(app))
+        if result then app.profile.active_expedition = nil end
+        return guarded, state, result
+    end)
 end
 
 function M.use_bandage(app)
