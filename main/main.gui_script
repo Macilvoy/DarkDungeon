@@ -30,7 +30,7 @@ local function label(x, y, value, color, scale, pivot, z)
     local n = gui.new_text_node(vmath.vector3(x, y, z or 0.1), value or "")
     gui.set_font(n, "default")
     gui.set_color(n, color or C.text)
-    local readable_scale = (scale or 0.7) * 1.35
+    local readable_scale = math.max(1.05, (scale or 0.7) * 1.5)
     gui.set_scale(n, vmath.vector3(readable_scale, readable_scale, 1))
     gui.set_pivot(n, pivot or gui.PIVOT_W)
     return n
@@ -83,9 +83,9 @@ end
 local function build_corridor(self)
     self.corridor_nodes = {}
     local levels = {
-        { left=48, right=672, bottom=390, top=910, side=132, cap=76, shade=0.78 },
-        { left=166, right=554, bottom=485, top=835, side=82, cap=48, shade=0.66 },
-        { left=250, right=470, bottom=555, top=760, side=48, cap=30, shade=0.54 },
+        { left=48, right=672, bottom=590, top=1110, side=132, cap=76, shade=0.78 },
+        { left=166, right=554, bottom=685, top=1035, side=82, cap=48, shade=0.66 },
+        { left=250, right=470, bottom=755, top=960, side=48, cap=30, shade=0.54 },
     }
     for i, p in ipairs(levels) do
         local z = -0.5 - i * 0.02
@@ -107,17 +107,17 @@ local function build_corridor(self)
             gui.set_enabled(n, false)
         end
     end
-    local dark = box(360, 658, 66, 118, vmath.vector4(0.012, 0.014, 0.018, 1), -0.58)
+    local dark = box(360, 858, 66, 118, vmath.vector4(0.012, 0.014, 0.018, 1), -0.58)
     table.insert(self.corridor_nodes, dark)
     gui.set_enabled(dark, false)
     for i = 1, 5 do
-        local n = box(360, 430 + i * 24, 160 + i * 78, 3, vmath.vector4(0.20, 0.17, 0.14, 0.7), -0.4)
+        local n = box(360, 630 + i * 24, 160 + i * 78, 3, vmath.vector4(0.20, 0.17, 0.14, 0.7), -0.4)
         table.insert(self.corridor_nodes, n)
         gui.set_enabled(n, false)
     end
-    self.corridor_backdrop = box(360, 650, 660, 580, C.panel, -0.7)
+    self.corridor_backdrop = box(360, 850, 660, 580, C.panel, -0.7)
     gui.set_enabled(self.corridor_backdrop, false)
-    self.corridor_shade = box(360, 650, 660, 580, vmath.vector4(0.025, 0.027, 0.032, 0.34), -0.1)
+    self.corridor_shade = box(360, 850, 660, 580, vmath.vector4(0.025, 0.027, 0.032, 0.34), -0.1)
     gui.set_enabled(self.corridor_shade, false)
 end
 
@@ -302,55 +302,100 @@ local function render_expeditions(self, s)
     end
 end
 
-local function make_expedition_actions(self, s, enemy_state, room_id)
-    local actions = {}
-    local function add(title, command, tint) table.insert(actions, { title, command, tint }) end
+local function action_button(self, index, title, command, tint)
+    local col = (index - 1) % 2
+    local row = math.floor((index - 1) / 2)
+    add_button(self, 190 + col * 340, 355 - row * 82, 300, 68, title, command, tint)
+end
+
+local function render_combat(self, s, enemy_name, enemy_hp, intent, enemy_state)
+    -- Combat is its own composition: the corridor is hidden and the combatants occupy the stage.
+    box(360, 790, 680, 620, vmath.vector4(0.035, 0.028, 0.026, 1), -0.15)
+    box(360, 505, 720, 470, vmath.vector4(0.018, 0.018, 0.02, 1), -0.14)
+    local hero_head = gui.new_pie_node(vmath.vector3(235, 835, 0.02), vmath.vector3(76, 82, 0))
+    gui.set_color(hero_head, vmath.vector4(0.55, 0.48, 0.36, 1))
+    table.insert(self.screen_nodes, hero_head)
+    local hero_body = box(235, 700, 116, 190, vmath.vector4(0.24, 0.19, 0.15, 1), 0.02)
+    table.insert(self.screen_nodes, hero_body)
+    local hero_legs = box(235, 575, 104, 72, vmath.vector4(0.12, 0.105, 0.09, 1), 0.02)
+    table.insert(self.screen_nodes, hero_legs)
+    local enemy_head = gui.new_pie_node(vmath.vector3(500, 850, 0.02), vmath.vector3(90, 96, 0))
+    gui.set_color(enemy_head, vmath.vector4(0.38, 0.35, 0.31, 1))
+    table.insert(self.screen_nodes, enemy_head)
+    local enemy_body = box(500, 700, 142, 210, vmath.vector4(0.17, 0.13, 0.12, 1), 0.02)
+    table.insert(self.screen_nodes, enemy_body)
+    local enemy_legs = box(500, 560, 126, 88, vmath.vector4(0.09, 0.075, 0.07, 1), 0.02)
+    table.insert(self.screen_nodes, enemy_legs)
+    add_label(self, 235, 470, "YOUR ADVENTURER", C.text, 0.72, gui.PIVOT_CENTER)
+    add_label(self, 500, 470, string.upper(enemy_name or "THE ENEMY"), C.red, 0.72, gui.PIVOT_CENTER)
+    add_label(self, 360, 1110, "ENCOUNTER", C.gold, 1.05, gui.PIVOT_CENTER)
+    add_label(self, 360, 1065, string.upper(enemy_name or "HOSTILE PRESENCE") .. "  ·  " .. tostring(enemy_hp or "?") .. " HP", C.text, 0.72, gui.PIVOT_CENTER)
+    add_label(self, 360, 1025, "INTENT  ·  " .. string.upper(intent or "UNKNOWN"), C.gold, 0.62, gui.PIVOT_CENTER)
+    box(360, 260, 700, 390, C.panel, -0.02)
+    add_label(self, 360, 430, enemy_state == "player_turn" and "YOUR TURN" or "ENEMY TURN", C.gold, 0.9, gui.PIVOT_CENTER)
     if enemy_state == "player_turn" then
-        add("ATTACK", "attack", C.red)
-        add("CLASS ABILITY", "ability")
-        add("GUARD", "guard")
-        add("USE BANDAGE", "bandage")
-        add("USE ANTIDOTE", "use_antidote")
+        action_button(self, 1, "ATTACK", "attack", C.red)
+        action_button(self, 2, "CLASS ABILITY", "ability")
+        action_button(self, 3, "GUARD", "guard")
+        action_button(self, 4, "BANDAGE", "bandage")
+        if s.enemy and string.find(s.enemy, "poison", 1, true) then action_button(self, 5, "ANTIDOTE", "use_antidote") end
     elseif enemy_state == "enemy_turn" then
-        add("RESOLVE ENEMY TURN", "enemy", C.red)
-    else
+        action_button(self, 1, "RESOLVE ENEMY TURN", "enemy", C.red)
+    end
+end
+
+local function render_exploration(self, s, room_id, room_name)
+    set_corridor(self, true, true)
+    add_label(self, 360, 1110, string.upper(room_name or "UNKNOWN CHAMBER"), C.gold, 1.05, gui.PIVOT_CENTER)
+    add_label(self, 360, 1065, "EXPLORATION  ·  " .. string.upper(room_id or ""), C.text, 0.68, gui.PIVOT_CENTER)
+    box(360, 255, 720, 500, C.bg, -0.02)
+    add_button(self, 190, 465, 300, 62, "ROOM ACTIONS", "expedition_tab:room", self.expedition_tab ~= "travel" and C.green or C.panel_alt)
+    add_button(self, 530, 465, 300, 62, "TRAVEL", "expedition_tab:travel", self.expedition_tab == "travel" and C.green or C.panel_alt)
+    if self.expedition_tab == "travel" then
         local exits = {}
         for part in string.gmatch(s.exits or "", "[^,]+") do table.insert(exits, part) end
         table.sort(exits)
         local names = { entrance="BURIED GATE", crypt="FLOODED CRYPT", ossuary="BONE OSSUARY", cells="FORGOTTEN CELLS", sanctum="SILENT SANCTUM", entry="FLOODED NARTHEX", choir="SUNKEN CHOIR", sanctuary="DROWNED SANCTUARY" }
-        for _, room in ipairs(exits) do
-            if not (room == "sanctum" and room_id == "crypt" and s.has_crypt_key ~= "true") then
-                add("TRAVEL  ·  " .. (names[room] or string.upper(room)), room)
+        for i, destination in ipairs(exits) do
+            if not (destination == "sanctum" and room_id == "crypt" and s.has_crypt_key ~= "true") then
+                action_button(self, i, names[destination] or string.upper(destination), destination)
             end
         end
-        add("SEARCH THE ROOM", "discover")
-        add("COLLECT LOOT", "loot")
+        action_button(self, #exits + 1, "BACK TO ROOM", "expedition_tab:room")
+    else
+        local actions = {}
+        local function add(title, command, tint) table.insert(actions, { title, command, tint }) end
+        if s.discovered ~= "true" then add("SEARCH THE ROOM", "discover") end
+        if s.loot_available == "true" then add("COLLECT LOOT", "loot", C.green) end
+        local hazard_state = string.match(s.hazard or "", "state=([^ ]+)")
+        if hazard_state == "armed" then
+            add("DISARM TRAP", "disarm")
+            add("TRIGGER TRAP", "trigger", C.red)
+        end
         if room_id == "crypt" and s.has_crypt_key == "true" then add("UNLOCK SANCTUM", "door", C.green) end
-        if s.hazard then add("DISARM THE TRAP", "disarm"); add("TRIGGER THE TRAP", "trigger", C.red) end
-        if room_id == "sanctum" then add("SEAL THE RELIQUARY", "interact") end
-        if room_id == "cells" then add("FREE THE PRISONER", "rescue") end
+        if room_id == "sanctum" then add("SEAL RELIQUARY", "interact") end
+        if room_id == "cells" then add("FREE PRISONER", "rescue") end
         if room_id == "sanctuary" then add("SILENCE THE BELL", "silence_bell") end
         if s.is_exit == "true" then add("EXTRACT", "extract", C.green) end
         add("RETREAT", "retreat")
-    end
-    for i, a in ipairs(actions) do
-        local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
-        add_button(self, 190 + col * 340, 420 - row * 82, 300, 68, a[1], a[2], a[3])
+        for i, item in ipairs(actions) do action_button(self, i, item[1], item[2], item[3]) end
     end
 end
 
 local function render_expedition(self, s)
-    local room = string.match(s.expedition or "", "room=(.+)$") or "Unknown chamber"
+    local room_id = s.room_id or "unknown"
+    local room_name = string.match(s.expedition or "", "room=(.+)$") or "Unknown chamber"
     local enemy_name, enemy_hp, intent, enemy_state = string.match(s.enemy or "", "^(.+) HP (%d+) intent=([^ ]+) state=(.+)$")
     if enemy_state == "won" or enemy_state == "player_down" then enemy_name = nil end
-    set_corridor(self, true, true)
-    add_label(self, 360, 955, string.upper(room), C.gold, 1.0, gui.PIVOT_CENTER)
-    add_label(self, 360, 905, enemy_name and (string.upper(enemy_name) .. "  ·  " .. enemy_hp .. " VITALITY") or "THE CATACOMBS", C.text, 0.62, gui.PIVOT_CENTER)
-    add_label(self, 360, 865, enemy_name and ("ENEMY INTENT  ·  " .. string.upper(intent)) or "The dark presses close. Every step is a choice.", C.muted, 0.52, gui.PIVOT_CENTER)
-    add_label(self, 360, 315, enemy_state == "player_turn" and "YOUR TURN" or (enemy_state == "enemy_turn" and "ENEMY TURN" or "EXPLORE THE CHAMBER"), C.gold, 0.58, gui.PIVOT_CENTER)
-    make_expedition_actions(self, s, enemy_state, s.room_id)
+    gui.set_enabled(self.corridor_backdrop, false)
+    gui.set_enabled(self.corridor_shade, false)
+    for _, node in ipairs(self.corridor_nodes) do gui.set_enabled(node, false) end
+    if enemy_name and (enemy_state == "player_turn" or enemy_state == "enemy_turn") then
+        render_combat(self, s, enemy_name, enemy_hp, intent, enemy_state)
+    else
+        render_exploration(self, s, room_id, room_name)
+    end
 end
-
 local function draw(self, raw, feedback)
     self.last_raw = raw or ""
     local s = parse(self.last_raw)
@@ -365,7 +410,7 @@ local function draw(self, raw, feedback)
         elseif self.screen == "recruitment" then
             self.screen = "refuge"
         end
-    elseif self.screen == "expedition" or self.screen == "recruitment" then
+    elseif self.screen == "expedition" then
         self.screen = "refuge"
     end
     local show_corridor = self.screen == "expedition"
@@ -405,6 +450,7 @@ function init(self)
     build_refuge_scene(self)
     msg.post(".", "acquire_input_focus")
     self.screen = "refuge"
+    self.expedition_tab = "room"
     draw(self, "workflow=recruitment\ngold=100\nroster=0", "Recruit your first adventurer to form the company.")
 end
 
@@ -421,6 +467,9 @@ function on_input(self, action_id, action)
             if string.sub(item.command, 1, 7) == "screen:" then
                 self.screen = string.sub(item.command, 8)
                 draw(self, self.last_raw, "Opened " .. string.upper(self.screen) .. ".")
+            elseif string.sub(item.command, 1, 15) == "expedition_tab:" then
+                self.expedition_tab = string.sub(item.command, 16)
+                draw(self, self.last_raw, self.expedition_tab == "travel" and "Choose a connected chamber." or "Choose an action for this room.")
             else
                 if item.command == "start" or item.command == "start_chapel" then
                     self.pending_expedition_start = true
