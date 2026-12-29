@@ -93,6 +93,38 @@ test("guard action persists across application reload", function()
 end)
 
 
+test("economy operation ids remain idempotent across application reload", function()
+    local stored
+    local adapter = {
+        save = function(key, value) stored = copy(value); return true end,
+        load = function() return copy(stored) end
+    }
+    local app = application.new(adapter)
+    local candidates = application.recruitment_candidates(app)
+    local hero, recruit_cost = application.recruit_candidate(app, candidates[1].id, "recruit-op-001")
+    local roster_size = #app.profile.roster
+    local gold_after_recruit = app.profile.gold
+    local duplicate_hero, duplicate_recruit_cost = application.recruit_candidate(app, candidates[1].id, "recruit-op-001")
+    assert(duplicate_hero.id == hero.id and duplicate_recruit_cost == recruit_cost)
+    assert(#app.profile.roster == roster_size and app.profile.gold == gold_after_recruit)
+    local purchase_cost = application.buy_item(app, "bandage", 1, "purchase-op-001")
+    local bandages_after_purchase = app.profile.inventory.bandage
+    local gold_after_purchase = app.profile.gold
+    assert(application.buy_item(app, "bandage", 1, "purchase-op-001") == purchase_cost)
+    assert(app.profile.inventory.bandage == bandages_after_purchase and app.profile.gold == gold_after_purchase)
+    local training_cost = application.train(app, hero.id, "power", "training-op-001")
+    local trained_power = hero.stats.power
+    local gold_after_training = app.profile.gold
+    local resumed = application.new(adapter)
+    assert(application.recruit_candidate(resumed, candidates[1].id, "recruit-op-001").id == hero.id)
+    assert(application.buy_item(resumed, "bandage", 1, "purchase-op-001") == purchase_cost)
+    assert(application.train(resumed, hero.id, "power", "training-op-001") == training_cost)
+    assert(resumed.profile.inventory.bandage == bandages_after_purchase)
+    assert(resumed.profile.roster[1].stats.power == trained_power)
+    assert(resumed.profile.gold == gold_after_training)
+    assert(not pcall(application.buy_item, resumed, "disarm_kit", 1, "purchase-op-001"))
+end)
+
 test("bleeding death through application clears the active expedition", function()
     local stored
     local adapter = {
