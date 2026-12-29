@@ -217,6 +217,7 @@ test("antidote use and poison state survive application reload", function()
     assert(resumed.active_run.combat.statuses.poison == nil)
     assert(resumed.profile.inventory.antidote == nil)
     resumed.active_run.combat.enemy.health = 1
+    resumed.active_run.combat.enemy.intent = "brace"
     application.enemy_attack(resumed)
     application.player_attack(resumed)
     assert(resumed.active_run.combat.state == "won")
