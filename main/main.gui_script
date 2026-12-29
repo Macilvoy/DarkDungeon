@@ -363,7 +363,7 @@ local function render_exploration(self, s, room_id, room_name)
     local names = { entrance="BURIED GATE", crypt="FLOODED CRYPT", ossuary="BONE OSSUARY", cells="FORGOTTEN CELLS", sanctum="SILENT SANCTUM", entry="FLOODED NARTHEX", choir="SUNKEN CHOIR", sanctuary="DROWNED SANCTUARY" }
     local available = {}
     for _, destination in ipairs(exits) do
-        if not (destination == "sanctum" and room_id == "crypt" and s.has_crypt_key ~= "true") then
+        if not (destination == "sanctum" and room_id == "crypt" and s.door_unlocked ~= "true") then
             table.insert(available, destination)
         end
     end
