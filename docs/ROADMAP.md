@@ -65,7 +65,8 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 ## Phase 4 — Multiplayer domain and trust model
 - [x] Party membership cap, readiness, and dungeon vote domain model (local rules only).
 - [ ] Character selection and ownership validation.
-- [ ] Vote tie resolution and party leader rules.
+- [x] Party creator is leader; leader resolves tied top dungeon votes; earliest remaining member inherits leadership when the leader leaves.
+- [x] Membership changes clear readiness and votes before the party can proceed again.
 - [ ] Versioned client/server intent protocol.
 - [ ] Authoritative session and combat outcome service.
 - [ ] Reconnect, abandonment, and disconnect policy.

@@ -278,7 +278,7 @@ Hub facilities may include recruitment, training, storage, crafting, healing/rec
 - How a disconnected character behaves while absent.
 - Loot ownership, sharing, and trading.
 - Whether all surviving players must extract together.
-- Party dissolution and leader transfer.
+- Final review of the provisional party dissolution and leader-transfer rules.
 - AFK and abandonment handling.
 
 The server must resolve these rules consistently. Clients must not be able to claim a successful extraction, revive a dead character, or grant themselves loot.
@@ -351,7 +351,7 @@ These must be tested or agreed before their implementation becomes a hard depend
 - Equipment loss/recovery on death.
 - Loot ownership and extraction rules in multiplayer.
 - One character per player versus player-controlled mini-parties.
-- Dungeon voting tie behavior.
+- Final review of the provisional leader tie-break rule.
 - Recruitment candidate generation, costs, and roster cap.
 - Which survival meters are fun rather than tedious.
 - Local save and online account model.
