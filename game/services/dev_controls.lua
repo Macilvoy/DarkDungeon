@@ -101,6 +101,12 @@ function M.execute(app, command)
     elseif command == "buy_antidote" then
         local cost = application.buy_item(app, "antidote", 1)
         return "Purchased one antidote for " .. cost .. " gold."
+    elseif string.match(command, "^equip:") then
+        local item_id = string.match(command, "^equip:(.+)$")
+        local workflow = application.hub_workflow(app)
+        local hero_id = assert(workflow.selected_character_id, "select an adventurer first")
+        application.equip(app, hero_id, item_id)
+        return "Equipped " .. item_id .. "."
     elseif command == "equip" then
         local workflow = application.hub_workflow(app)
         local hero_id = assert(workflow.selected_character_id, "select an adventurer first")
