@@ -24,6 +24,13 @@ M.definitions = {
                 room_id = "ossuary",
                 reward = { gold = 10 },
             },
+            rescue_prisoner = {
+                name = "Free the Prisoner",
+                type = "rescue",
+                room_id = "cells",
+                interaction_id = "free_prisoner",
+                reward = { gold = 20 },
+            },
             seal_reliquary = {
                 name = "Seal the Whispering Reliquary",
                 type = "interact",
@@ -40,10 +47,21 @@ M.definitions = {
             },
             crypt = {
                 name = "Flooded Crypt",
-                connections = { "entrance", "ossuary", "sanctum" },
+                connections = { "entrance", "ossuary", "sanctum", "cells" },
                 doors = { sanctum = { locked = true, key_id = "crypt_key", consume_key = true } },
                 enemy = { id = "grave_watcher", name = "Grave Watcher", health = 18, power = 5, defense = 1, intent_sequence = { "heavy_strike", "strike" } },
                 loot = { bandage = 1, crypt_key = 1 },
+            },
+            cells = {
+                name = "Forgotten Cells",
+                connections = { "crypt" },
+                discovery = "A chained prisoner is barely conscious behind a rusted gate.",
+                interactions = {
+                    free_prisoner = {
+                        name = "Prisoner in the Dark",
+                        description = "The prisoner is weak but alive. Breaking the rusted lock frees them from the cell.",
+                    },
+                },
             },
             ossuary = {
                 name = "Bone Ossuary",

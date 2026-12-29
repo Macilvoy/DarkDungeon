@@ -5,10 +5,10 @@ M.INSTRUCTIONS = {
     "R recruit/select first available candidate",
     "K buy a disarm kit (in the hub)",
     "S start the Catacombs",
-    "1 move to the Flooded Crypt; 2 move to the Bone Ossuary; 3 move to the Sanctum",
+    "1 move to the Flooded Crypt; 2 move to the Bone Ossuary; 3 move to the Sanctum; 4 enter the Forgotten Cells",
     "A attack; Q use the class ability (once per encounter); G guard; E resolve the enemy turn; H use a bandage",
     "L collect room loot; D disarm a hazard; F trigger a hazard",
-    "O unlock the Sanctum door; P interact with the reliquary; X extract; T retreat; I print status; Esc quit",
+    "O unlock the Sanctum door; P seal the reliquary; V free the prisoner; X extract; T retreat; I print status; Esc quit",
 }
 
 function M.status(app)
@@ -61,13 +61,16 @@ function M.execute(app, command)
     elseif command == "start" then
         local run = application.start_expedition(app, "catacombs")
         return "Started " .. run.id .. " in the Catacombs."
-    elseif command == "crypt" or command == "ossuary" or command == "sanctum" then
+    elseif command == "crypt" or command == "ossuary" or command == "sanctum" or command == "cells" then
         local room_id = command
         local room, encounter = application.move(app, room_id)
         return "Entered " .. room.name .. (encounter and ("; " .. encounter.enemy.name .. " is present.") or ".")
     elseif command == "interact" then
         local interacted, definition = application.interact(app, "seal_reliquary")
         return interacted and ("Interacted with " .. definition.name .. ".") or (definition.name .. " was already sealed.")
+    elseif command == "rescue" then
+        local rescued, definition = application.interact(app, "free_prisoner")
+        return rescued and ("Freed " .. definition.name .. ".") or (definition.name .. " was already freed.")
     elseif command == "attack" then
         local damage, state = application.player_attack(app)
         return "Dealt " .. damage .. " damage; encounter state: " .. state .. "."

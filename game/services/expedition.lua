@@ -102,7 +102,7 @@ function M.interact(session, interaction_id)
     if session.interactions[interaction_id] then return false, definition end
     session.interactions[interaction_id] = true
     for objective_id, objective in pairs(dungeon.objectives or {}) do
-        if objective.type == "interact" and objective.room_id == session.room_id and objective.interaction_id == interaction_id then
+        if (objective.type == "interact" or objective.type == "rescue") and objective.room_id == session.room_id and objective.interaction_id == interaction_id then
             M.complete_objective(session, objective_id)
         end
     end

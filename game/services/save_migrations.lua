@@ -1,6 +1,6 @@
 local dungeons = require "game.domain.dungeons"
 local M = {}
-local CURRENT_VERSION = 13
+local CURRENT_VERSION = 14
 local function migrate_to_v2(profile)
     if profile.next_expedition_id == nil then profile.next_expedition_id = 1 end
     if profile.expedition_results == nil then profile.expedition_results = {} end
@@ -109,6 +109,17 @@ local function migrate_to_v13(profile)
     end
     profile.version = 13
 end
+local function migrate_to_v14(profile)
+    local run = profile.active_expedition
+    if run then
+        local dungeon = assert(dungeons.get(run.dungeon_id), "active expedition references an unknown dungeon")
+        run.objectives = type(run.objectives) == "table" and run.objectives or {}
+        for objective_id in pairs(dungeon.objectives or {}) do
+            if run.objectives[objective_id] == nil then run.objectives[objective_id] = false end
+        end
+    end
+    profile.version = 14
+end
 function M.migrate(profile)
     assert(type(profile) == "table", "save profile must be a table")
     local changed = false
@@ -125,6 +136,7 @@ function M.migrate(profile)
         elseif profile.version == 10 then migrate_to_v11(profile)
         elseif profile.version == 11 then migrate_to_v12(profile)
         elseif profile.version == 12 then migrate_to_v13(profile)
+        elseif profile.version == 13 then migrate_to_v14(profile)
         else error("unsupported save version: " .. tostring(profile.version)) end
         changed = true
     end
