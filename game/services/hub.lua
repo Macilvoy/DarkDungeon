@@ -1,5 +1,6 @@
 local profiles = require "game.services.profile"
 local items = require "game.domain.items"
+local characters = require "game.domain.character"
 local M = {}
 local FACILITIES = { training_hall = { max_level = 2, upgrade_costs = { 50, 100 }, training_discount = { 0, 0.10, 0.20 } } }
 function M.select_character(profile, character_id)
@@ -23,6 +24,17 @@ function M.train(profile, character_id, stat)
     profile.gold = profile.gold - cost
     entry.stats[stat] = entry.stats[stat] + 1
     if stat == "max_health" then entry.health = entry.health + 1 end
+    return cost
+end
+function M.treat_injury(profile, character_id, injury_id)
+    local entry
+    for _, candidate in ipairs(profile.roster) do if candidate.id == character_id then entry = candidate; break end end
+    assert(entry and entry.status == "available", "available character not found")
+    local definition = assert(characters.injury_definition(injury_id), "unknown injury")
+    assert(characters.has_injury(entry, injury_id), "character does not have this injury")
+    assert(profile.gold >= definition.recovery_cost, "not enough gold")
+    local cost = characters.treat_injury(entry, injury_id)
+    profile.gold = profile.gold - cost
     return cost
 end
 function M.upgrade_facility(profile, facility_id)
@@ -53,6 +65,8 @@ function M.workflow_snapshot(profile)
             end
         end
     end
+    local injured = 0
+    for _, entry in ipairs(profile.roster) do if entry.status == "available" and #(entry.injuries or {}) > 0 then injured = injured + 1 end end
     local state
     if active then state = "expedition"
     elseif living == 0 then state = "recruitment"
@@ -67,6 +81,8 @@ function M.workflow_snapshot(profile)
         can_select_character = not active and living > 0,
         can_start_expedition = not active and selected ~= nil,
         can_view_memorial = true,
+        injured_characters = injured,
+        can_treat_injuries = not active and injured > 0,
         facility_levels = profile.facilities,
     }
 end

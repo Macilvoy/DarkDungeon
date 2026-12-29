@@ -1,6 +1,7 @@
 package.path = "./?.lua;./?/init.lua;" .. package.path
 local application = require "game.services.application"
 local profiles = require "game.services.profile"
+local characters = require "game.domain.character"
 
 local function test(name, callback)
     local ok, err = pcall(callback)
@@ -80,6 +81,23 @@ test("training hall upgrades persistently reduce training costs", function()
     assert(second_cost == 100 and second_level == 2)
     assert(hub.train(profile, hero.id, "defense") == 20)
     assert(not pcall(hub.upgrade_facility, profile, "training_hall"))
+    profiles.validate(profile)
+end)
+
+test("injuries reduce maximum health until treated at the hub", function()
+    local profile = profiles.new()
+    local hero = profiles.recruit(profile, "Mara", "knight")
+    hero.health = 5
+    assert(characters.add_injury(hero, "wounded"))
+    assert(not characters.add_injury(hero, "wounded"), "the same injury must not stack")
+    assert(hero.stats.max_health == 28 and hero.health == 5)
+    local hub = require "game.services.hub"
+    assert(hub.workflow_snapshot(profile).can_treat_injuries)
+    assert(hub.treat_injury(profile, hero.id, "wounded") == 30)
+    assert(hero.stats.max_health == 32 and hero.health == 5)
+    assert(#hero.injuries == 0)
+    assert(not pcall(hub.treat_injury, profile, hero.id, "wounded"))
+    assert(profile.gold == 70)
     profiles.validate(profile)
 end)
 

@@ -154,6 +154,10 @@ Characters may gain experience, levels, class abilities, equipment specializatio
 
 ## 6. Permadeath, injury, and expedition outcomes
 
+### Injuries (prototype)
+
+Surviving an expedition while at or below one quarter of maximum health causes the adventurer to return Wounded. Wounded reduces maximum health by 4 until treated. Duplicate Wounded injuries do not stack. Treatment is available in the hub for a provisional 30 gold and restores maximum health but does not heal current health. Injury state and treatment history persist across saves. The threshold, penalty, and cost are provisional balance values.
+
 ### Permadeath
 
 - A confirmed dead character is permanently unavailable for future play.

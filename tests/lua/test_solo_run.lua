@@ -424,4 +424,18 @@ test("class abilities provide distinct once-per-encounter combat choices", funct
     solo.retreat(cleric_profile, cleric_run, "cleric-ability-retreat")
 end)
 
+test("surviving an expedition at critical health causes a persistent injury", function()
+    local profile = profiles.new()
+    local hero = profiles.recruit(profile, "Mara", "knight")
+    hero.health = 5
+    local run = solo.start(profile, hero.id, "catacombs")
+    local result = solo.retreat(profile, run, "wounded-retreat-1")
+    assert(result.outcome == "retreated")
+    assert(hero.status == "available" and hero.health == 5)
+    assert(hero.stats.max_health == 28)
+    assert(#hero.injuries == 1 and hero.injuries[1] == "wounded")
+    assert(result.injuries[1] == "wounded")
+    profiles.validate(profile)
+end)
+
 print("All solo-run integration tests passed.")
