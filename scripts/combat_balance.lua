@@ -73,28 +73,32 @@ function M.run()
             for _, loadout in ipairs(LOADOUTS) do
                 for _, health_ratio in ipairs(HEALTH_RATIOS) do
                     for _, bandages in ipairs(BANDAGE_COUNTS) do
-                        scenario_id = scenario_id + 1
-                        local row = run_scenario(class_id, encounter_room, loadout, health_ratio, bandages, scenario_id)
-                        table.insert(report.rows, row)
-                        report.total = report.total + 1
-                        report.defends = report.defends + row.defends
-                        local class_stats = report.by_class[class_id]
-                        local encounter_stats = report.by_encounter[encounter_room]
-                        class_stats.total, encounter_stats.total = class_stats.total + 1, encounter_stats.total + 1
-                        class_stats.defends = class_stats.defends + row.defends
-                        encounter_stats.defends = encounter_stats.defends + row.defends
-                        if row.outcome == "survived" then
-                            report.wins = report.wins + 1
-                            class_stats.wins, encounter_stats.wins = class_stats.wins + 1, encounter_stats.wins + 1
-                        else
-                            report.deaths = report.deaths + 1
-                            class_stats.deaths, encounter_stats.deaths = class_stats.deaths + 1, encounter_stats.deaths + 1
+                        for _, antidotes in ipairs(ANTIDOTE_COUNTS) do
+                            scenario_id = scenario_id + 1
+                            local row = run_scenario(class_id, encounter_room, loadout, health_ratio, bandages, antidotes, scenario_id)
+                            table.insert(report.rows, row)
+                            report.total = report.total + 1
+                            report.defends = report.defends + row.defends
+                            local class_stats = report.by_class[class_id]
+                            local encounter_stats = report.by_encounter[encounter_room]
+                            class_stats.total = class_stats.total + 1
+                            encounter_stats.total = encounter_stats.total + 1
+                            class_stats.defends = class_stats.defends + row.defends
+                            encounter_stats.defends = encounter_stats.defends + row.defends
+                            if row.outcome == "survived" then
+                                report.wins = report.wins + 1
+                                class_stats.wins = class_stats.wins + 1
+                                encounter_stats.wins = encounter_stats.wins + 1
+                            else
+                                report.deaths = report.deaths + 1
+                                class_stats.deaths = class_stats.deaths + 1
+                                encounter_stats.deaths = encounter_stats.deaths + 1
+                            end
+                            report.max_actions = math.max(report.max_actions, row.actions)
+                            class_stats.max_actions = math.max(class_stats.max_actions, row.actions)
+                            encounter_stats.max_actions = math.max(encounter_stats.max_actions, row.actions)
                         end
-                        report.max_actions = math.max(report.max_actions, row.actions)
-                        class_stats.max_actions = math.max(class_stats.max_actions, row.actions)
-                        encounter_stats.max_actions = math.max(encounter_stats.max_actions, row.actions)
                     end
-                end
                 end
             end
         end
