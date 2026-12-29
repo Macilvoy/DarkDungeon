@@ -49,3 +49,14 @@ The prototype HUD now reflects the live expedition record more faithfully:
 - Keeps the current room, carried loot, injuries, hazards, roster, and supplies visible in their existing panels.
 
 These are presentation-only additions. They do not change combat, objective, extraction, or save rules. The HUD remains a keyboard-driven prototype and still requires visual verification in the Defold runtime at the target display size.
+
+
+## Room-specific exploration composition
+
+The corridor presentation now changes its silhouette and lighting palette based on the active room name:
+- Flooded and sunken spaces use colder stone, blue-green floor tones, and shallow water reflections.
+- The Bone Ossuary adds scattered bone shapes and warmer, dusty stone.
+- The Forgotten Cells add an iron-bar foreground.
+- The choir and drowned sanctuary add a hanging bell silhouette and water reflections.
+
+All details are generated from tintable fallback-texture GUI nodes. They are intentionally temporary composition cues, not final environment art, and do not affect dungeon navigation or encounter rules. Other rooms retain the neutral catacomb palette. Combat still switches to the separate full-body silhouette composition.
