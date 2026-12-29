@@ -112,12 +112,20 @@ local function resolve_automatic_enemy_turn(app, feedback)
     return feedback .. "  " .. response
 end
 
+local function recruitment_feedback(app, hero, cost)
+    local workflow = application.hub_workflow(app)
+    if workflow.selected_character_id then
+        return "Recruited " .. hero.name .. " the " .. hero.class_id .. " for " .. cost .. " gold. Your current adventurer remains selected."
+    end
+    return "Recruited " .. hero.name .. " the " .. hero.class_id .. " for " .. cost .. " gold. Select them in the roster before deployment."
+end
+
 function M.execute(app, command)
     if command == "status" then return M.status(app) end
     local candidate_id = string.match(command, "^recruit_candidate:(.+)$")
     if candidate_id then
         local hero, cost = application.recruit_candidate(app, candidate_id)
-        return "Recruited " .. hero.name .. " the " .. hero.class_id .. " for " .. cost .. " gold. Select them in the roster when ready."
+        return recruitment_feedback(app, hero, cost)
     elseif command == "recruit" then
         local candidates = application.recruitment_candidates(app)
         local candidate = assert(candidates[1], "no recruitment candidates are available")
