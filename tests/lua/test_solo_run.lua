@@ -438,6 +438,23 @@ test("surviving an expedition at critical health causes a persistent injury", fu
     profiles.validate(profile)
 end)
 
+test("defeated rooms stay cleared after leaving and returning", function()
+    local profile = profiles.new()
+    local hero = profiles.recruit(profile, "Mara", "knight")
+    local run = solo.start(profile, hero.id, "catacombs")
+    local _, first_encounter = solo.move(run, "crypt")
+    assert(first_encounter)
+    while run.combat.state ~= "won" do
+        solo.player_attack(profile, run)
+        if run.combat.state == "enemy_turn" then solo.enemy_attack(profile, run) end
+    end
+    assert(run.defeated_enemies.crypt == true)
+    solo.move(run, "entrance")
+    local room, encounter = solo.move(run, "crypt")
+    assert(room.name == "Flooded Crypt" and encounter == nil and run.combat == nil)
+    solo.retreat(profile, run, "cleared-room-retreat")
+end)
+
 test("rescuing a prisoner completes an extraction-gated optional objective", function()
     local profile = profiles.new()
     local hero = profiles.recruit(profile, "Mara", "knight")

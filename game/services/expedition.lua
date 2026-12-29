@@ -12,7 +12,7 @@ function M.start(profile, character_id, dungeon_id)
     return { id = expedition_id, character_id = character_id, dungeon_id = dungeon_id,
         room_id = dungeon.start_room, visited = { [dungeon.start_room] = true },
         discovered = {}, collected_rooms = {}, interactions = {}, loot = {}, objectives = objectives,
-        unlocked_doors = {}, hazards = {}, state = "active" }
+        unlocked_doors = {}, hazards = {}, defeated_enemies = {}, state = "active" }
 end
 function M.move(session, room_id)
     assert(session.state == "active", "expedition is not active")
