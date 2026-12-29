@@ -146,10 +146,10 @@ local function set_scene_mode(self, combat, room)
     }
     for _, id in ipairs(detail_ids) do gui.set_enabled(self.nodes[id], false) end
     local room_lower = string.lower(room or "")
-    local flooded = string.find(room_lower, "flooded", 1, true) or string.find(room_lower, "sunken", 1, true) or string.find(room_lower, "drowned", 1, true)
+    local sanctuary = string.find(room_lower, "sanctuary", 1, true) or string.find(room_lower, "choir", 1, true)
+    local flooded = not sanctuary and (string.find(room_lower, "flooded", 1, true) or string.find(room_lower, "sunken", 1, true) or string.find(room_lower, "drowned", 1, true))
     local ossuary = string.find(room_lower, "ossuary", 1, true)
     local cells = string.find(room_lower, "cells", 1, true)
-    local sanctuary = string.find(room_lower, "sanctuary", 1, true) or string.find(room_lower, "choir", 1, true)
     if flooded then
         gui.set_color(self.nodes.scene_wall_left, rgba(25, 34, 37))
         gui.set_color(self.nodes.scene_wall_right, rgba(25, 34, 37))
