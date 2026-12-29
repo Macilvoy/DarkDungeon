@@ -26,7 +26,8 @@ function M.status(app)
         "roster=" .. tostring(require("game.services.profile").roster_count(app.profile)),
     }
     if hero then
-        table.insert(lines, "adventurer=" .. hero.name .. " (" .. hero.class_id .. ") HP " .. hero.health .. "/" .. hero.stats.max_health .. " status=" .. hero.status)
+        table.insert(lines, "adventurer=" .. hero.name .. " (" .. hero.class_id .. ", " .. tostring(hero.trait_id or "unremarkable") .. ") HP " .. hero.health .. "/" .. hero.stats.max_health .. " status=" .. hero.status)
+        for _, injury_id in ipairs(hero.injuries or {}) do table.insert(lines, "injury=" .. injury_id) end
     end
     if app.active_run then
         local run = app.active_run

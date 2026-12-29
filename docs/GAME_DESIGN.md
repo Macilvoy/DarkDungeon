@@ -144,6 +144,10 @@ Each initial class has one distinct ability usable once per encounter. These are
 
 Abilities consume the adventurer's action. Usage is stored in encounter state and survives expedition save/resume. The system is data-driven so later classes can provide different effects without embedding class checks in the combat resolver.
 
+### Traits
+
+Every newly recruited adventurer receives one persistent defining trait. Traits are visible on recruitment candidates and remain attached to the character. The initial data-driven pool includes neutral, defensive, resilient, aggressive, frail, resolute, and cunning traits; each modifies a small set of base attributes. Recruitment assigns traits deterministically by candidate cycle so candidate pools remain reproducible across saves. Trait modifiers stack with level progression and equipment, while the trait itself cannot currently be rerolled or changed. Values are provisional.
+
 ### Recruitment
 
 The first launch requires the player to recruit their first character. Later, recruitment expands the roster and replaces losses. Candidate quality, recruitment costs, refresh rules, and roster limits remain open balance decisions; the current values are explicitly provisional.
