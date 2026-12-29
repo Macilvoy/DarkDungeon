@@ -98,6 +98,11 @@ test("keyboard prototype supports the Forgotten Cells rescue objective", functio
     end
     controls.execute(app, "loot")
     assert(controls.execute(app, "cells"):match("Forgotten Cells"))
+    while app.active_run.combat.state ~= "won" do
+        controls.execute(app, "attack")
+        if app.active_run.combat.state == "enemy_turn" then controls.execute(app, "enemy") end
+    end
+    controls.execute(app, "loot")
     assert(controls.execute(app, "rescue"):match("Freed"))
     assert(app.active_run.objectives.rescue_prisoner == true)
 end)

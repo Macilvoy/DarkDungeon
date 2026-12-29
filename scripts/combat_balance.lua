@@ -8,7 +8,7 @@ local LOADOUTS = {
     { id = "rusty_sword_leather", items = { "rusty_sword", "leather_armor" } },
     { id = "iron_sword_leather", items = { "iron_sword", "leather_armor" } },
 }
-local ENCOUNTERS = { "crypt", "ossuary" }
+local ENCOUNTERS = { "crypt", "ossuary", "cells" }
 local HEALTH_RATIOS = { 1, 0.5, 0.25 }
 local BANDAGE_COUNTS = { 0, 1, 2 }
 local ANTIDOTE_COUNTS = { 0, 1 }
@@ -25,10 +25,12 @@ local function run_scenario(class_id, encounter_room, loadout, health_ratio, ban
     profile.inventory.antidote = antidotes
     local run = solo.start(profile, hero.id, "catacombs")
     solo.move(run, encounter_room)
-    local actions, action_limit, defends, ability_used = 0, 40, 0, false
+    local actions, action_limit, defends, ability_used = 0, 70, 0, false
     while run.state == "active" and run.combat.state ~= "won" and actions < action_limit do
         if run.combat.state == "player_turn" then
-            if not ability_used then
+            local statuses = run.combat.statuses or {}
+            local cleric_ready = hero.class_id ~= "cleric" or hero.health < hero.stats.max_health or statuses.bleeding or statuses.poison or statuses.weakened
+            if not ability_used and cleric_ready then
                 solo.use_ability(profile, run)
                 ability_used = true
                 actions = actions + 1
@@ -124,7 +126,7 @@ function M.format_summary(report)
         table.insert(lines, string.format("%s | %d | %d | %d | %d | %d", class_id, row.total, row.wins, row.deaths, row.max_actions, row.defends))
     end
     table.insert(lines, string.format("TOTAL | %d | %d | %d | %d | %d", report.total, report.wins, report.deaths, report.max_actions, report.defends))
-    table.insert(lines, "Matrix: two encounters, five equipment loadouts, three starting-health levels, zero to two bandages, and zero or one antidote.")
+    table.insert(lines, "Matrix: three encounters, five equipment loadouts, three starting-health levels, zero to two bandages, and zero or one antidote.")
     return table.concat(lines, "\n")
 end
 

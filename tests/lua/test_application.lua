@@ -354,6 +354,11 @@ test("prisoner rescue objective persists across application reload", function()
     end
     application.collect_room_loot(app)
     application.move(app, "cells")
+    while app.active_run.combat.state ~= "won" do
+        application.player_attack(app)
+        if app.active_run.combat.state == "enemy_turn" then application.enemy_attack(app) end
+    end
+    application.collect_room_loot(app)
     application.interact(app, "free_prisoner")
     local resumed = application.new(adapter)
     assert(resumed.active_run.objectives.rescue_prisoner == true)

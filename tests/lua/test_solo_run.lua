@@ -469,6 +469,11 @@ test("rescuing a prisoner completes an extraction-gated optional objective", fun
     end
     solo.collect_room_loot(run)
     solo.move(run, "cells")
+    while run.combat.state ~= "won" do
+        solo.player_attack(profile, run)
+        if run.combat.state == "enemy_turn" then solo.enemy_attack(profile, run) end
+    end
+    solo.collect_room_loot(run)
     local rescued, definition = solo.interact(run, "free_prisoner")
     assert(rescued and definition.name == "Prisoner in the Dark")
     assert(run.objectives.rescue_prisoner == true)
@@ -479,8 +484,8 @@ test("rescuing a prisoner completes an extraction-gated optional objective", fun
     solo.move(run, "sanctum")
     solo.collect_room_loot(run)
     local result = solo.extract(profile, run, "prisoner-rescue-extract")
-    assert(result.objectives.rescue_prisoner == true and result.gold_reward == 45)
-    assert(profile.gold == 145)
+    assert(result.objectives.rescue_prisoner == true and result.gold_reward == 55)
+    assert(profile.gold == 155)
     profiles.validate(profile)
 end)
 
