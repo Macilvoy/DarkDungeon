@@ -357,25 +357,29 @@ local function render_exploration(self, s, room_id, room_name)
     tracked_box(self, 360, 255, 720, 500, C.bg, -0.02)
     local hazard_state = string.match(s.hazard or "", "state=([^ ]+)")
     if hazard_state == "armed" then self.expedition_tab = "room" end
+    local exits = {}
+    for part in string.gmatch(s.forward_exits or "", "[^,]+") do table.insert(exits, part) end
+    table.sort(exits)
+    local names = { entrance="BURIED GATE", crypt="FLOODED CRYPT", ossuary="BONE OSSUARY", cells="FORGOTTEN CELLS", sanctum="SILENT SANCTUM", entry="FLOODED NARTHEX", choir="SUNKEN CHOIR", sanctuary="DROWNED SANCTUARY" }
+    local available = {}
+    for _, destination in ipairs(exits) do
+        if not (destination == "sanctum" and room_id == "crypt" and s.has_crypt_key ~= "true") then
+            table.insert(available, destination)
+        end
+    end
     add_button(self, 190, 465, 300, 62, "ROOM ACTIONS", "expedition_tab:room", self.expedition_tab ~= "travel" and C.green or C.panel_alt)
-    local forward_count = 0
-    for _ in string.gmatch(s.forward_exits or "", "[^,]+") do forward_count = forward_count + 1 end
-    if hazard_state ~= "armed" and forward_count > 0 then
-        add_button(self, 530, 465, 300, 62, "GO FORWARD", "expedition_tab:travel", self.expedition_tab == "travel" and C.green or C.panel_alt)
-    elseif hazard_state ~= "armed" then
-        add_label(self, 530, 465, "DUNGEON END", C.gold, 0.7, gui.PIVOT_CENTER)
-    else
+    if hazard_state == "armed" then
         add_label(self, 530, 465, "TRAVEL LOCKED · RESOLVE HAZARD", C.muted, 0.62, gui.PIVOT_CENTER)
+    elseif #available == 1 then
+        add_button(self, 530, 465, 300, 62, "CONTINUE FORWARD", available[1], C.green)
+    elseif #available > 1 then
+        add_button(self, 530, 465, 300, 62, "CHOOSE A PASSAGE", "expedition_tab:travel", self.expedition_tab == "travel" and C.green or C.panel_alt)
+    else
+        add_label(self, 530, 465, "DUNGEON END", C.gold, 0.7, gui.PIVOT_CENTER)
     end
     if self.expedition_tab == "travel" then
-        local exits = {}
-        for part in string.gmatch(s.forward_exits or s.exits or "", "[^,]+") do table.insert(exits, part) end
-        table.sort(exits)
-        local names = { entrance="BURIED GATE", crypt="FLOODED CRYPT", ossuary="BONE OSSUARY", cells="FORGOTTEN CELLS", sanctum="SILENT SANCTUM", entry="FLOODED NARTHEX", choir="SUNKEN CHOIR", sanctuary="DROWNED SANCTUARY" }
-        for i, destination in ipairs(exits) do
-            if not (destination == "sanctum" and room_id == "crypt" and s.has_crypt_key ~= "true") then
-                action_button(self, i, names[destination] or string.upper(destination), destination)
-            end
+        for i, destination in ipairs(available) do
+            action_button(self, i, names[destination] or string.upper(destination), destination)
         end
     else
         local actions = {}
