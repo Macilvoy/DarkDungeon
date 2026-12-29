@@ -236,6 +236,28 @@ test("economy operation IDs prevent duplicate purchases and training across relo
     assert(count == 2)
 end)
 
+test("training hall upgrades are replay-safe and persist their training discount", function()
+    local stored
+    local adapter = { save = function(key, value) stored = copy(value); return true end, load = function() return copy(stored) end }
+    local app = application.new(adapter)
+    local candidates = application.recruitment_candidates(app)
+    local hero = application.recruit_candidate(app, candidates[1].id)
+    application.select_character(app, hero.id)
+    local base_power = hero.stats.power
+    assert(application.upgrade_facility(app, "training_hall", "upgrade-training-hall-001") == 50)
+    local resumed = application.new(adapter)
+    assert(resumed.profile.facilities.training_hall == 1 and resumed.profile.gold == 50)
+    assert(application.upgrade_facility(resumed, "training_hall", "upgrade-training-hall-001") == 50)
+    assert(resumed.profile.gold == 50 and resumed.profile.facilities.training_hall == 1)
+    assert(application.train(resumed, hero.id, "power", "training-after-hall-001") == 22)
+    assert(resumed.profile.roster[1].stats.power == base_power + 1)
+    local loaded = application.new(adapter)
+    assert(loaded.profile.facilities.training_hall == 1)
+    assert(application.train(loaded, hero.id, "power", "training-after-hall-001") == 22)
+    assert(loaded.profile.roster[1].stats.power == base_power + 1)
+    assert(not pcall(application.upgrade_facility, loaded, "unknown_facility", "upgrade-invalid-001"))
+end)
+
 test("invalid active expedition save is rejected rather than silently discarded", function()
     local stored = {
         version = 1, next_character_id = 2, next_expedition_id = 2,

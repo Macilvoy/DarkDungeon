@@ -68,4 +68,19 @@ test("roster cap disables recruitment without hiding memorial access", function(
     assert(workflow.can_view_memorial)
 end)
 
+test("training hall upgrades persistently reduce training costs", function()
+    local profile = profiles.new()
+    local hero = profiles.recruit(profile, "Mara", "knight")
+    local hub = require "game.services.hub"
+    local cost, level = hub.upgrade_facility(profile, "training_hall")
+    assert(cost == 50 and level == 1 and profile.facilities.training_hall == 1)
+    assert(hub.train(profile, hero.id, "power") == 22)
+    profile.gold = profile.gold + 100
+    local second_cost, second_level = hub.upgrade_facility(profile, "training_hall")
+    assert(second_cost == 100 and second_level == 2)
+    assert(hub.train(profile, hero.id, "defense") == 20)
+    assert(not pcall(hub.upgrade_facility, profile, "training_hall"))
+    profiles.validate(profile)
+end)
+
 print("All hub workflow tests passed.")

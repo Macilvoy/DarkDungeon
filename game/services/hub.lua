@@ -1,6 +1,7 @@
 local profiles = require "game.services.profile"
 local items = require "game.domain.items"
 local M = {}
+local FACILITIES = { training_hall = { max_level = 2, upgrade_costs = { 50, 100 }, training_discount = { 0, 0.10, 0.20 } } }
 function M.select_character(profile, character_id)
     local found
     for _, entry in ipairs(profile.roster) do
@@ -15,12 +16,30 @@ function M.train(profile, character_id, stat)
     for _, candidate in ipairs(profile.roster) do if candidate.id == character_id then entry = candidate end end
     assert(entry and entry.status == "available", "available character not found")
     assert(stat == "power" or stat == "defense" or stat == "max_health", "unsupported training stat")
-    local cost = 25 * entry.level
+    local facility = FACILITIES.training_hall
+    local discount = facility.training_discount[(profile.facilities.training_hall or 0) + 1] or 0
+    local cost = math.max(1, math.floor(25 * entry.level * (1 - discount)))
     assert(profile.gold >= cost, "not enough gold")
     profile.gold = profile.gold - cost
     entry.stats[stat] = entry.stats[stat] + 1
     if stat == "max_health" then entry.health = entry.health + 1 end
     return cost
+end
+function M.upgrade_facility(profile, facility_id)
+    local definition = assert(FACILITIES[facility_id], "unknown facility")
+    profile.facilities = profile.facilities or {}
+    local level = profile.facilities[facility_id] or 0
+    assert(level < definition.max_level, "facility is already at maximum level")
+    local cost = assert(definition.upgrade_costs[level + 1], "facility upgrade cost is missing")
+    assert(profile.gold >= cost, "not enough gold")
+    profile.gold = profile.gold - cost
+    profile.facilities[facility_id] = level + 1
+    return cost, level + 1
+end
+function M.facility_upgrade_cost(profile, facility_id)
+    local definition = assert(FACILITIES[facility_id], "unknown facility")
+    local level = (profile.facilities and profile.facilities[facility_id]) or 0
+    return definition.upgrade_costs[level + 1], level, definition.max_level
 end
 function M.workflow_snapshot(profile)
     local active = profile.active_expedition
@@ -48,6 +67,7 @@ function M.workflow_snapshot(profile)
         can_select_character = not active and living > 0,
         can_start_expedition = not active and selected ~= nil,
         can_view_memorial = true,
+        facility_levels = profile.facilities,
     }
 end
 function M.buy_item(profile, item_id, amount)
