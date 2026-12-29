@@ -54,7 +54,7 @@ The first launch begins with recruitment. The player chooses their first adventu
 4. Select a dungeon. In groups, players vote; ties are resolved by a transparent deterministic rule or random selection (to be decided).
 5. Load the expedition and explore.
 6. Encounter enemies, hazards, discoveries, and objectives.
-7. Decide whether to continue, retreat, or extract when the game rules permit.
+7. Continue forward through dungeon tiles, choose a passage only at junctions, and extract when the exit is reached.
 8. Resolve character outcomes, loot, experience, and persistent changes.
 9. Return to the hub and prepare again.
 
@@ -150,7 +150,7 @@ Every newly recruited adventurer receives one persistent defining trait. Traits 
 
 ### Recruitment
 
-The first launch requires the player to recruit their first character. Later, recruitment expands the roster and replaces losses. Candidate quality, recruitment costs, refresh rules, and roster limits remain open balance decisions; the current values are explicitly provisional.
+The first launch presents a free choice of starting adventurer and class. The player explicitly selects that adventurer from the roster before deployment; recruitment never silently chooses the active character. Later hires, including replacements after a total party loss, cost 50 gold before Recruitment Hall discounts. A successful hire returns the player to roster selection (or the Refuge if their current selection remains valid). Candidate rotation and roster limits remain provisional.
 
 ### Progression and attachment
 
@@ -192,7 +192,7 @@ The game should reward survival and meaningful accomplishments without making ev
 
 ## 7. Dungeon exploration and content
 
-Dungeons are made of connected spaces, corridors, rooms, thresholds, and points of interest. The initial implementation may use handcrafted layouts; procedural generation is not a prerequisite for the first playable build.
+Dungeon exploration is a forward-moving stack of tiles. The adventurer always advances toward the dungeon exit; the path may pass through corridors, rooms, encounters, hazards, and junctions. A junction offers a choice between forward passages, while optional branches rejoin the route toward the exit. The player does not retreat from an ordinary exploration tile; extraction is an end-of-dungeon action. The initial implementation may use handcrafted tile sequences; procedural generation is not a prerequisite for the first playable build.
 
 Possible interactions:
 - Doors, locks, keys, and hidden passages.
@@ -216,7 +216,7 @@ Initial thematic dungeon candidates:
 - **Catacombs:** undead, tombs, narrow corridors, and traps.
 - **Drowned Chapel:** submerged sacred spaces, a bell keeper, and a drowned priest guarding a bell that must be silenced.
 
-The first Catacombs systems fixture has a provisional primary objective: defeat the Grave Watcher in the Flooded Crypt. An optional branch through the Forgotten Cells is guarded by a Cell Warden. Defeating the Warden and freeing a surviving prisoner are separate objectives; their rewards are granted only after extraction. Its prototype reward is 25 gold, granted only when the adventurer extracts. The crypt also contains a key that unlocks the sanctum door; the key is consumed when used. An optional route through the Bone Ossuary leads to a Bone Archer guarding an iron sword. A telegraphed collapsing bone shelf blocks looting and departure until resolved: a purchased disarm kit safely disarms it, or the player can trigger it and take environmental damage. Retreat remains possible. The side encounter can be skipped. Recovering the iron sword completes a provisional optional item-recovery objective; its 10-gold reward is granted only after extraction. The Sanctum contains a Whispering Reliquary; interacting with its seal completes an optional objective worth 15 gold on extraction. These objective, reward, hazard, and lock rules are placeholders for playtesting, not locked economy or combat balance. The Drowned Chapel prototype begins in the Flooded Narthex, where a Poison Needle Latch can be disarmed or triggered. Triggering it damages the adventurer and carries Poison into the next encounter. It then passes through the Sunken Choir guarded by a Bell Keeper, and ends in the Drowned Sanctuary with the Drowned Prior and a one-time bell-silencing interaction. Exploration, keeper defeat, prior defeat, and bell silencing grant separate rewards only after extraction.
+The first Catacombs systems fixture has a provisional primary objective: defeat the Grave Watcher in the Flooded Crypt. An optional branch through the Forgotten Cells is guarded by a Cell Warden. Defeating the Warden and freeing a surviving prisoner are separate objectives; their rewards are granted only after extraction. Its prototype reward is 25 gold, granted only when the adventurer extracts. The crypt also contains a key that unlocks the sanctum door; the key is consumed when used. An optional route through the Bone Ossuary leads to a Bone Archer guarding an iron sword. A telegraphed collapsing bone shelf blocks looting and departure until resolved: a purchased disarm kit safely disarms it, or the player can trigger it and take environmental damage. The Bone Ossuary is an optional forward branch that rejoins the route toward the exit; the player cannot retreat from the exploration flow. The side encounter can be skipped. Recovering the iron sword completes a provisional optional item-recovery objective; its 10-gold reward is granted only after extraction. The Sanctum contains a Whispering Reliquary; interacting with its seal completes an optional objective worth 15 gold on extraction. These objective, reward, hazard, and lock rules are placeholders for playtesting, not locked economy or combat balance. The Drowned Chapel prototype begins in the Flooded Narthex, where a Poison Needle Latch can be disarmed or triggered. Triggering it damages the adventurer and carries Poison into the next encounter. It then passes through the Sunken Choir guarded by a Bell Keeper, and ends in the Drowned Sanctuary with the Drowned Prior and a one-time bell-silencing interaction. Exploration, keeper defeat, prior defeat, and bell silencing grant separate rewards only after extraction.
 - **Blighted Village:** disease, abandoned homes, and hostile inhabitants.
 - **Sunken Temple:** occult threats, rituals, and curses.
 - **Forgotten Mine:** subterranean creatures, unstable tunnels, and valuable materials.
