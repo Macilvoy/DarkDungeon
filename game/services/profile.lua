@@ -1,8 +1,9 @@
 local character = require "game.domain.character"
 local items = require "game.domain.items"
 local classes = require "game.domain.classes"
+local traits = require "game.domain.traits"
 local M = {}
-local SAVE_VERSION = 12
+local SAVE_VERSION = 13
 local function copy_value(value)
     if type(value) ~= "table" then return value end
     local result = {}
@@ -22,12 +23,12 @@ function M.roster_count(profile)
     for _, entry in ipairs(profile.roster) do if entry.status ~= "dead" then count = count + 1 end end
     return count
 end
-function M.recruit(profile, name, class_id)
+function M.recruit(profile, name, class_id, trait_id)
     assert(M.roster_count(profile) < 8, "roster is full")
     local id = "adventurer-" .. tostring(profile.next_character_id)
-    local entry = character.create(id, name, class_id)
+    local entry = character.create(id, name, class_id, trait_id)
     profile.next_character_id = profile.next_character_id + 1
-    table.insert(entry.history, { type = "recruited", class_id = class_id })
+    table.insert(entry.history, { type = "recruited", class_id = class_id, trait_id = entry.trait_id })
     table.insert(profile.roster, entry)
     return entry
 end
@@ -115,6 +116,7 @@ function M.validate(profile)
         assert(type(candidate.id) == "string" and not candidate_ids[candidate.id], "duplicate or invalid candidate id")
         candidate_ids[candidate.id] = true
         assert(type(candidate.name) == "string" and candidate.name:match("%S"), "invalid candidate name")
+        assert(traits.get(candidate.trait_id), "invalid candidate trait")
         assert(classes.get(candidate.class_id), "invalid candidate class")
     end
     if profile.next_expedition_id ~= nil then
@@ -126,6 +128,7 @@ function M.validate(profile)
         ids[entry.id] = true
         assert(entry.status == "available" or entry.status == "deployed" or entry.status == "dead", "invalid character status")
         assert(type(entry.history) == "table", "character history is missing")
+        assert(traits.get(entry.trait_id), "invalid character trait")
         assert(type(entry.injuries) == "table", "character injuries are missing")
         assert(type(entry.health) == "number" and entry.health >= 0 and entry.health <= entry.stats.max_health, "invalid character health")
         for _, injury_id in ipairs(entry.injuries) do assert(character.injury_definition(injury_id), "unknown character injury") end

@@ -1,8 +1,14 @@
 local classes = require "game.domain.classes"
 local profiles = require "game.services.profile"
+local traits = require "game.domain.traits"
 local M = {}
 local MAX_ROSTER_SIZE = 8
 local RECRUITMENT_COST = 50
+local TRAIT_POOLS = {
+    knight = { "steadfast", "hardy", "aggressive" },
+    rogue = { "aggressive", "frail", "cunning" },
+    cleric = { "resolute", "hardy", "steadfast" },
+}
 local NAMES = {
     knight = { "Mara", "Tomas", "Vera", "Dain" },
     rogue = { "Oren", "Sera", "Kest", "Nera" },
@@ -14,9 +20,11 @@ local function generate(profile)
     for _, class_id in ipairs(classes.list()) do
         local names = assert(NAMES[class_id], "candidate names missing for class")
         local index = ((profile.recruitment_cycle - 1) % #names) + 1
+        local trait_pool = assert(TRAIT_POOLS[class_id], "candidate traits missing for class")
+        local trait_id = trait_pool[((profile.recruitment_cycle - 1) % #trait_pool) + 1]
         table.insert(profile.recruitment_candidates, {
             id = "candidate-" .. tostring(profile.recruitment_cycle) .. "-" .. class_id,
-            name = names[index], class_id = class_id,
+            name = names[index], class_id = class_id, trait_id = trait_id,
         })
     end
 end
@@ -27,7 +35,9 @@ function M.get_candidates(profile)
     local cost = #profile.roster == 0 and 0 or RECRUITMENT_COST
     local result = {}
     for _, candidate in ipairs(profile.recruitment_candidates) do
-        table.insert(result, { id = candidate.id, name = candidate.name, class_id = candidate.class_id, cost = cost })
+        local trait = assert(traits.get(candidate.trait_id), "candidate trait definition missing")
+        table.insert(result, { id = candidate.id, name = candidate.name, class_id = candidate.class_id,
+            trait_id = candidate.trait_id, trait_name = trait.name, trait_description = trait.description, cost = cost })
     end
     return result
 end
@@ -40,7 +50,7 @@ function M.recruit_candidate(profile, candidate_id)
     assert(candidate, "recruitment candidate is no longer available")
     local cost = #profile.roster == 0 and 0 or RECRUITMENT_COST
     assert(profile.gold >= cost, "not enough gold to recruit this adventurer")
-    local entry = profiles.recruit(profile, candidate.name, candidate.class_id)
+    local entry = profiles.recruit(profile, candidate.name, candidate.class_id, candidate.trait_id)
     profile.gold = profile.gold - cost
     table.remove(profile.recruitment_candidates, index)
     return entry, cost
