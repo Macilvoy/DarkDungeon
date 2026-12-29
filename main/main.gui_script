@@ -239,9 +239,14 @@ end
 
 local function render_expeditions(self, s)
     add_page_header(self, "EXPEDITION BOARD", "Choose a destination. Extraction is never guaranteed.")
-    add_button(self, 360, 735, 570, 100, "THE CATACOMBS  ·  BURIED DEAD", "start", C.green)
-    add_button(self, 360, 595, 570, 100, "THE DROWNED CHAPEL  ·  SUNKEN FAITH", "start_chapel", C.green)
-    add_label(self, 360, 420, "Select an available adventurer in the Roster before deployment.", C.muted, 0.52, gui.PIVOT_CENTER)
+    if s.workflow == "expedition" then
+        add_button(self, 360, 690, 570, 100, "RESUME ACTIVE EXPEDITION", "screen:expedition", C.green)
+        add_label(self, 360, 530, "An expedition is already underway. Resume it or leave it saved for later.", C.muted, 0.52, gui.PIVOT_CENTER)
+    else
+        add_button(self, 360, 735, 570, 100, "THE CATACOMBS  ·  BURIED DEAD", "start", C.green)
+        add_button(self, 360, 595, 570, 100, "THE DROWNED CHAPEL  ·  SUNKEN FAITH", "start_chapel", C.green)
+        add_label(self, 360, 420, "Select an available adventurer in the Roster before deployment.", C.muted, 0.52, gui.PIVOT_CENTER)
+    end
 end
 
 local function make_expedition_actions(self, s, enemy_state, room_id)
@@ -298,9 +303,18 @@ local function draw(self, raw, feedback)
     local s = parse(self.last_raw)
     local workflow = s.workflow or "recruitment"
     local expedition = workflow == "expedition"
-    if expedition then self.screen = "expedition"
-    elseif workflow == "recruitment" then self.screen = "recruitment"
-    elseif self.screen == "expedition" or self.screen == "recruitment" then self.screen = "refuge" end
+    if workflow == "recruitment" then
+        self.screen = "recruitment"
+    elseif expedition then
+        if self.pending_expedition_start then
+            self.screen = "expedition"
+            self.pending_expedition_start = false
+        elseif self.screen == "recruitment" then
+            self.screen = "refuge"
+        end
+    elseif self.screen == "expedition" or self.screen == "recruitment" then
+        self.screen = "refuge"
+    end
     set_corridor(self, expedition, expedition)
     clear_screen(self)
 
@@ -341,7 +355,7 @@ function init(self)
     box(360, 220, 660, 76, C.panel_alt, -0.2)
     build_corridor(self)
     msg.post(".", "acquire_input_focus")
-    self.screen = "recruitment"
+    self.screen = "refuge"
     draw(self, "workflow=recruitment\ngold=100\nroster=0", "Recruit your first adventurer to form the company.")
 end
 
@@ -359,6 +373,9 @@ function on_input(self, action_id, action)
                 self.screen = string.sub(item.command, 8)
                 draw(self, self.last_raw, "Opened " .. string.upper(self.screen) .. ".")
             else
+                if item.command == "start" or item.command == "start_chapel" then
+                    self.pending_expedition_start = true
+                end
                 msg.post("#bootstrap", "ui_command", { command = item.command })
             end
             return true
