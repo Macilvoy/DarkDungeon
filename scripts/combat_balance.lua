@@ -25,7 +25,7 @@ local function run_scenario(class_id, encounter_room, loadout, health_ratio, ban
     profile.inventory.antidote = antidotes
     local run = solo.start(profile, hero.id, "catacombs")
     solo.move(run, encounter_room)
-    local actions, action_limit, defends, ability_used = 0, 30, 0, false
+    local actions, action_limit, defends, ability_used = 0, 40, 0, false
     while run.state == "active" and run.combat.state ~= "won" and actions < action_limit do
         if run.combat.state == "player_turn" then
             if not ability_used then
