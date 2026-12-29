@@ -20,6 +20,14 @@ local function box(self, x, y, w, h, color)
     return n
 end
 
+local function wall_tile(x, y)
+    local n = gui.new_box_node(vmath.vector3(x, y, -0.1), vmath.vector3(128, 128, 0))
+    gui.set_texture(n, "dungeon")
+    gui.play_flipbook(n, "Brick_01-Layer_1_Center-128x128")
+    gui.set_color(n, vmath.vector4(0.46, 0.43, 0.39, 1))
+    return n
+end
+
 local function label(self, x, y, value, color, scale, pivot)
     local n = gui.new_text_node(vmath.vector3(x, y, 0), value or "")
     gui.set_font(n, "default")
@@ -169,6 +177,14 @@ function init(self)
     self.vitality = label(self, 38, 995, "RECRUIT YOUR FIRST COMPANION", C.gold, 0.58)
 
     box(self, 360, 650, 660, 580, C.panel)
+    -- Repeated modular stone blocks turn the location panel into a real dungeon
+    -- surface while keeping all text and touch controls as separate GUI nodes.
+    for row = 0, 4 do
+        for col = 0, 4 do
+            wall_tile(104 + col * 128, 400 + row * 128)
+        end
+    end
+    local scene_shade = box(self, 360, 650, 660, 580, vmath.vector4(0.025, 0.027, 0.032, 0.76))
     box(self, 360, 925, 660, 2, C.line)
     label(self, 38, 900, "CURRENT LOCATION", C.muted, 0.55)
     self.scene_title = label(self, 38, 835, "THE COMPANY REFUGE", C.gold, 1.05)
