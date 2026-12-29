@@ -41,6 +41,9 @@ function on_input(self, action_id, action)
         return
     end
     if not action.released then return end
+    -- init() may have failed before command registration; don't cascade into
+    -- a second nil-index error on every subsequent key press.
+    if not self.commands then return end
     local command = self.commands[action_id]
     if not command then return end
     local ok, result = pcall(controls.execute, self.app, command)
