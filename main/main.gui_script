@@ -146,6 +146,11 @@ local function draw(self, raw, feedback)
     if enemy_state == "won" or enemy_state == "player_down" then enemy_name = nil end
 
     setmetatable(s, { __index = function() return nil end })
+    local surface = workflow == "expedition" and "Layer 1 - Limestone Cave - Center" or "Brick_01-Layer_1_Center-128x128"
+    if self.wall_tiles and self.current_surface ~= surface then
+        for _, tile in ipairs(self.wall_tiles) do gui.play_flipbook(tile, surface) end
+        self.current_surface = surface
+    end
     gui.set_text(self.brand, "DARK DUNGEON")
     gui.set_text(self.chapter, workflow == "expedition" and "THE CATACOMBS" or "THE LAST LANTERN")
     gui.set_text(self.gold, "GOLD  " .. (s.gold or "0"))
@@ -179,9 +184,10 @@ function init(self)
     box(self, 360, 650, 660, 580, C.panel)
     -- Repeated modular stone blocks turn the location panel into a real dungeon
     -- surface while keeping all text and touch controls as separate GUI nodes.
+    self.wall_tiles = {}
     for row = 0, 4 do
         for col = 0, 4 do
-            wall_tile(104 + col * 128, 400 + row * 128)
+            table.insert(self.wall_tiles, wall_tile(104 + col * 128, 400 + row * 128))
         end
     end
     local scene_shade = box(self, 360, 650, 660, 580, vmath.vector4(0.025, 0.027, 0.032, 0.76))
