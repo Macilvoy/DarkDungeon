@@ -63,10 +63,16 @@ local function make_actions(self, state)
     local function add(title, command, tint) table.insert(actions, { title, command, tint }) end
 
     if workflow == "recruitment" or workflow == "roster" then
-        add("RECRUIT ADVENTURER", "recruit", C.green)
+        for _, candidate in ipairs(state.candidates or {}) do
+            local id, name, class_id = string.match(candidate, "^([^|]+)|([^|]+)|([^|]+)|")
+            if id then add("HIRE " .. string.upper(name) .. "  ·  " .. string.upper(class_id), "recruit_candidate:" .. id, C.green) end
+        end
     elseif workflow == "prepared" then
         add("ENTER THE CATACOMBS", "start", C.green)
-        add("RECRUIT ANOTHER", "recruit")
+        for _, candidate in ipairs(state.candidates or {}) do
+            local id, name, class_id = string.match(candidate, "^([^|]+)|([^|]+)|([^|]+)|")
+            if id then add("HIRE " .. string.upper(name) .. "  ·  " .. string.upper(class_id), "recruit_candidate:" .. id) end
+        end
         add("EQUIP RUSTY SWORD", "equip")
         add("BUY A BANDAGE  ·  10 G", "buy_bandage")
         add("ENTER DROWNED CHAPEL", "start_chapel")

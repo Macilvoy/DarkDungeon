@@ -25,6 +25,11 @@ function M.status(app)
         "gold=" .. tostring(app.profile.gold),
         "roster=" .. tostring(require("game.services.profile").roster_count(app.profile)),
     }
+    if workflow.can_recruit then
+        for _, candidate in ipairs(application.recruitment_candidates(app)) do
+            table.insert(lines, "candidate=" .. candidate.id .. "|" .. candidate.name .. "|" .. candidate.class_id .. "|" .. candidate.trait_name .. "|" .. tostring(candidate.cost))
+        end
+    end
     if hero then
         table.insert(lines, "adventurer=" .. hero.name .. " (" .. hero.class_id .. ", " .. tostring(hero.trait_id or "unremarkable") .. ") HP " .. hero.health .. "/" .. hero.stats.max_health .. " status=" .. hero.status)
         for _, injury_id in ipairs(hero.injuries or {}) do table.insert(lines, "injury=" .. injury_id) end
@@ -56,7 +61,12 @@ end
 
 function M.execute(app, command)
     if command == "status" then return M.status(app) end
-    if command == "recruit" then
+    local candidate_id = string.match(command, "^recruit_candidate:(.+)$")
+    if candidate_id then
+        local hero, cost = application.recruit_candidate(app, candidate_id)
+        application.select_character(app, hero.id)
+        return "Recruited and selected " .. hero.name .. " the " .. hero.class_id .. " (cost " .. cost .. ")."
+    elseif command == "recruit" then
         local candidates = application.recruitment_candidates(app)
         local candidate = assert(candidates[1], "no recruitment candidates are available")
         local hero, cost = application.recruit_candidate(app, candidate.id)
