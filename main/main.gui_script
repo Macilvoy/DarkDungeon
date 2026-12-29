@@ -84,6 +84,22 @@ local function create_scene(self)
     box(self, "detail_bell_rope", 640, 455, 4, 112, rgba(94, 81, 65))
     box(self, "detail_bell", 640, 380, 58, 70, rgba(76, 66, 52))
     label(self, "scene_caption", 640, 594, "THE CATACOMBS", palette.gold, 0.85)
+    -- The hub is a separate composition: a shelter, not another dungeon corridor.
+    box(self, "hub_arch_outer", 640, 372, 390, 420, rgba(49, 39, 34))
+    box(self, "hub_arch_inner", 640, 369, 336, 386, rgba(13, 14, 15))
+    box(self, "hub_floor", 640, 178, 560, 62, rgba(42, 34, 30))
+    box(self, "hub_pillar_left", 398, 374, 42, 380, rgba(57, 47, 41))
+    box(self, "hub_pillar_right", 882, 374, 42, 380, rgba(57, 47, 41))
+    box(self, "hub_banner_left", 478, 465, 46, 150, rgba(79, 31, 29))
+    box(self, "hub_banner_right", 802, 465, 46, 150, rgba(79, 31, 29))
+    box(self, "hub_hearth", 640, 278, 142, 76, rgba(52, 43, 37))
+    box(self, "hub_fire_outer", 640, 314, 48, 50, rgba(127, 65, 34))
+    box(self, "hub_fire_inner", 640, 316, 20, 31, rgba(196, 127, 58))
+    box(self, "hub_rack_post_left", 726, 310, 8, 142, rgba(83, 65, 49))
+    box(self, "hub_rack_post_right", 790, 310, 8, 142, rgba(83, 65, 49))
+    box(self, "hub_rack_bar", 758, 375, 76, 7, rgba(83, 65, 49))
+    box(self, "hub_training_dummy", 548, 302, 30, 82, rgba(57, 43, 35))
+    box(self, "hub_dummy_head", 548, 354, 26, 26, rgba(76, 55, 43))
 
     -- Abstract full-body placeholders for encounter composition. These are
     -- intentionally silhouettes, not final character art.
@@ -103,6 +119,14 @@ local function create_scene(self)
 end
 
 local function set_scene_mode(self, combat, room)
+    local hub_ids = {
+        "hub_arch_outer", "hub_arch_inner", "hub_floor", "hub_pillar_left",
+        "hub_pillar_right", "hub_banner_left", "hub_banner_right", "hub_hearth",
+        "hub_fire_outer", "hub_fire_inner", "hub_rack_post_left", "hub_rack_post_right",
+        "hub_rack_bar", "hub_training_dummy", "hub_dummy_head",
+    }
+    local hub_mode = room == "" and not combat
+    for _, id in ipairs(hub_ids) do gui.set_enabled(self.nodes[id], hub_mode) end
     local exploration_ids = {
         "scene_wall_left", "scene_wall_right", "scene_ceiling", "scene_floor",
         "scene_door_outer", "scene_door_inner", "scene_light", "scene_floor_line1",
@@ -113,7 +137,7 @@ local function set_scene_mode(self, combat, room)
         "hero_arm_left", "hero_arm_right", "enemy_head", "enemy_body",
         "enemy_leg_left", "enemy_leg_right", "hero_caption", "enemy_caption",
     }
-    for _, id in ipairs(exploration_ids) do gui.set_enabled(self.nodes[id], not combat) end
+    for _, id in ipairs(exploration_ids) do gui.set_enabled(self.nodes[id], not combat and not hub_mode) end
     local detail_ids = {
         "detail_water_a", "detail_water_b", "detail_bone_a", "detail_bone_b",
         "detail_bone_c", "detail_bone_d", "detail_cell_bar_1", "detail_cell_bar_2",
@@ -122,10 +146,10 @@ local function set_scene_mode(self, combat, room)
     }
     for _, id in ipairs(detail_ids) do gui.set_enabled(self.nodes[id], false) end
     local room_lower = string.lower(room or "")
-    local flooded = string.find(room_lower, "flooded", 1, true) or string.find(room_lower, "sunken", 1, true) or string.find(room_lower, "drowned", 1, true)
+    local sanctuary = string.find(room_lower, "sanctuary", 1, true) or string.find(room_lower, "choir", 1, true)
+    local flooded = not sanctuary and (string.find(room_lower, "flooded", 1, true) or string.find(room_lower, "sunken", 1, true) or string.find(room_lower, "drowned", 1, true))
     local ossuary = string.find(room_lower, "ossuary", 1, true)
     local cells = string.find(room_lower, "cells", 1, true)
-    local sanctuary = string.find(room_lower, "sanctuary", 1, true) or string.find(room_lower, "choir", 1, true)
     if flooded then
         gui.set_color(self.nodes.scene_wall_left, rgba(25, 34, 37))
         gui.set_color(self.nodes.scene_wall_right, rgba(25, 34, 37))
@@ -169,7 +193,7 @@ local function set_scene_mode(self, combat, room)
         for _, id in ipairs(detail_ids) do gui.set_enabled(self.nodes[id], false) end
     end
     for _, id in ipairs(combat_ids) do gui.set_enabled(self.nodes[id], combat) end
-    set(self, "scene_caption", combat and "ENCOUNTER" or (room ~= "" and string.upper(room) or "THE CATACOMBS"))
+    set(self, "scene_caption", combat and "ENCOUNTER" or (hub_mode and "THE COMPANY REFUGE" or (room ~= "" and string.upper(room) or "THE CATACOMBS")))
 end
 
 function init(self)
