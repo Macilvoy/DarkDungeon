@@ -9,7 +9,10 @@ end
 
 local function refresh_interface(self)
     if self.app then
-        msg.post("#interface", "refresh", { status = controls.status(self.app) })
+        msg.post("#interface", "refresh", {
+            status = controls.status(self.app),
+            feedback = self.last_feedback or "The company awaits its first contract.",
+        })
     end
 end
 
@@ -44,6 +47,7 @@ function init(self)
         [hash("retreat")] = "retreat",
         [hash("status")] = "status",
     }
+    self.last_feedback = "The company awaits its first contract."
     print("Dark Dungeon visual prototype booted. State is persisted locally.")
     print_help()
     print(controls.status(self.app))
@@ -61,8 +65,14 @@ function on_input(self, action_id, action)
     if not command then return end
     local ok, result = pcall(controls.execute, self.app, command)
     if ok then
+        if command == "status" then
+            self.last_feedback = "Current expedition record printed to the console."
+        else
+            self.last_feedback = tostring(result)
+        end
         print("[Dark Dungeon] " .. result)
     else
+        self.last_feedback = "Action blocked: " .. tostring(result)
         print("[Dark Dungeon] Action blocked: " .. tostring(result))
     end
     refresh_interface(self)

@@ -38,3 +38,14 @@ This is the first presentation milestone, not final art. It turns the keyboard-d
 - The initial GUI shell uses primitive tinted panels and abstract silhouettes.
 - It is a layout and state-feedback proof, not a finished exploration scene, combat camera, or final UI.
 - Final character, enemy, environment, lighting, animation, and sound assets remain outstanding.
+
+
+## Expedition HUD state pass
+
+The prototype HUD now reflects the live expedition record more faithfully:
+- Shows enemy vitality and encounter state alongside its telegraphed intent.
+- Lists discovered optional objectives and whether each is complete.
+- Displays the latest player action or blocked-action reason in the header.
+- Keeps the current room, carried loot, injuries, hazards, roster, and supplies visible in their existing panels.
+
+These are presentation-only additions. They do not change combat, objective, extraction, or save rules. The HUD remains a keyboard-driven prototype and still requires visual verification in the Defold runtime at the target display size.
