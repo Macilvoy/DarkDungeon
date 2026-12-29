@@ -240,9 +240,9 @@ local function render_recruitment(self, s)
                 table.insert(self.screen_nodes, card)
                 local edge = box(46, y, 4, 154, C.gold, 0.02)
                 table.insert(self.screen_nodes, edge)
-                add_label(self, 78, y + 40, string.upper(name) .. "  ·  " .. string.upper(class_id), C.text, 0.78, gui.PIVOT_W, 0.1, 405)
-                add_label(self, 78, y + 5, roles[class_id] or string.upper(class_id), C.gold, 0.56, gui.PIVOT_W, 0.1, 405)
-                add_label(self, 78, y - 32, string.upper(trait), C.muted, 0.56, gui.PIVOT_W, 0.1, 405)
+                add_label(self, 78, y + 40, string.upper(name) .. "  ·  " .. string.upper(class_id), C.text, 0.78, gui.PIVOT_W, 0.1, 360)
+                add_label(self, 78, y + 5, roles[class_id] or string.upper(class_id), C.gold, 0.56, gui.PIVOT_W, 0.1, 360)
+                add_label(self, 78, y - 32, string.upper(trait), C.muted, 0.56, gui.PIVOT_W, 0.1, 360)
                 add_button(self, 550, y - 5, 190, 72, first and "CHOOSE" or ("HIRE  ·  " .. cost .. " G"),
                     "recruit_candidate:" .. id, C.green)
             end
