@@ -102,6 +102,7 @@ test("Bone Archer can telegraph a brace that halves the next player hit", functi
     solo.player_attack(profile, run)
     solo.enemy_attack(profile, run)
     assert(run.combat.enemy.intent == "brace")
+    solo.player_attack(profile, run)
     local health_before = hero.health
     local damage, state, _, intent = solo.enemy_attack(profile, run)
     assert(intent == "brace" and damage == 0 and state == "player_turn")
