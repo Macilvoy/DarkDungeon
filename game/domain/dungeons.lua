@@ -95,6 +95,32 @@ M.definitions = {
             },
         },
     },
+    drowned_chapel = {
+        name = "The Drowned Chapel",
+        start_room = "entry",
+        exit_room = "sanctuary",
+        objectives = {
+            discover_choir = { name = "Explore the Flooded Choir", type = "discover_room", room_id = "choir", reward = { gold = 10 } },
+            defeat_bell_keeper = { name = "Defeat the Bell Keeper", type = "defeat_enemy", enemy_id = "bell_keeper", reward = { gold = 15 } },
+            defeat_drowned_prior = { name = "Defeat the Drowned Prior", type = "defeat_enemy", enemy_id = "drowned_prior", reward = { gold = 40 } },
+            silence_chapel_bell = { name = "Silence the Chapel Bell", type = "interact", room_id = "sanctuary", interaction_id = "silence_bell", reward = { gold = 20 } },
+        },
+        rooms = {
+            entry = { name = "Flooded Narthex", connections = { "choir" }, discovery = "Cold water covers the chapel floor. A bell tolls somewhere below.", loot = { bandage = 1 } },
+            choir = {
+                name = "Sunken Choir", connections = { "entry", "sanctuary" },
+                discovery = "The choir stalls are broken. A bell keeper blocks the passage to the sanctuary.",
+                enemy = { id = "bell_keeper", name = "Bell Keeper", health = 14, power = 6, defense = 1, intent_sequence = { "strike", "brace", "sapping_blow" } },
+                loot = { antidote = 1 },
+            },
+            sanctuary = {
+                name = "Drowned Sanctuary", connections = { "choir" }, exit = true,
+                enemy = { id = "drowned_prior", name = "Drowned Prior", health = 24, power = 8, defense = 2, intent_sequence = { "heavy_strike", "brace", "poison_shot", "sapping_blow" } },
+                interactions = { silence_bell = { name = "The Drowned Bell", description = "The great bell rings beneath the water. Its chain can be cut to end the tolling." } },
+                loot = { rusty_sword = 1 },
+            },
+        },
+    },
 }
 function M.get(id) return M.definitions[id] end
 return M

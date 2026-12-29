@@ -515,4 +515,35 @@ test("Bone Archer sapping blow weakens attacks for two player actions", function
     solo.retreat(profile, run, "weakened-expired-retreat")
 end)
 
+test("Drowned Chapel supports a complete solo expedition with two encounters and a bell objective", function()
+    local profile = profiles.new()
+    local hero = profiles.recruit(profile, "Mara", "knight")
+    profiles.equip(profile, hero.id, "rusty_sword")
+    profiles.equip(profile, hero.id, "leather_armor")
+    local run = solo.start(profile, hero.id, "drowned_chapel")
+    assert(run.room_id == "entry")
+    solo.move(run, "choir")
+    while run.state == "active" and run.combat.state ~= "won" do
+        solo.player_attack(profile, run)
+        if run.combat.state == "enemy_turn" then solo.enemy_attack(profile, run) end
+    end
+    assert(run.state == "active" and run.objectives.defeat_bell_keeper == true)
+    solo.discover(run)
+    solo.collect_room_loot(run)
+    solo.move(run, "sanctuary")
+    while run.state == "active" and run.combat.state ~= "won" do
+        solo.player_attack(profile, run)
+        if run.combat.state == "enemy_turn" then solo.enemy_attack(profile, run) end
+    end
+    assert(run.state == "active" and run.objectives.defeat_drowned_prior == true)
+    local silenced, definition = solo.interact(run, "silence_bell")
+    assert(silenced and definition.name == "The Drowned Bell")
+    assert(run.objectives.silence_chapel_bell == true)
+    solo.collect_room_loot(run)
+    local result = solo.extract(profile, run, "drowned-chapel-complete")
+    assert(result.gold_reward == 85 and profile.gold == 185)
+    assert(result.objectives.discover_choir == true)
+    profiles.validate(profile)
+end)
+
 print("All solo-run integration tests passed.")

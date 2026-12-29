@@ -34,7 +34,7 @@ Will own hub screens, exploration view, combat encounter view, transitions, HUD,
 - game/domain/character.lua: character creation with persistent traits, availability, damage, experience progression, persistent Wounded injury, and paid injury recovery.
 - game/domain/traits.lua: data-driven character trait definitions and stat modifiers.
 - game/domain/items.lua: initial item definitions and equipment bonuses.
-- game/domain/dungeons.lua: initial Catacombs room graph, Grave Watcher and optional Bone Archer encounters, telegraphed Ossuary shelf hazard, defeat-enemy, collect-item, discover-room, interact, and rescue objectives, provisional rewards, and key-gated sanctum door.
+- game/domain/dungeons.lua: handcrafted Catacombs and Drowned Chapel room graphs, Grave Watcher, Bone Archer, Cell Warden, Bell Keeper, and Drowned Prior encounters, telegraphed Ossuary shelf hazard, defeat-enemy, collect-item, discover-room, interact, and rescue objectives, provisional rewards, and the Catacombs key-gated sanctum door.
 - game/domain/combat.lua: combat turn resolver with telegraphed enemy intent sequences (including Sapping Blow), player Guard, enemy Brace, Bleeding/Poison/Weakened status effects, class abilities (Knight Shield Bash, Rogue Precision Strike, Cleric Restorative Prayer), equipment defense, and damage mitigation; turn-based pacing remains provisional.
 - game/services/profile.lua: profile, roster capacity, naming, equipment transfer, deployment, character history, extraction/retreat/death, memorial snapshots, and validation.
 - game/services/memorial.lua: defensive queries for memorial entries, individual records, and character history.

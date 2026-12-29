@@ -365,3 +365,31 @@ test("prisoner rescue objective persists across application reload", function()
     assert(resumed.active_run.interactions.free_prisoner == true)
     application.retreat(resumed, "rescue-objective-retreat")
 end)
+
+test("Drowned Chapel boss and bell progress survive application reload", function()
+    local stored
+    local adapter = { save = function(key, value) stored = copy(value); return true end, load = function() return copy(stored) end }
+    local app = application.new(adapter)
+    local candidates = application.recruitment_candidates(app)
+    local hero = application.recruit_candidate(app, candidates[1].id)
+    application.select_character(app, hero.id)
+    application.equip(app, hero.id, "rusty_sword")
+    application.equip(app, hero.id, "leather_armor")
+    application.start_expedition(app, "drowned_chapel")
+    application.move(app, "choir")
+    while app.active_run.combat.state ~= "won" do
+        application.player_attack(app)
+        if app.active_run.combat.state == "enemy_turn" then application.enemy_attack(app) end
+    end
+    application.discover(app)
+    application.move(app, "sanctuary")
+    while app.active_run.combat.state ~= "won" do
+        application.player_attack(app)
+        if app.active_run.combat.state == "enemy_turn" then application.enemy_attack(app) end
+    end
+    application.interact(app, "silence_bell")
+    local resumed = application.new(adapter)
+    assert(resumed.active_run.objectives.defeat_drowned_prior == true)
+    assert(resumed.active_run.objectives.silence_chapel_bell == true)
+    application.extract(resumed, "drowned-chapel-reload-extract")
+end)

@@ -106,3 +106,28 @@ test("keyboard prototype supports the Forgotten Cells rescue objective", functio
     assert(controls.execute(app, "rescue"):match("Freed"))
     assert(app.active_run.objectives.rescue_prisoner == true)
 end)
+
+test("keyboard prototype can launch and complete the Drowned Chapel boss objective", function()
+    local stored
+    local adapter = { save = function(key, value) stored = copy(value); return true end, load = function() return copy(stored) end }
+    local app = application.new(adapter)
+    controls.execute(app, "recruit")
+    local hero = app.profile.roster[1]
+    profiles.equip(app.profile, hero.id, "rusty_sword")
+    profiles.equip(app.profile, hero.id, "leather_armor")
+    application.save(app)
+    controls.execute(app, "start_chapel")
+    controls.execute(app, "choir")
+    while app.active_run.combat.state ~= "won" do
+        controls.execute(app, "attack")
+        if app.active_run.combat.state == "enemy_turn" then controls.execute(app, "enemy") end
+    end
+    controls.execute(app, "discover")
+    controls.execute(app, "sanctuary")
+    while app.active_run.combat.state ~= "won" do
+        controls.execute(app, "attack")
+        if app.active_run.combat.state == "enemy_turn" then controls.execute(app, "enemy") end
+    end
+    assert(controls.execute(app, "silence_bell"):match("Silenced"))
+    assert(app.active_run.objectives.defeat_drowned_prior == true)
+end)
