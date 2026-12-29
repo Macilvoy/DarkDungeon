@@ -7,5 +7,5 @@ fonts {
 
 textures {
   name: "fallback"
-  texture: "/assets/textures/T_Fallback.jpg"
+  texture: "/assets/textures/fallback.atlas"
 }
