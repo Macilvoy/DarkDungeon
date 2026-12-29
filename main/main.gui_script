@@ -167,15 +167,15 @@ local function build_refuge_scene(self)
     add_scene_node(self, box(360, 730, 170, 12, C.line, -0.6))
     add_scene_node(self, box(360, 790, 54, 115, vmath.vector4(0.34, 0.12, 0.035, 1), -0.58))
     add_scene_node(self, box(360, 815, 28, 82, vmath.vector4(0.82, 0.39, 0.10, 1), -0.56))
-    local head = gui.new_pie_node(vmath.vector3(360, 1070, -0.48), vmath.vector3(58, 66, 0))
+    local head = gui.new_pie_node(vmath.vector3(360, 1090, -0.48), vmath.vector3(58, 66, 0))
     gui.set_color(head, vmath.vector4(0.045, 0.043, 0.041, 1))
     add_scene_node(self, head)
-    add_scene_node(self, box(360, 980, 112, 145, vmath.vector4(0.055, 0.052, 0.049, 1), -0.47))
-    add_scene_node(self, box(360, 945, 150, 34, vmath.vector4(0.07, 0.064, 0.058, 1), -0.46))
-    add_scene_node(self, box(330, 885, 38, 112, vmath.vector4(0.045, 0.042, 0.04, 1), -0.45))
-    add_scene_node(self, box(390, 885, 38, 112, vmath.vector4(0.045, 0.042, 0.04, 1), -0.45))
-    add_scene_node(self, box(332, 840, 42, 112, vmath.vector4(0.035, 0.033, 0.031, 1), -0.44))
-    add_scene_node(self, box(388, 840, 42, 112, vmath.vector4(0.035, 0.033, 0.031, 1), -0.44))
+    add_scene_node(self, box(360, 1000, 112, 145, vmath.vector4(0.055, 0.052, 0.049, 1), -0.47))
+    add_scene_node(self, box(360, 965, 150, 34, vmath.vector4(0.07, 0.064, 0.058, 1), -0.46))
+    add_scene_node(self, box(330, 905, 38, 112, vmath.vector4(0.045, 0.042, 0.04, 1), -0.45))
+    add_scene_node(self, box(390, 905, 38, 112, vmath.vector4(0.045, 0.042, 0.04, 1), -0.45))
+    add_scene_node(self, box(332, 870, 42, 112, vmath.vector4(0.035, 0.033, 0.031, 1), -0.44))
+    add_scene_node(self, box(388, 870, 42, 112, vmath.vector4(0.035, 0.033, 0.031, 1), -0.44))
     add_scene_node(self, box(360, 760, 720, 920, vmath.vector4(0.018, 0.018, 0.02, 0.34), -0.3))
 end
 
@@ -193,8 +193,8 @@ local function render_refuge(self, s)
             break
         end
     end
-    add_label(self, 360, 745, "THE COMPANY REFUGE", C.gold, 0.92, gui.PIVOT_CENTER)
-    add_label(self, 360, 715, selected_name .. "  ·  " .. selected_class, C.text, 0.48, gui.PIVOT_CENTER)
+    add_label(self, 360, 790, "THE COMPANY REFUGE", C.gold, 0.92, gui.PIVOT_CENTER)
+    add_label(self, 360, 760, selected_name .. "  ·  " .. selected_class, C.text, 0.48, gui.PIVOT_CENTER)
     local tiles = {
         { "ROSTER", "screen:roster" }, { "RECRUITMENT", "screen:recruitment" },
         { "ARMORY", "screen:armory" }, { "TRAINING", "screen:training" },
@@ -203,7 +203,7 @@ local function render_refuge(self, s)
     for i, tile in ipairs(tiles) do
         local col = (i - 1) % 2
         local row = math.floor((i - 1) / 2)
-        add_button(self, 185 + col * 350, 690 - row * 102, 310, 78, tile[1], tile[2])
+        add_button(self, 185 + col * 350, 660 - row * 102, 310, 78, tile[1], tile[2])
     end
     add_button(self, 360, 315, 650, 92, "EXPEDITIONS  ·  DESCEND INTO THE DARK", "screen:expeditions", C.green)
     add_label(self, 360, 235, "PREPARE YOUR COMPANY. SURVIVE THE DESCENT.", C.muted, 0.45, gui.PIVOT_CENTER)
