@@ -21,7 +21,7 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Permanent death, character history, and detailed memorial records.
 - [x] Versioned profile shape and persistence adapter boundary.
 - [x] Pure Lua regression tests wired into CI.
-- [x] Version 1 to version 9 save migration, including one-time interaction state for active expeditions, including active expedition, recruitment, character-history, memorial, hazard, and discovery-objective state.
+- [x] Version 1 to version 10 save migration, including the persistent economy transaction ledger, including one-time interaction state for active expeditions, including active expedition, recruitment, character-history, memorial, hazard, and discovery-objective state.
 - [x] Primary/backup save recovery with explicit failure when both copies are invalid.
 - [ ] Character traits, injuries, abilities, and full progression balance.
 
@@ -36,7 +36,7 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Persistent recruitment candidate generation, first-hire/later-hire costs, and eight-living-adventurer roster limit (provisional values).
 - [x] Character expedition history, detailed memorial records, and defensive memorial/history queries.
 - [ ] Facility upgrades.
-- [ ] Economy transaction rules and duplicate-operation protection.
+- [x] Economy transaction ledger with stable operation IDs, replay-safe purchases/training, and conflicting-ID rejection.
 
 ## Phase 3 — Dungeon and solo expedition systems
 - [x] Initial data-driven Catacombs rooms and connections.

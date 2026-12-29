@@ -78,12 +78,30 @@ function M.equip(app, character_id, item_id)
     return mutate(app, function() hub_available(app); return profiles.equip(app.profile, character_id, item_id) end)
 end
 
-function M.train(app, character_id, stat)
-    return mutate(app, function() hub_available(app); return hub.train(app.profile, character_id, stat) end)
+local function economy_transaction(app, operation_id, kind, request, callback)
+    if operation_id == nil then return callback() end
+    assert(type(operation_id) == "string" and operation_id:match("%S"), "economy operation id must be a non-empty string")
+    local ledger = app.profile.economy_transactions
+    local previous = ledger[operation_id]
+    if previous then
+        assert(previous.kind == kind and previous.request.item_id == request.item_id
+            and previous.request.amount == request.amount
+            and previous.request.character_id == request.character_id
+            and previous.request.stat == request.stat,
+            "economy operation id was already used for a different request")
+        return previous.result
+    end
+    local result = callback()
+    ledger[operation_id] = { kind = kind, request = copy(request), result = result }
+    return result
 end
 
-function M.buy_item(app, item_id, amount)
-    return mutate(app, function() hub_available(app); return hub.buy_item(app.profile, item_id, amount) end)
+function M.train(app, character_id, stat, operation_id)
+    return mutate(app, function() hub_available(app); return economy_transaction(app, operation_id, "train", { character_id = character_id, stat = stat }, function() return hub.train(app.profile, character_id, stat) end) end)
+end
+
+function M.buy_item(app, item_id, amount, operation_id)
+    return mutate(app, function() hub_available(app); return economy_transaction(app, operation_id, "buy_item", { item_id = item_id, amount = amount }, function() return hub.buy_item(app.profile, item_id, amount) end) end)
 end
 
 function M.start_expedition(app, dungeon_id)

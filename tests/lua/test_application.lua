@@ -213,6 +213,29 @@ test("failed persistence rolls back the in-memory profile mutation", function()
     assert(app.profile.next_character_id == 2)
 end)
 
+test("economy operation IDs prevent duplicate purchases and training across reloads", function()
+    local stored
+    local adapter = { save = function(key, value) stored = copy(value); return true end, load = function() return copy(stored) end }
+    local app = application.new(adapter)
+    local candidates = application.recruitment_candidates(app)
+    local hero = application.recruit_candidate(app, candidates[1].id)
+    application.select_character(app, hero.id)
+    local base_power, before_gold = hero.stats.power, app.profile.gold
+    assert(application.buy_item(app, "bandage", 2, "purchase-bandages-001") == 20)
+    local resumed = application.new(adapter)
+    assert(application.buy_item(resumed, "bandage", 2, "purchase-bandages-001") == 20)
+    assert(resumed.profile.gold == before_gold - 20 and resumed.profile.inventory.bandage == 4)
+    assert(not pcall(application.buy_item, resumed, "bandage", 3, "purchase-bandages-001"))
+    assert(application.train(resumed, hero.id, "power", "training-power-001") == 25)
+    assert(resumed.profile.roster[1].stats.power == base_power + 1)
+    local loaded = application.new(adapter)
+    assert(application.train(loaded, hero.id, "power", "training-power-001") == 25)
+    assert(loaded.profile.roster[1].stats.power == base_power + 1)
+    assert(not pcall(application.train, loaded, hero.id, "defense", "training-power-001"))
+    local count = 0; for _ in pairs(loaded.profile.economy_transactions) do count = count + 1 end
+    assert(count == 2)
+end)
+
 test("invalid active expedition save is rejected rather than silently discarded", function()
     local stored = {
         version = 1, next_character_id = 2, next_expedition_id = 2,
