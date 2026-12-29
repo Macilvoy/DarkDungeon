@@ -58,9 +58,8 @@ test("keyboard command adapter supports optional hazard handling and blocks inva
     controls.execute(app, "start")
     controls.execute(app, "ossuary")
     assert(controls.status(app):match("intent=aimed_shot"))
-    controls.execute(app, "attack")
-    local enemy_message = controls.execute(app, "enemy")
-    assert(enemy_message:match("aimed_shot"), "debug feedback should report the enemy's telegraphed action")
+    local enemy_message = controls.execute(app, "attack")
+    assert(enemy_message:match("aimed_shot"), "the automatic enemy response should report its telegraphed action")
     while app.active_run.combat.state ~= "won" do
         controls.execute(app, "attack")
         if app.active_run.combat.state == "enemy_turn" then controls.execute(app, "enemy") end
@@ -103,6 +102,59 @@ test("on-screen travel can return from the crypt to the buried gate", function()
     assert(controls.execute(app, "entrance"):match("Buried Gate"))
     assert(app.active_run.room_id == "entrance")
 end)
+
+test("on-screen combat resolves the enemy turn automatically and reports its response", function()
+    local stored
+    local adapter = { save = function(key, value) stored = copy(value); return true end, load = function() return copy(stored) end }
+    local app = application.new(adapter)
+    controls.execute(app, "recruit")
+    controls.execute(app, "start")
+    controls.execute(app, "crypt")
+    local before = app.profile.roster[1].health
+    local feedback = controls.execute(app, "attack")
+    assert(feedback:match("Your attack dealt"), "player action should be described")
+    assert(feedback:match("Enemy"), "automatic enemy response should be described")
+    assert(app.active_run.combat.state == "player_turn", "enemy turn should finish before the UI returns")
+    assert(app.profile.roster[1].health < before, "enemy should actually perform its telegraphed action")
+end)
+
+test("dungeon status exposes only forward tile choices and tracks depth", function()
+    local stored
+    local adapter = { save = function(key, value) stored = copy(value); return true end, load = function() return copy(stored) end }
+    local app = application.new(adapter)
+    controls.execute(app, "recruit")
+    controls.execute(app, "start")
+    local initial = controls.status(app)
+    assert(initial:match("depth=1"))
+    assert(initial:match("forward_exits=crypt,ossuary"))
+    controls.execute(app, "crypt")
+    while app.active_run.combat and app.active_run.combat.state ~= "won" do
+        controls.execute(app, "attack")
+    end
+    local next_tile = controls.status(app)
+    assert(next_tile:match("depth=2"))
+    assert(next_tile:match("forward_exits=cells,sanctum"))
+end)
+
+
+test("forward branch through the Forgotten Cells rejoins at the exit without backtracking", function()
+    local stored
+    local adapter = { save = function(key, value) stored = copy(value); return true end, load = function() return copy(stored) end }
+    local app = application.new(adapter)
+    controls.execute(app, "recruit")
+    controls.execute(app, "start")
+    controls.execute(app, "crypt")
+    while app.active_run.combat and app.active_run.combat.state ~= "won" do controls.execute(app, "attack") end
+    controls.execute(app, "loot")
+    controls.execute(app, "cells")
+    while app.active_run.combat and app.active_run.combat.state ~= "won" do controls.execute(app, "attack") end
+    controls.execute(app, "loot")
+    controls.execute(app, "rescue")
+    assert(controls.execute(app, "sanctum"):match("Silent Sanctum"))
+    local result = application.extract(app, "forward-cells-exit")
+    assert(result.outcome == "extracted")
+end)
+
 print("All debug control flow tests passed.")
 
 test("keyboard class ability command works in an active encounter", function()
