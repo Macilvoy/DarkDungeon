@@ -50,6 +50,7 @@ function M.status(app)
         end
     end
     if hero then
+        table.insert(lines, "stats=POWER " .. tostring(hero.stats.power or 0) .. "  |  DEFENSE " .. tostring(hero.stats.defense or 0) .. "  |  LEVEL " .. tostring(hero.level or 1))
         table.insert(lines, "adventurer=" .. hero.name .. " (" .. hero.class_id .. ", " .. tostring(hero.trait_id or "unremarkable") .. ") HP " .. hero.health .. "/" .. hero.stats.max_health .. " status=" .. hero.status)
         for _, injury_id in ipairs(hero.injuries or {}) do table.insert(lines, "injury=" .. injury_id) end
     end
