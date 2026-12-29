@@ -1,4 +1,5 @@
 local classes = require "game.domain.classes"
+local traits = require "game.domain.traits"
 local M = {}
 M.INJURIES = {
     wounded = { name = "Wounded", stat_modifiers = { max_health = -4 }, recovery_cost = 30 },
@@ -8,15 +9,20 @@ local function copy(source)
     for key, value in pairs(source) do result[key] = value end
     return result
 end
-function M.create(id, name, class_id)
+function M.create(id, name, class_id, trait_id)
     assert(type(id) == "string" and id ~= "", "character id is required")
     assert(type(name) == "string" and name:match("%S"), "character name is required")
     local class = classes.get(class_id)
     assert(class, "unknown class: " .. tostring(class_id))
-    return { id = id, name = name, class_id = class_id, level = 1, experience = 0,
-        stats = copy(class.stats), health = class.stats.max_health, status = "available",
+    trait_id = trait_id or "unremarkable"
+    local trait = assert(traits.get(trait_id), "unknown trait: " .. tostring(trait_id))
+    local stats = copy(class.stats)
+    for stat, modifier in pairs(trait.modifiers or {}) do stats[stat] = stats[stat] + modifier end
+    return { id = id, name = name, class_id = class_id, trait_id = trait_id, level = 1, experience = 0,
+        stats = stats, health = stats.max_health, status = "available",
         equipment = {}, inventory = {}, injuries = {}, history = {} }
 end
+function M.trait_definition(trait_id) return traits.get(trait_id) end
 function M.injury_definition(injury_id) return M.INJURIES[injury_id] end
 function M.has_injury(entry, injury_id)
     for _, existing in ipairs(entry.injuries or {}) do if existing == injury_id then return true end end

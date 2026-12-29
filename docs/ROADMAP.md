@@ -23,7 +23,8 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Pure Lua regression tests wired into CI.
 - [x] Version 1 to version 12 save migration, including the persistent economy transaction ledger and facility state, including the persistent economy transaction ledger, including one-time interaction state for active expeditions, including active expedition, recruitment, character-history, memorial, hazard, and discovery-objective state.
 - [x] Primary/backup save recovery with explicit failure when both copies are invalid.
-- [ ] Character traits and full progression balance.
+- [x] Persistent character traits with data-driven stat modifiers and deterministic recruitment assignment.
+- [ ] Full progression balance.
 - [x] Persistent Wounded injury from surviving an expedition at critical health, with a paid hub treatment and version 11-to-12 migration.
 - [x] Distinct Knight, Rogue, and Cleric combat abilities with once-per-encounter limits and save/resume support.
 
