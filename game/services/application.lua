@@ -62,8 +62,15 @@ function M.recruitment_candidates(app)
     return mutate(app, function() hub_available(app); return recruitment.get_candidates(app.profile) end)
 end
 
-function M.recruit_candidate(app, candidate_id)
-    return mutate(app, function() hub_available(app); return recruitment.recruit_candidate(app.profile, candidate_id) end)
+function M.recruit_candidate(app, candidate_id, operation_id)
+    return mutate(app, function()
+        hub_available(app)
+        local hero, cost = hub.transaction(app.profile, operation_id, "recruit_candidate", { candidate_id = candidate_id }, function()
+            return recruitment.recruit_candidate(app.profile, candidate_id)
+        end)
+        if type(hero) == "table" and hero.id then hero = find_character(app.profile, hero.id) or hero end
+        return hero, cost
+    end)
 end
 
 function M.rename(app, character_id, name)
@@ -78,12 +85,12 @@ function M.equip(app, character_id, item_id)
     return mutate(app, function() hub_available(app); return profiles.equip(app.profile, character_id, item_id) end)
 end
 
-function M.train(app, character_id, stat)
-    return mutate(app, function() hub_available(app); return hub.train(app.profile, character_id, stat) end)
+function M.train(app, character_id, stat, operation_id)
+    return mutate(app, function() hub_available(app); return hub.train(app.profile, character_id, stat, operation_id) end)
 end
 
-function M.buy_item(app, item_id, amount)
-    return mutate(app, function() hub_available(app); return hub.buy_item(app.profile, item_id, amount) end)
+function M.buy_item(app, item_id, amount, operation_id)
+    return mutate(app, function() hub_available(app); return hub.buy_item(app.profile, item_id, amount, operation_id) end)
 end
 
 function M.start_expedition(app, dungeon_id)

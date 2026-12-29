@@ -2,7 +2,7 @@ local character = require "game.domain.character"
 local items = require "game.domain.items"
 local classes = require "game.domain.classes"
 local M = {}
-local SAVE_VERSION = 8
+local SAVE_VERSION = 9
 local function copy_value(value)
     if type(value) ~= "table" then return value end
     local result = {}
@@ -15,7 +15,7 @@ end
 function M.new()
     return { version = SAVE_VERSION, next_character_id = 1, next_expedition_id = 1, roster = {}, memorial = {},
         inventory = { bandage = 2, rusty_sword = 1, leather_armor = 1 }, gold = 100, expedition_results = {},
-        recruitment_cycle = 0, recruitment_candidates = {} }
+        recruitment_cycle = 0, recruitment_candidates = {}, economy_operations = {} }
 end
 function M.roster_count(profile)
     local count = 0
@@ -96,6 +96,11 @@ function M.validate(profile)
     assert(profile.version == SAVE_VERSION, "unsupported save version")
     assert(type(profile.roster) == "table" and type(profile.memorial) == "table", "invalid profile collections")
     assert(type(profile.inventory) == "table" and type(profile.expedition_results) == "table", "invalid profile state")
+    assert(type(profile.economy_operations) == "table", "economy operation ledger is missing")
+    for operation_id, record in pairs(profile.economy_operations) do
+        assert(type(operation_id) == "string" and operation_id ~= "", "invalid economy operation id")
+        assert(type(record) == "table" and type(record.kind) == "string" and type(record.payload) == "table" and type(record.result) == "table", "invalid economy operation record")
+    end
     assert(type(profile.gold) == "number" and profile.gold >= 0, "invalid gold balance")
     assert(type(profile.recruitment_cycle) == "number" and profile.recruitment_cycle >= 0 and profile.recruitment_cycle == math.floor(profile.recruitment_cycle), "invalid recruitment cycle")
     assert(type(profile.recruitment_candidates) == "table", "invalid recruitment candidates")
