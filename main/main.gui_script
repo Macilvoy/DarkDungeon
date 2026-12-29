@@ -20,12 +20,81 @@ local function box(self, x, y, w, h, color)
     return n
 end
 
-local function wall_tile(x, y)
-    local n = gui.new_box_node(vmath.vector3(x, y, -0.1), vmath.vector3(128, 128, 0))
+local function texture_box(x, y, w, h, frame, tint, z)
+    local n = gui.new_box_node(vmath.vector3(x, y, z or -0.2), vmath.vector3(w, h, 0))
     gui.set_texture(n, "dungeon")
-    gui.play_flipbook(n, "Brick_01-Layer_1_Center-128x128")
-    gui.set_color(n, vmath.vector4(0.46, 0.43, 0.39, 1))
+    gui.play_flipbook(n, frame)
+    gui.set_color(n, tint or vmath.vector4(0.55, 0.52, 0.47, 1))
     return n
+end
+
+local function build_corridor(self)
+    -- A layered vanishing-point composition: each successive stone arch is
+    -- narrower and darker, giving the portrait viewport real depth without
+    -- showing hands, weapons, or a side-on character.
+    self.corridor_nodes = {}
+    local levels = {
+        { left=48, right=672, bottom=390, top=910, side=132, cap=76, shade=0.78 },
+        { left=166, right=554, bottom=485, top=835, side=82, cap=48, shade=0.66 },
+        { left=250, right=470, bottom=555, top=760, side=48, cap=30, shade=0.54 },
+    }
+    for i, p in ipairs(levels) do
+        local z = -0.3 - i * 0.02
+        local tint = vmath.vector4(p.shade, p.shade * 0.96, p.shade * 0.9, 1)
+        local mid = (p.left + p.right) / 2
+        local width = p.right - p.left
+        local height = p.top - p.bottom
+        local nodes = {
+            texture_box(p.left + p.side / 2, (p.top + p.bottom) / 2, p.side, height, "Brick_01-Layer_1_Left-64x256", tint, z),
+            texture_box(p.right - p.side / 2, (p.top + p.bottom) / 2, p.side, height, "Brick_01-Layer_1-Right-64x256", tint, z),
+            texture_box(mid, p.top - p.cap / 2, width, p.cap, "Brick_01-Layer_1-Top-256x64", tint, z),
+            texture_box(mid, p.bottom + p.cap / 2, width, p.cap, "Brick_01-Layer_1_Bottom-256x64", tint, z),
+        }
+        -- Only the deepest wall closes the passage; the two nearer arches
+        -- leave their openings clear so the next layer remains visible.
+        if i == #levels then
+            table.insert(nodes, texture_box(mid, (p.top + p.bottom) / 2,
+                math.max(24, width - p.side * 2), math.max(24, height - p.cap * 2),
+                "Brick_01-Layer_1_Center-128x128", vmath.vector4(0.28, 0.27, 0.25, 1), z - 0.01))
+        end
+        for _, node in ipairs(nodes) do table.insert(self.corridor_nodes, node) end
+    end
+    -- The far opening is kept dark so the player's eye is drawn down the hall.
+    table.insert(self.corridor_nodes, box(self, 360, 658, 66, 118, vmath.vector4(0.012, 0.014, 0.018, 1)))
+    -- Low floor perspective bands anchor the scene and separate it from the HUD.
+    for i = 1, 5 do
+        local y = 430 + i * 24
+        local w = 160 + i * 78
+        table.insert(self.corridor_nodes, box(self, 360, y, w, 3, vmath.vector4(0.20, 0.17, 0.14, 0.7)))
+    end
+end
+
+local function set_corridor_surface(self, cave)
+    local frames
+    if cave then
+        frames = {
+            "Layer 1 - Limestone Cave - Left",
+            "Layer 1 - Limestone Cave - Right",
+            "Layer 1 - Limestone Cave - Top",
+            "Layer 1 - Limestone Cave - Bottom",
+            "Layer 1 - Limestone Cave - Center",
+        }
+    else
+        frames = {
+            "Brick_01-Layer_1_Left-64x256",
+            "Brick_01-Layer_1-Right-64x256",
+            "Brick_01-Layer_1-Top-256x64",
+            "Brick_01-Layer_1_Bottom-256x64",
+            "Brick_01-Layer_1_Center-128x128",
+        }
+    end
+    for i, node in ipairs(self.corridor_nodes) do
+        if i <= 12 then
+            gui.play_flipbook(node, frames[((i - 1) % 4) + 1])
+        elseif i == 13 then
+            gui.play_flipbook(node, frames[5])
+        end
+    end
 end
 
 local function label(self, x, y, value, color, scale, pivot)
@@ -146,10 +215,10 @@ local function draw(self, raw, feedback)
     if enemy_state == "won" or enemy_state == "player_down" then enemy_name = nil end
 
     setmetatable(s, { __index = function() return nil end })
-    local surface = workflow == "expedition" and "Layer 1 - Limestone Cave - Center" or "Brick_01-Layer_1_Center-128x128"
-    if self.wall_tiles and self.current_surface ~= surface then
-        for _, tile in ipairs(self.wall_tiles) do gui.play_flipbook(tile, surface) end
-        self.current_surface = surface
+    local cave_surface = workflow == "expedition"
+    if self.current_cave_surface ~= cave_surface then
+        set_corridor_surface(self, cave_surface)
+        self.current_cave_surface = cave_surface
     end
     gui.set_text(self.brand, "DARK DUNGEON")
     gui.set_text(self.chapter, workflow == "expedition" and "THE CATACOMBS" or "THE LAST LANTERN")
@@ -181,16 +250,10 @@ function init(self)
     self.hero = label(self, 38, 1038, "NO ADVENTURER", C.text, 0.92)
     self.vitality = label(self, 38, 995, "RECRUIT YOUR FIRST COMPANION", C.gold, 0.58)
 
-    box(self, 360, 650, 660, 580, C.panel)
-    -- Repeated modular stone blocks turn the location panel into a real dungeon
-    -- surface while keeping all text and touch controls as separate GUI nodes.
-    self.wall_tiles = {}
-    for row = 0, 4 do
-        for col = 0, 4 do
-            table.insert(self.wall_tiles, wall_tile(104 + col * 128, 400 + row * 128))
-        end
-    end
-    local scene_shade = box(self, 360, 650, 660, 580, vmath.vector4(0.025, 0.027, 0.032, 0.76))
+    local scene_backdrop = box(self, 360, 650, 660, 580, C.panel)
+    gui.set_position(scene_backdrop, vmath.vector3(360, 650, -0.6))
+    build_corridor(self)
+    local scene_shade = box(self, 360, 650, 660, 580, vmath.vector4(0.025, 0.027, 0.032, 0.34))
     box(self, 360, 925, 660, 2, C.line)
     label(self, 38, 900, "CURRENT LOCATION", C.muted, 0.55)
     self.scene_title = label(self, 38, 835, "THE COMPANY REFUGE", C.gold, 1.05)

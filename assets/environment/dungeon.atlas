@@ -16,3 +16,15 @@ images {
 images {
   image: "/SBS - Cave Walls Addon/Limestone Cave/Layer 1/Layer 1 - Limestone Cave - Center.png"
 }
+images {
+  image: "/SBS - Cave Walls Addon/Limestone Cave/Layer 1/Layer 1 - Limestone Cave - Left.png"
+}
+images {
+  image: "/SBS - Cave Walls Addon/Limestone Cave/Layer 1/Layer 1 - Limestone Cave - Right.png"
+}
+images {
+  image: "/SBS - Cave Walls Addon/Limestone Cave/Layer 1/Layer 1 - Limestone Cave - Top.png"
+}
+images {
+  image: "/SBS - Cave Walls Addon/Limestone Cave/Layer 1/Layer 1 - Limestone Cave - Bottom.png"
+}
