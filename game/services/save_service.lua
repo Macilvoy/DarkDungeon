@@ -9,6 +9,12 @@ local function copy(value)
     for key, item in pairs(value) do result[copy(key)] = copy(item) end
     return result
 end
+local function is_missing(raw)
+    -- Defold sys.load can represent a key with no stored value as an empty table.
+    -- Treat only nil/empty tables as absent; non-empty invalid data must still
+    -- go through normal recovery and produce an explicit error if unrecoverable.
+    return raw == nil or (type(raw) == "table" and next(raw) == nil)
+end
 local function normalize(raw)
     local profile, changed = migrations.migrate(copy(raw))
     profile_service.validate(profile)
@@ -32,7 +38,7 @@ end
 function M.load(adapter)
     assert(type(adapter) == "table" and type(adapter.load) == "function", "load adapter required")
     local primary_ok, raw = pcall(adapter.load, PROFILE_KEY)
-    local primary_missing = primary_ok and raw == nil
+    local primary_missing = primary_ok and is_missing(raw)
     local primary_error
     if primary_ok and raw ~= nil then
         local valid, profile, changed = pcall(normalize, raw)
@@ -52,7 +58,7 @@ function M.load(adapter)
         local backup_ok, value = pcall(adapter.load_backup, BACKUP_KEY)
         if backup_ok then backup_raw = value else backup_error = value end
     end
-    if backup_raw ~= nil then
+    if not is_missing(backup_raw) then
         local valid, profile = pcall(normalize, backup_raw)
         if valid then
             local restored = adapter.save(PROFILE_KEY, profile)
@@ -61,7 +67,7 @@ function M.load(adapter)
         end
         backup_error = profile
     end
-    if primary_missing and backup_raw == nil and backup_error == nil then return profile_service.new() end
+    if primary_missing and is_missing(backup_raw) and backup_error == nil then return profile_service.new() end
     if primary_error or backup_error then
         error("profile recovery failed; primary: " .. tostring(primary_error) .. "; backup: " .. tostring(backup_error))
     end
