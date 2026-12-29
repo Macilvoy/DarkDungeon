@@ -151,7 +151,7 @@ end)
 test("Bone Archer barbed shot applies bleeding that ticks and expires", function()
     local profile = profiles.new()
     local hero = profiles.recruit(profile, "Ilya", "knight")
-    hero.health = hero.stats.max_health + 40
+    profiles.equip(profile, hero.id, "leather_armor")
     local run = solo.start(profile, hero.id, "catacombs")
     solo.move(run, "ossuary")
     for _ = 1, 3 do
@@ -178,7 +178,7 @@ end)
 test("bleeding can cause permanent death and records its cause", function()
     local profile = profiles.new()
     local hero = profiles.recruit(profile, "Vera", "knight")
-    hero.health = hero.stats.max_health + 40
+    profiles.equip(profile, hero.id, "leather_armor")
     local run = solo.start(profile, hero.id, "catacombs")
     solo.move(run, "ossuary")
     for _ = 1, 3 do
