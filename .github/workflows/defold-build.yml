@@ -22,6 +22,8 @@ jobs:
         run: lua5.1 tests/lua/test_solo_run.lua
       - name: Run application/session persistence tests
         run: lua5.1 tests/lua/test_application.lua
+      - name: Run complete solo vertical slice acceptance test
+        run: lua5.1 tests/lua/test_vertical_slice.lua
       - name: Run save migration and recovery tests
         run: lua5.1 tests/lua/test_save_recovery.lua
       - name: Run recruitment system tests

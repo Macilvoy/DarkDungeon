@@ -90,6 +90,7 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Complete local browser save/load and schema migration boundary.
 - [x] Deterministic combat simulation matrix covering all three Catacombs encounters, all initial classes, five equipment loadouts, three starting-health levels, zero-to-two bandages, Bleeding/Poison counterplay, defensive responses, and class abilities (810 scenarios).
 - [x] Keyboard-driven debug playthrough flow for recruitment, hub preparation, dungeon traversal, combat, loot, hazards, extraction, and retreat (temporary non-visual prototype).
+- [x] Automated end-to-end Catacombs vertical-slice acceptance test covering recruitment, naming, traits, equipment, all optional objectives, extraction rewards, injuries, facility treatment, persistence, and reload.
 - [ ] Accessibility and production input behavior requirements.
 - [ ] Performance and failure-recovery checks.
 
