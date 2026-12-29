@@ -101,18 +101,18 @@ test("insufficient gold does not consume a candidate", function()
     assert(profile.recruitment_candidates[1].id == candidate_id)
 end)
 
-test("replacement recruitment after a recorded death costs gold", function()
+test("emergency recruitment remains free after the entire company is lost", function()
     local profile = profiles.new()
     local fallen = profiles.recruit(profile, "The Fallen", "knight")
     profiles.deploy(profile, fallen.id)
     profiles.return_from_expedition(profile, fallen.id, "dead", {
         expedition_id = "expedition-test", dungeon_id = "catacombs", cause = "Killed by Grave Watcher", room_id = "crypt"
     })
-    profile.gold = 100
+    profile.gold = 0
     local candidates = recruitment.get_candidates(profile)
-    assert(#candidates == 3 and candidates[1].cost == 50)
+    assert(#candidates == 3 and candidates[1].cost == 0)
     local recruited, cost = recruitment.recruit_candidate(profile, candidates[1].id)
-    assert(recruited.status == "available" and cost == 50)
-    assert(profile.gold == 50 and profiles.roster_count(profile) == 1)
+    assert(recruited.status == "available" and cost == 0)
+    assert(profile.gold == 0 and profiles.roster_count(profile) == 1)
 end)
 print("All recruitment system tests passed.")

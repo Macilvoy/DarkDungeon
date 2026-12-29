@@ -150,7 +150,7 @@ Every newly recruited adventurer receives one persistent defining trait. Traits 
 
 ### Recruitment
 
-The first launch presents a free choice of starting adventurer and class. The player explicitly selects that adventurer from the roster before deployment; recruitment never silently chooses the active character. Later hires, including replacements after a total party loss, cost 50 gold before Recruitment Hall discounts. A successful hire returns the player to roster selection (or the Refuge if their current selection remains valid). Candidate rotation and roster limits remain provisional.
+The first launch presents a free choice of starting adventurer and class. The player explicitly selects that adventurer from the roster before deployment; recruitment never silently chooses the active character. Additional hires cost 50 gold before Recruitment Hall discounts while at least one adventurer survives. If the entire company is lost, one emergency replacement recruit is free so a run can continue. A successful hire returns the player to roster selection (or the Refuge if their current selection remains valid). Candidate rotation and roster limits remain provisional.
 
 ### Progression and attachment
 
