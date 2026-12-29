@@ -133,7 +133,7 @@ local function set_corridor(self, enabled, cave)
         "Brick_01-Layer_1_Center-128x128",
     }
     for i, n in ipairs(self.corridor_nodes) do
-        if i <= 13 then gui.play_flipbook(n, frames[((i - 1) % 4) + 1]) end
+        if i <= 12 then gui.play_flipbook(n, frames[((i - 1) % 4) + 1]) elseif i == 13 then gui.play_flipbook(n, frames[5]) end
     end
 end
 
@@ -182,7 +182,7 @@ local function render_roster(self, s)
         for i, member in ipairs(s.members) do
             local id, name, class_id, status, hp, max_hp, level, selected = string.match(member, "^([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)$")
             if id then
-                local y = 790 - (i - 1) * 76
+                local y = 800 - (i - 1) * 68
                 local state = selected == "true" and "  ·  SELECTED" or ""
                 add_label(self, 60, y, string.upper(name) .. "  ·  " .. string.upper(class_id) .. state, C.text, 0.58)
                 add_label(self, 60, y - 27, "LEVEL " .. level .. "     HP " .. hp .. "/" .. max_hp .. "     " .. string.upper(status), C.muted, 0.46)
@@ -309,6 +309,7 @@ local function draw(self, raw, feedback)
     gui.set_text(self.hero, name and (string.upper(name) .. "  ·  " .. string.upper(class_id)) or "NO ADVENTURER")
     gui.set_text(self.vitality, hp and ("VITALITY  " .. hp .. " / " .. max_hp) or "RECRUIT YOUR FIRST COMPANION")
     gui.set_text(self.feedback, string.sub(feedback or "Choose a department.", 1, 76))
+    gui.set_enabled(self.feedback, not expedition)
 
     if self.screen == "refuge" then render_refuge(self, s)
     elseif self.screen == "recruitment" then render_recruitment(self, s)
