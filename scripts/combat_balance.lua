@@ -26,11 +26,12 @@ local function run_scenario(class_id, encounter_room, loadout, health_ratio, ban
     local actions, action_limit, defends = 0, 30, 0
     while run.state == "active" and run.combat.state ~= "won" and actions < action_limit do
         if run.combat.state == "player_turn" then
+            local bleeding = run.combat.statuses and run.combat.statuses.bleeding
             if profile.inventory.bandage > 0 and hero.health < hero.stats.max_health
-                and hero.health <= math.floor(hero.stats.max_health * 0.4) then
+                and (bleeding or hero.health <= math.floor(hero.stats.max_health * 0.4)) then
                 solo.use_bandage(profile, run)
             elseif run.combat.enemy.intent ~= "strike" and hero.health <= math.floor(hero.stats.max_health * 0.7) then
-                solo.defend(run)
+                solo.defend(profile, run)
                 defends = defends + 1
             else
                 solo.player_attack(profile, run)
