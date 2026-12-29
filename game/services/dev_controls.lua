@@ -27,6 +27,9 @@ function M.status(app)
     }
     if hero then
         table.insert(lines, "adventurer=" .. hero.name .. " (" .. hero.class_id .. ") HP " .. hero.health .. "/" .. hero.stats.max_health .. " status=" .. hero.status)
+        for _, effect in ipairs(hero.status_effects or {}) do
+            table.insert(lines, "condition=" .. effect.id .. " damage=" .. tostring(effect.damage) .. " ticks=" .. tostring(effect.ticks_remaining))
+        end
     end
     if app.active_run then
         local run = app.active_run
