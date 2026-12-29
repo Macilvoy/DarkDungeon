@@ -48,7 +48,7 @@ M.definitions = {
         rooms = {
             entrance = {
                 name = "Buried Gate",
-                connections = { "crypt", "ossuary" },
+                connections = { "crypt", "ossuary", "cells" },
                 discovery = "A cracked memorial names the dead. Scratches lead toward a side chamber.",
             },
             crypt = {
