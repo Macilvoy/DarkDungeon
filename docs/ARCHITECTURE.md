@@ -34,7 +34,7 @@ Will own hub screens, exploration view, combat encounter view, transitions, HUD,
 - game/domain/character.lua: character creation, availability, damage, and experience progression.
 - game/domain/items.lua: initial item definitions and equipment bonuses.
 - game/domain/dungeons.lua: initial Catacombs room graph, Grave Watcher and optional Bone Archer encounters, telegraphed Ossuary shelf hazard, defeat-enemy, collect-item, and discover-room objectives, provisional rewards, and key-gated sanctum door.
-- game/domain/combat.lua: combat turn resolver with telegraphed enemy intent sequences, attack/guard actions, equipment defense, and guarded damage; turn-based pacing remains provisional.
+- game/domain/combat.lua: combat turn resolver with telegraphed enemy intent sequences, player Guard, enemy Brace, equipment defense, and damage mitigation; turn-based pacing remains provisional.
 - game/services/profile.lua: profile, roster capacity, naming, equipment transfer, deployment, character history, extraction/retreat/death, memorial snapshots, and validation.
 - game/services/memorial.lua: defensive queries for memorial entries, individual records, and character history.
 - game/services/recruitment.lua: persistent class-based candidate pools, candidate recruitment costs, and replacement recruitment.
