@@ -21,7 +21,7 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Permanent death, character history, and detailed memorial records.
 - [x] Versioned profile shape and persistence adapter boundary.
 - [x] Pure Lua regression tests wired into CI.
-- [x] Version 1 to version 8 save migration, including active expedition, recruitment, character-history, memorial, hazard, and discovery-objective state.
+- [x] Version 1 to version 9 save migration, including active expedition, recruitment, character-history, memorial, hazard, and discovery-objective state.
 - [x] Primary/backup save recovery with explicit failure when both copies are invalid.
 - [ ] Character traits, injuries, abilities, and full progression balance.
 
@@ -57,7 +57,8 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Telegraphed Ossuary shelf hazard with disarm-kit or damage resolution and persisted state.
 - [ ] Additional trap types and environmental events.
 - [x] Richer enemy behavior: Bone Archer can telegraph a Brace that sacrifices its attack to halve the next player hit.
-- [ ] Status effects and further enemy behavior patterns.
+- [x] Persistent bleeding condition applied by Bone Archer's telegraphed Barbed Shot, ticking on subsequent enemy turns and expiring after two ticks.
+- [ ] Additional status effects, cures, and further enemy behavior patterns.
 - [x] Objective completion tracking and extraction-gated prototype reward.
 - [ ] Supplies and additional objective reward types.
 - [x] Automated tests for a complete solo expedition success/death path.
