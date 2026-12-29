@@ -353,7 +353,7 @@ end
 local function render_exploration(self, s, room_id, room_name)
     set_corridor(self, true, true)
     add_label(self, 360, 1110, string.upper(room_name or "UNKNOWN CHAMBER"), C.gold, 1.05, gui.PIVOT_CENTER)
-    add_label(self, 360, 1065, "EXPLORATION  ·  " .. string.upper(room_id or ""), C.text, 0.68, gui.PIVOT_CENTER)
+    add_label(self, 360, 1065, "DEPTH " .. tostring(s.depth or "1") .. "  ·  " .. string.upper(room_id or ""), C.text, 0.78, gui.PIVOT_CENTER)
     tracked_box(self, 360, 255, 720, 500, C.bg, -0.02)
     local hazard_state = string.match(s.hazard or "", "state=([^ ]+)")
     if hazard_state == "armed" then self.expedition_tab = "room" end
