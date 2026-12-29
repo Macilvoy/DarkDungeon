@@ -201,7 +201,10 @@ test("Bone Archer poison shot applies a three-turn poison that antidote clears",
     local damage, state, _, intent = solo.enemy_attack(profile, run)
     assert(intent == "poison_shot" and damage > 0 and state == "player_turn")
     assert(run.combat.statuses.poison.turns == 3)
-    assert(not pcall(solo.use_bandage, profile, run), "bandages must not cure poison")
+    hero.health = hero.health - 2
+    assert(solo.use_bandage(profile, run) == 2)
+    assert(run.combat.statuses.poison.turns == 3, "bandages must not cure poison")
+    solo.enemy_attack(profile, run)
     assert(solo.use_antidote(profile, run) == true)
     assert(run.combat.statuses.poison == nil and profile.inventory.antidote == nil)
     assert(run.combat.state == "enemy_turn")
