@@ -22,10 +22,6 @@ function init(self)
     self.commands = {
         [hash("recruit")] = "recruit",
         [hash("buy_kit")] = "buy_kit",
-        [hash("equip")] = "equip",
-        [hash("buy_bandage")] = "buy_bandage",
-        [hash("use_antidote")] = "use_antidote",
-        [hash("entry")] = "entry",
         [hash("start")] = "start",
         [hash("start_chapel")] = "start_chapel",
         [hash("crypt")] = "crypt",
@@ -52,19 +48,10 @@ function init(self)
         [hash("status")] = "status",
     }
     self.last_feedback = "The company awaits its first contract."
-    print("Dark Dungeon ready. Use the on-screen actions to play; progress is saved locally.")
+    print("Dark Dungeon visual prototype booted. State is persisted locally.")
+    print_help()
+    print(controls.status(self.app))
     refresh_interface(self)
-end
-
-local function run_command(self, command)
-    local ok, result = pcall(controls.execute, self.app, command)
-    if ok then self.last_feedback = tostring(result); print("[Dark Dungeon] " .. result)
-    else self.last_feedback = "Action blocked: " .. tostring(result); print("[Dark Dungeon] Action blocked: " .. tostring(result)) end
-    refresh_interface(self)
-end
-
-function on_message(self, message_id, message, sender)
-    if message_id == hash("ui_command") and message.command then run_command(self, message.command) end
 end
 
 function on_input(self, action_id, action)
@@ -76,5 +63,17 @@ function on_input(self, action_id, action)
     if not self.commands then return end
     local command = self.commands[action_id]
     if not command then return end
-    run_command(self, command)
+    local ok, result = pcall(controls.execute, self.app, command)
+    if ok then
+        if command == "status" then
+            self.last_feedback = "Current expedition record printed to the console."
+        else
+            self.last_feedback = tostring(result)
+        end
+        print("[Dark Dungeon] " .. result)
+    else
+        self.last_feedback = "Action blocked: " .. tostring(result)
+        print("[Dark Dungeon] Action blocked: " .. tostring(result))
+    end
+    refresh_interface(self)
 end

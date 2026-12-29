@@ -41,6 +41,7 @@ local function button(self, x, y, w, h, title, command, color)
     local edge = box(self, x, y - h / 2 + 2, w, 3, C.line)
     local txt = label(self, x, y - 5, title, C.text, 0.68, gui.PIVOT_CENTER)
     table.insert(self.buttons, { node = bg, command = command })
+    table.insert(self.transient, bg)
     table.insert(self.transient, edge)
     table.insert(self.transient, txt)
 end
@@ -61,7 +62,6 @@ local function make_actions(self, state)
 
     if workflow == "recruitment" or workflow == "roster" then
         add("RECRUIT ADVENTURER", "recruit", C.green)
-        add("VIEW THE MEMORIAL", "status")
     elseif workflow == "prepared" then
         add("ENTER THE CATACOMBS", "start", C.green)
         add("RECRUIT ANOTHER", "recruit")
@@ -96,7 +96,7 @@ local function make_actions(self, state)
             if room_id == "sanctum" then add("SEAL THE RELIQUARY", "interact") end
             if room_id == "cells" then add("FREE THE PRISONER", "rescue") end
             if room_id == "sanctuary" then add("SILENCE THE BELL", "silence_bell") end
-            add("EXTRACT", "extract", C.green)
+            if state.is_exit == "true" then add("EXTRACT", "extract", C.green) end
             add("RETREAT", "retreat")
         end
     else
@@ -138,7 +138,7 @@ local function draw(self, raw, feedback)
     gui.set_text(self.scene_detail, enemy_name and ("THREAT  " .. enemy_hp .. " VITALITY     INTENT  " .. string.upper(intent)) or (workflow == "expedition" and "Explore connected chambers. Find the exit and return alive." or "Your first adventurer is free. Their survival is not guaranteed."))
     gui.set_text(self.objective, workflow == "recruitment" and "BEGIN YOUR COMPANY" or (workflow == "prepared" and "PREPARE FOR THE FIRST DESCENT" or (workflow == "expedition" and "SURVIVE. FIND THE WAY OUT." or "THE COMPANY ENDURES")))
     gui.set_text(self.feedback, string.sub(feedback or "Choose an action below.", 1, 76))
-    gui.set_text(self.status, workflow == "expedition" and (enemy_state and ("ENCOUNTER  ·  " .. string.upper(enemy_state)) or "EXPLORATION  ·  NO ACTIVE THREAT") or string.upper(workflow))
+    gui.set_text(self.status, workflow == "expedition" and ((enemy_state == "player_turn" or enemy_state == "enemy_turn") and ("ENCOUNTER  ·  " .. string.upper(enemy_state)) or (enemy_state == "won" and "ROOM CLEARED" or "EXPLORATION  ·  NO ACTIVE THREAT")) or string.upper(workflow))
     make_actions(self, s)
 end
 
