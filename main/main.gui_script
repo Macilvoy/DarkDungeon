@@ -357,8 +357,14 @@ local function render_exploration(self, s, room_id, room_name)
     add_label(self, 360, 1110, string.upper(room_name or "UNKNOWN CHAMBER"), C.gold, 1.05, gui.PIVOT_CENTER)
     add_label(self, 360, 1065, "EXPLORATION  ·  " .. string.upper(room_id or ""), C.text, 0.68, gui.PIVOT_CENTER)
     tracked_box(self, 360, 255, 720, 500, C.bg, -0.02)
+    local hazard_state = string.match(s.hazard or "", "state=([^ ]+)")
+    if hazard_state == "armed" then self.expedition_tab = "room" end
     add_button(self, 190, 465, 300, 62, "ROOM ACTIONS", "expedition_tab:room", self.expedition_tab ~= "travel" and C.green or C.panel_alt)
-    add_button(self, 530, 465, 300, 62, "TRAVEL", "expedition_tab:travel", self.expedition_tab == "travel" and C.green or C.panel_alt)
+    if hazard_state ~= "armed" then
+        add_button(self, 530, 465, 300, 62, "TRAVEL", "expedition_tab:travel", self.expedition_tab == "travel" and C.green or C.panel_alt)
+    else
+        add_label(self, 530, 465, "TRAVEL LOCKED · RESOLVE HAZARD", C.muted, 0.62, gui.PIVOT_CENTER)
+    end
     if self.expedition_tab == "travel" then
         local exits = {}
         for part in string.gmatch(s.exits or "", "[^,]+") do table.insert(exits, part) end
@@ -375,9 +381,10 @@ local function render_exploration(self, s, room_id, room_name)
         local function add(title, command, tint) table.insert(actions, { title, command, tint }) end
         if s.discovered ~= "true" then add("SEARCH THE ROOM", "discover") end
         if s.loot_available == "true" then add("COLLECT LOOT", "loot", C.green) end
-        local hazard_state = string.match(s.hazard or "", "state=([^ ]+)")
         if hazard_state == "armed" then
-            add("DISARM TRAP", "disarm")
+            local has_kit = false
+            for _, item in ipairs(s.inventory) do if string.find(item, "disarm_kit", 1, true) then has_kit = true end end
+            if has_kit then add("DISARM TRAP", "disarm") end
             add("TRIGGER TRAP", "trigger", C.red)
         end
         if room_id == "crypt" and s.has_crypt_key == "true" then add("UNLOCK SANCTUM", "door", C.green) end
@@ -387,6 +394,11 @@ local function render_exploration(self, s, room_id, room_name)
         if s.is_exit == "true" then add("EXTRACT", "extract", C.green) end
         add("RETREAT", "retreat")
         for i, item in ipairs(actions) do action_button(self, i, item[1], item[2], item[3]) end
+        if hazard_state == "armed" then
+            local has_kit = false
+            for _, item in ipairs(s.inventory) do if string.find(item, "disarm_kit", 1, true) then has_kit = true end end
+            add_label(self, 360, 88, has_kit and "DISARM THE TRAP OR ACCEPT THE DAMAGE." or "A DISARM KIT IS REQUIRED TO DISARM THIS TRAP.", C.muted, 0.58, gui.PIVOT_CENTER)
+        end
     end
 end
 
