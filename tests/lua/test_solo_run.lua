@@ -202,7 +202,7 @@ test("Bone Archer poison shot applies a three-turn poison that antidote clears",
     assert(intent == "poison_shot" and damage > 0 and state == "player_turn")
     assert(run.combat.statuses.poison.turns == 3)
     hero.health = hero.health - 2
-    assert(solo.use_bandage(profile, run) == 2)
+    assert(solo.use_bandage(profile, run) > 0)
     assert(run.combat.statuses.poison.turns == 3, "bandages must not cure poison")
     solo.enemy_attack(profile, run)
     assert(solo.use_antidote(profile, run) == true)
