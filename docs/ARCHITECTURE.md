@@ -38,7 +38,7 @@ Will own hub screens, exploration view, combat encounter view, transitions, HUD,
 - game/services/profile.lua: profile, roster capacity, naming, equipment transfer, deployment, character history, extraction/retreat/death, memorial snapshots, and validation.
 - game/services/memorial.lua: defensive queries for memorial entries, individual records, and character history.
 - game/services/recruitment.lua: persistent class-based candidate pools, candidate recruitment costs, and replacement recruitment.
-- game/services/party.lua: four-player cap, readiness, and dungeon voting. A tied vote remains unresolved; no tie rule has been invented.
+- game/services/party.lua: four-player cap, creator-led membership order, readiness, top-vote tie resolution by the leader, leadership transfer on departure, and readiness/vote reset after membership changes. These are local prototype rules, not online authority.
 - game/services/hub.lua: available-character selection, a derived UI-facing workflow snapshot (recruitment/roster/prepared/expedition), paid stat training, and fixed-price item purchases.
 - game/services/expedition.lua: room navigation, one-time discovery/loot, key-gated doors, telegraphed hazard inspection/resolution, defeat-enemy, loot-triggered collect-item, and room-discovery objective completion, extraction-gated objective rewards, retreat, permadeath resolution, and operation-keyed outcomes.
 - game/services/solo_run.lua: application-level encounter integration, equipment bonuses, encounter-gated navigation/looting, room discovery objectives, Bleeding application/cleansing, consumable use, hazard disarm/trigger resolution, combat rewards, and automatic death commitment.
