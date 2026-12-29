@@ -25,6 +25,7 @@ function M.status(app)
         "gold=" .. tostring(app.profile.gold),
         "roster=" .. tostring(require("game.services.profile").roster_count(app.profile)),
         "can_recruit=" .. tostring(workflow.can_recruit),
+        "selected_character=" .. tostring(workflow.selected_character_id ~= nil),
         "first_recruitment=" .. tostring((app.profile.next_character_id or 1) == 1 and #(app.profile.memorial or {}) == 0),
     }
     for _, entry in ipairs(app.profile.roster) do
