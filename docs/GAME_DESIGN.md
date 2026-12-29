@@ -219,7 +219,7 @@ Combat systems to explore:
 - Limited healing and consumables.
 - Enemy behavior patterns and boss mechanics.
 
-The current combat fixture gives the Grave Watcher a heavy-strike/strike sequence and the Bone Archer an aimed-shot/strike/brace sequence. Enemy intent is visible before the action. Guard consumes the player's action and halves the next incoming hit; a bracing enemy deals no damage that turn but halves the next player hit. These are provisional tactical rules, not a commitment to turn-based combat. A deterministic balance sweep compares both encounters across the three initial classes, five equipment loadouts, three starting-health levels, zero-to-two bandages, and a guard-response strategy (270 scenarios). Its purpose is to expose extreme outcomes and regressions, not to declare final balance.
+The current combat fixture gives the Grave Watcher a heavy-strike/strike sequence and the Bone Archer an aimed-shot/strike/brace/barbed-shot sequence. Barbed Shot applies a provisional bleeding condition after a damaging hit; bleeding deals 2 damage at the start of each subsequent enemy turn for up to two ticks, then expires. Enemy intent is visible before the action. Guard consumes the player's action and halves the next incoming hit; a bracing enemy deals no damage that turn but halves the next player hit. These are provisional tactical rules, not a commitment to turn-based combat. A deterministic balance sweep compares both encounters across the three initial classes, five equipment loadouts, three starting-health levels, zero-to-two bandages, and a guard-response strategy (270 scenarios). Its purpose is to expose extreme outcomes and regressions, not to declare final balance.
 
 ## 9. Survival and supplies
 
