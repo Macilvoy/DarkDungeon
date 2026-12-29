@@ -175,6 +175,29 @@ test("Bone Archer barbed shot applies bleeding that ticks and expires", function
     profiles.validate(profile)
 end)
 
+test("bleeding can cause permanent death and records its cause", function()
+    local profile = profiles.new()
+    local hero = profiles.recruit(profile, "Vera", "knight")
+    hero.health = hero.stats.max_health + 40
+    local run = solo.start(profile, hero.id, "catacombs")
+    solo.move(run, "ossuary")
+    for _ = 1, 3 do
+        solo.defend(run)
+        solo.enemy_attack(profile, run)
+    end
+    solo.defend(run)
+    local _, _, _, intent = solo.enemy_attack(profile, run)
+    assert(intent == "barbed_shot" and #hero.status_effects == 1)
+    hero.health = 1
+    solo.defend(run)
+    local damage, state, result, cause = solo.enemy_attack(profile, run)
+    assert(damage == 1 and state == "player_down" and cause == "bleeding")
+    assert(result.outcome == "dead" and result.cause == "Killed by bleeding")
+    assert(hero.status == "dead" and profile.memorial[1].cause == "Killed by bleeding")
+    assert(run.state == "resolved")
+    profiles.validate(profile)
+end)
+
 test("triggered Ossuary hazard can cause permanent death", function()
     local profile = profiles.new()
     local hero = profiles.recruit(profile, "Oren", "rogue")
