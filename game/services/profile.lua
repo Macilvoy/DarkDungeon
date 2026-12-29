@@ -3,7 +3,7 @@ local items = require "game.domain.items"
 local classes = require "game.domain.classes"
 local traits = require "game.domain.traits"
 local M = {}
-local SAVE_VERSION = 15
+local SAVE_VERSION = 16
 local function copy_value(value)
     if type(value) ~= "table" then return value end
     local result = {}

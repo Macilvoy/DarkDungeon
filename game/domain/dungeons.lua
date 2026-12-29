@@ -24,6 +24,12 @@ M.definitions = {
                 room_id = "ossuary",
                 reward = { gold = 10 },
             },
+            silence_cell_warden = {
+                name = "Defeat the Cell Warden",
+                type = "defeat_enemy",
+                enemy_id = "cell_warden",
+                reward = { gold = 10 },
+            },
             rescue_prisoner = {
                 name = "Free the Prisoner",
                 type = "rescue",
@@ -56,6 +62,8 @@ M.definitions = {
                 name = "Forgotten Cells",
                 connections = { "crypt" },
                 discovery = "A chained prisoner is barely conscious behind a rusted gate.",
+                enemy = { id = "cell_warden", name = "Cell Warden", health = 16, power = 5, defense = 1, intent_sequence = { "strike", "brace", "sapping_blow" } },
+                loot = { bandage = 1 },
                 interactions = {
                     free_prisoner = {
                         name = "Prisoner in the Dark",

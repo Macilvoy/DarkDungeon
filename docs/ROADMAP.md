@@ -49,6 +49,7 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Additional objective type: discover an optional room, with progress persisted and reward granted only after extraction.
 - [x] One-time room interaction objective with extraction-gated reward (Whispering Reliquary in the Sanctum).
 - [x] Optional prisoner rescue interaction with extraction-gated reward and active-save migration support.
+- [x] Cell Warden encounter guarding the Forgotten Cells rescue branch, with its own defeat objective and extraction reward.
 - [ ] Further dungeon content and additional objective types (survive, boss, etc.).
 - [x] Room navigation and one-time discovery state.
 - [x] Initial enemy definition and encounter turn state.

@@ -124,7 +124,7 @@ function M.format_summary(report)
         table.insert(lines, string.format("%s | %d | %d | %d | %d | %d", class_id, row.total, row.wins, row.deaths, row.max_actions, row.defends))
     end
     table.insert(lines, string.format("TOTAL | %d | %d | %d | %d | %d", report.total, report.wins, report.deaths, report.max_actions, report.defends))
-    table.insert(lines, "Matrix: two encounters, five equipment loadouts, three starting-health levels, zero to two bandages, and zero or one antidote.")
+    table.insert(lines, "Matrix: three encounters, five equipment loadouts, three starting-health levels, zero to two bandages, and zero or one antidote.")
     return table.concat(lines, "\n")
 end
 
