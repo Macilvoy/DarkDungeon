@@ -55,6 +55,7 @@ function M.status(app)
         local room = require("game.domain.dungeons").get(run.dungeon_id).rooms[run.room_id]
         table.insert(lines, "expedition=" .. run.id .. " room=" .. room.name)
         table.insert(lines, "room_id=" .. run.room_id)
+        table.insert(lines, "depth=" .. tostring(run.depth or 1))
         table.insert(lines, "discovered=" .. tostring(run.discovered and run.discovered[run.room_id] == true))
         local current_room = require("game.domain.dungeons").get(run.dungeon_id).rooms[run.room_id]
         table.insert(lines, "loot_available=" .. tostring(current_room.loot ~= nil and not (run.collected_rooms and run.collected_rooms[run.room_id])))
@@ -66,6 +67,12 @@ function M.status(app)
         end
         table.sort(exits)
         table.insert(lines, "exits=" .. table.concat(exits, ","))
+        local forward_exits = {}
+        for _, room_id in ipairs(room.forward_connections or room.connections or {}) do
+            if room_id ~= run.previous_room_id then table.insert(forward_exits, room_id) end
+        end
+        table.sort(forward_exits)
+        table.insert(lines, "forward_exits=" .. table.concat(forward_exits, ","))
         if run.combat then
             table.insert(lines, "enemy=" .. run.combat.enemy.name .. " HP " .. run.combat.enemy.health .. " intent=" .. tostring(run.combat.enemy.intent) .. " state=" .. run.combat.state)
         end
