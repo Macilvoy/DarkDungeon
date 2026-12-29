@@ -28,7 +28,7 @@ end
 
 local function mutate(app, callback)
     local snapshot = copy(app.profile)
-    local ok, first, second, third = pcall(callback)
+    local ok, first, second, third, fourth = pcall(callback)
     if not ok then
         restore(app, snapshot)
         error(first)
@@ -39,7 +39,7 @@ local function mutate(app, callback)
         error(saved_ok and "profile save failed" or saved)
     end
     app.active_run = app.profile.active_expedition
-    return first, second, third
+    return first, second, third, fourth
 end
 
 function M.new(adapter)
