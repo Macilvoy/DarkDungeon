@@ -99,7 +99,7 @@ test("on-screen travel can return from the crypt to the buried gate", function()
     assert(controls.execute(app, "entrance"):match("Buried Gate"))
     assert(app.active_run.room_id == "entrance")
 end)
-\nprint("All debug control flow tests passed.")
+print("All debug control flow tests passed.")
 
 test("keyboard class ability command works in an active encounter", function()
     local stored
