@@ -33,7 +33,7 @@ function M.get_candidates(profile)
     if profiles.roster_count(profile) >= MAX_ROSTER_SIZE then return {} end
     if type(profile.recruitment_candidates) ~= "table" then profile.recruitment_candidates = {} end
     if #profile.recruitment_candidates == 0 then generate(profile) end
-    local cost = #profile.roster == 0 and 0 or math.max(1, math.floor(RECRUITMENT_COST * (1 - hub.recruitment_discount(profile))))
+    local cost = profiles.roster_count(profile) == 0 and 0 or math.max(1, math.floor(RECRUITMENT_COST * (1 - hub.recruitment_discount(profile))))
     local result = {}
     for _, candidate in ipairs(profile.recruitment_candidates) do
         local trait = assert(traits.get(candidate.trait_id), "candidate trait definition missing")
@@ -49,7 +49,7 @@ function M.recruit_candidate(profile, candidate_id)
         if entry.id == candidate_id then index, candidate = i, entry; break end
     end
     assert(candidate, "recruitment candidate is no longer available")
-    local cost = #profile.roster == 0 and 0 or math.max(1, math.floor(RECRUITMENT_COST * (1 - hub.recruitment_discount(profile))))
+    local cost = profiles.roster_count(profile) == 0 and 0 or math.max(1, math.floor(RECRUITMENT_COST * (1 - hub.recruitment_discount(profile))))
     assert(profile.gold >= cost, "not enough gold to recruit this adventurer")
     local entry = profiles.recruit(profile, candidate.name, candidate.class_id, candidate.trait_id)
     profile.gold = profile.gold - cost

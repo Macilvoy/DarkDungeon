@@ -100,4 +100,18 @@ test("insufficient gold does not consume a candidate", function()
     assert(not pcall(recruitment.recruit_candidate, profile, candidate_id))
     assert(profile.recruitment_candidates[1].id == candidate_id)
 end)
+
+test("first living recruit remains free when only fallen adventurers remain", function()
+    local profile = profiles.new()
+    local character = require "game.domain.character"
+    local fallen = character.create("fallen-1", "The Fallen", "knight")
+    fallen.status = "dead"
+    table.insert(profile.roster, fallen)
+    profile.gold = 0
+    local candidates = recruitment.get_candidates(profile)
+    assert(#candidates == 3 and candidates[1].cost == 0)
+    local recruited, cost = recruitment.recruit_candidate(profile, candidates[1].id)
+    assert(recruited.status == "available" and cost == 0)
+    assert(profile.gold == 0 and profiles.roster_count(profile) == 1)
+end)
 print("All recruitment system tests passed.")
