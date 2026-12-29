@@ -62,7 +62,7 @@ M.definitions = {
             },
             cells = {
                 name = "Forgotten Cells",
-                connections = { "crypt" },
+                connections = { "crypt", "sanctum" },
                 forward_connections = { "sanctum" },
                 discovery = "A chained prisoner is barely conscious behind a rusted gate.",
                 enemy = { id = "cell_warden", name = "Cell Warden", health = 16, power = 5, defense = 1, intent_sequence = { "strike", "brace", "sapping_blow" } },
