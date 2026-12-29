@@ -10,7 +10,7 @@ function M.start(profile, character_id, dungeon_id)
     local objectives = {}
     for objective_id in pairs(dungeon.objectives or {}) do objectives[objective_id] = false end
     return { id = expedition_id, character_id = character_id, dungeon_id = dungeon_id,
-        room_id = dungeon.start_room, visited = { [dungeon.start_room] = true },
+        room_id = dungeon.start_room, previous_room_id = nil, depth = 1, visited = { [dungeon.start_room] = true },
         discovered = {}, collected_rooms = {}, interactions = {}, loot = {}, objectives = objectives,
         unlocked_doors = {}, hazards = {}, defeated_enemies = {}, pending_statuses = {}, state = "active" }
 end
@@ -26,7 +26,9 @@ function M.move(session, room_id)
     assert(connected, "room is not connected")
     local door = room.doors and room.doors[room_id]
     if door and door.locked then assert(session.unlocked_doors and session.unlocked_doors[room_id], "door is locked") end
+    session.previous_room_id = session.room_id
     session.room_id = room_id
+    session.depth = (session.depth or 1) + 1
     session.visited = session.visited or {}
     session.visited[room_id] = true
     return dungeon.rooms[room_id]
