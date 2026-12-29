@@ -315,7 +315,8 @@ local function draw(self, raw, feedback)
     elseif self.screen == "expedition" or self.screen == "recruitment" then
         self.screen = "refuge"
     end
-    set_corridor(self, expedition, expedition)
+    local show_corridor = self.screen == "expedition"
+    set_corridor(self, show_corridor, expedition)
     clear_screen(self)
 
     gui.set_text(self.brand, "DARK DUNGEON")
@@ -325,7 +326,7 @@ local function draw(self, raw, feedback)
     gui.set_text(self.hero, name and (string.upper(name) .. "  ·  " .. string.upper(class_id)) or "NO ADVENTURER")
     gui.set_text(self.vitality, hp and ("VITALITY  " .. hp .. " / " .. max_hp) or "RECRUIT YOUR FIRST COMPANION")
     gui.set_text(self.feedback, string.sub(feedback or "Choose a department.", 1, 76))
-    gui.set_enabled(self.feedback, not expedition)
+    gui.set_enabled(self.feedback, not show_corridor)
 
     if self.screen == "refuge" then render_refuge(self, s)
     elseif self.screen == "recruitment" then render_recruitment(self, s)
