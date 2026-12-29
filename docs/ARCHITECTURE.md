@@ -47,7 +47,7 @@ Will own hub screens, exploration view, combat encounter view, transitions, HUD,
 - game/services/save_migrations.lua: explicit version 1 to version 8 profile, active-expedition, recruitment-candidate, character-history, memorial, hazard-state, and discovery-objective migration.
 - game/services/save_service.lua: validated save/load, previous-good backup, and explicit primary/backup recovery.
 - platform/defold_save.lua: primary and backup sys.save/sys.load adapter.
-- tests/lua/test_gameplay.lua, tests/lua/test_solo_run.lua, tests/lua/test_application.lua, tests/lua/test_save_recovery.lua, tests/lua/test_recruitment.lua, tests/lua/test_memorial.lua, and tests/lua/test_balance.lua: Lua 5.1 regression, integration, and balance tests.
+- tests/lua/test_gameplay.lua, tests/lua/test_solo_run.lua, tests/lua/test_application.lua, tests/lua/test_save_recovery.lua, tests/lua/test_recruitment.lua, tests/lua/test_memorial.lua, tests/lua/test_hub.lua, tests/lua/test_debug_flow.lua, and tests/lua/test_balance.lua: Lua 5.1 regression, integration, and balance tests.
 
 The Catacombs and combat values are prototype fixtures, not final balance. Turn-based pacing remains provisional. This is a systems prototype; presentation and online authority are not yet implemented.
 
