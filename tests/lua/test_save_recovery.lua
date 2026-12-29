@@ -134,6 +134,16 @@ test("version eight profiles migrate persistent character conditions", function(
     assert(#loaded.roster[1].status_effects == 0)
     assert(adapter.primary.version == 9 and adapter.backup.version == 8)
 end)
+test("persistent status effects survive a save and load round trip", function()
+    local profile = profiles.new()
+    local hero = profiles.recruit(profile, "Ilya", "knight")
+    require("game.domain.character").add_status_effect(hero, "bleeding", 2, 2)
+    local adapter = adapter_for(profile, nil)
+    assert(saves.save(adapter, profile))
+    local loaded = saves.load(adapter)
+    local effect = loaded.roster[1].status_effects[1]
+    assert(effect.id == "bleeding" and effect.damage == 2 and effect.ticks_remaining == 2)
+end)
 test("corrupt primary profile recovers from a valid backup", function()
     local backup = profiles.new()
     backup.version = 1
