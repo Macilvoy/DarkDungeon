@@ -31,7 +31,7 @@ local function label(x, y, value, color, scale, pivot, z, max_width)
     gui.set_font(n, "default")
     gui.set_color(n, color or C.text)
     gui.set_pivot(n, pivot or gui.PIVOT_W)
-    local readable_scale = math.max(0.80, math.min(1.20, (scale or 0.7) * 1.15))
+    local readable_scale = math.max(1.15, math.min(1.65, (scale or 0.7) * 1.8))
     local width_limit = max_width or ((pivot == gui.PIVOT_CENTER) and 680 or 660)
     local estimated_width = #(value or "") * 8.5 * readable_scale
     if estimated_width > width_limit then readable_scale = readable_scale * width_limit / estimated_width end
@@ -85,6 +85,8 @@ end
 
 local function build_corridor(self)
     self.corridor_nodes = {}
+    self.corridor_backdrop = box(360, 850, 660, 580, C.panel, -0.7)
+    gui.set_enabled(self.corridor_backdrop, false)
     local levels = {
         { left=48, right=672, bottom=590, top=1110, side=132, cap=76, shade=0.78 },
         { left=166, right=554, bottom=685, top=1035, side=82, cap=48, shade=0.66 },
@@ -118,9 +120,7 @@ local function build_corridor(self)
         table.insert(self.corridor_nodes, n)
         gui.set_enabled(n, false)
     end
-    self.corridor_backdrop = box(360, 850, 660, 580, C.panel, -0.7)
-    gui.set_enabled(self.corridor_backdrop, false)
-    self.corridor_shade = box(360, 850, 660, 580, vmath.vector4(0.025, 0.027, 0.032, 0.34), -0.1)
+    self.corridor_shade = box(360, 850, 660, 580, vmath.vector4(0.025, 0.027, 0.032, 0.12), -0.1)
     gui.set_enabled(self.corridor_shade, false)
 end
 
@@ -405,21 +405,12 @@ local function render_exploration(self, s, room_id, room_name)
             table.insert(available, destination)
         end
     end
-    add_button(self, 190, 465, 300, 62, "ROOM ACTIONS", "expedition_tab:room", self.expedition_tab ~= "travel" and C.green or C.panel_alt)
-    if hazard_state == "armed" then
-        add_label(self, 530, 465, "TRAVEL LOCKED · RESOLVE HAZARD", C.muted, 0.62, gui.PIVOT_CENTER)
-    elseif #available == 1 then
-        add_button(self, 530, 465, 300, 62, "CONTINUE FORWARD", available[1], C.green)
-    elseif #available > 1 then
-        add_button(self, 530, 465, 300, 62, "CHOOSE A PASSAGE", "expedition_tab:travel", self.expedition_tab == "travel" and C.green or C.panel_alt)
+    if #available > 1 and hazard_state ~= "armed" then
+        add_label(self, 360, 465, "THE PATH DIVIDES", C.gold, 0.8, gui.PIVOT_CENTER)
     else
-        add_label(self, 530, 465, "DUNGEON END", C.gold, 0.7, gui.PIVOT_CENTER)
+        add_label(self, 360, 465, hazard_state == "armed" and "A TRAP BLOCKS THE WAY" or "THE PASSAGE AHEAD", C.gold, 0.8, gui.PIVOT_CENTER)
     end
-    if self.expedition_tab == "travel" then
-        for i, destination in ipairs(available) do
-            action_button(self, i, names[destination] or string.upper(destination), destination)
-        end
-    else
+    do
         local actions = {}
         local function add(title, command, tint) table.insert(actions, { title, command, tint }) end
         if s.discovered ~= "true" then add("SEARCH THE ROOM", "discover") end
@@ -434,7 +425,11 @@ local function render_exploration(self, s, room_id, room_name)
         if room_id == "sanctum" and s.reliquary_sealed ~= "true" then add("SEAL RELIQUARY", "interact") end
         if room_id == "cells" and s.prisoner_freed ~= "true" then add("FREE PRISONER", "rescue") end
         if room_id == "sanctuary" and s.bell_silenced ~= "true" then add("SILENCE THE BELL", "silence_bell") end
-        if s.is_exit == "true" then add("EXTRACT", "extract", C.green) end
+        if hazard_state ~= "armed" then
+            if s.is_exit == "true" then add("EXIT DUNGEON", "extract", C.green)
+            elseif #available == 1 then add("WALK FORWARD", available[1], C.green)
+            else for _, destination in ipairs(available) do add(names[destination] or string.upper(destination), destination, C.green) end end
+        end
         for i, item in ipairs(actions) do action_button(self, i, item[1], item[2], item[3], 390) end
         if hazard_state == "armed" then
             local has_kit = false
@@ -490,10 +485,12 @@ local function draw(self, raw, feedback)
     gui.set_text(self.roster, "ROSTER  " .. (s.roster or "0") .. " / 8")
     local message = feedback or "Choose a department."
     local action_text, enemy_text = string.match(message, "^(.-)  (Enemy .+)$")
-    gui.set_text(self.feedback, string.sub(action_text or message, 1, 88))
-    gui.set_text(self.feedback_detail, string.sub(enemy_text or "", 1, 88))
+    local first = action_text or message
+    local cut = #first > 48 and (first:sub(1,48):match("^.*() ") or 48) or #first
+    gui.set_text(self.feedback, first:sub(1,cut))
+    gui.set_text(self.feedback_detail, first:sub(cut+1) .. (enemy_text or ""))
     gui.set_enabled(self.feedback, true)
-    gui.set_enabled(self.feedback_detail, enemy_text ~= nil)
+    gui.set_enabled(self.feedback_detail, enemy_text ~= nil or cut < #first)
 
     if self.screen == "refuge" then render_refuge(self, s)
     elseif self.screen == "recruitment" then render_recruitment(self, s)
@@ -504,6 +501,8 @@ local function draw(self, raw, feedback)
     elseif self.screen == "memorial" then render_memorial(self, s)
     elseif self.screen == "expeditions" then render_expeditions(self, s)
     elseif self.screen == "expedition" then render_expedition(self, s) end
+    gui.move_above(self.feedback, nil)
+    gui.move_above(self.feedback_detail, nil)
 end
 
 function init(self)
