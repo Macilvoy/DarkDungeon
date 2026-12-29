@@ -62,6 +62,7 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Operation-keyed expedition outcome application and unique expedition identifiers.
 - [x] Data-driven locked sanctum door, quest key, key consumption, and persisted unlock state.
 - [x] Telegraphed Ossuary shelf hazard with disarm-kit or damage resolution and persisted state.
+- [x] Poison Needle Latch hazard that transfers a pending Poison status into the next encounter, including save/reload support.
 - [ ] Additional trap types and environmental events.
 - [x] Richer enemy behavior: Bone Archer can telegraph a Brace that sacrifices its attack to halve the next player hit.
 - [x] Bleeding and poison status effects with distinct durations, telegraphed enemy attacks, and dedicated cleansing consumables.
