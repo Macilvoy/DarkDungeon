@@ -33,19 +33,19 @@ Will own hub screens, exploration view, combat encounter view, transitions, HUD,
 - game/domain/classes.lua: initial data-driven Knight, Rogue, and Cleric definitions.
 - game/domain/character.lua: character creation, availability, damage, and experience progression.
 - game/domain/items.lua: initial item definitions and equipment bonuses.
-- game/domain/dungeons.lua: initial Catacombs room graph, Grave Watcher and optional Bone Archer encounters, telegraphed Ossuary shelf hazard, defeat-enemy, collect-item, and discover-room objectives, provisional rewards, and key-gated sanctum door.
+- game/domain/dungeons.lua: initial Catacombs room graph, Grave Watcher and optional Bone Archer encounters, telegraphed Ossuary shelf hazard, defeat-enemy, collect-item, discover-room, and interact objectives, provisional rewards, and key-gated sanctum door.
 - game/domain/combat.lua: combat turn resolver with telegraphed enemy intent sequences, player Guard, enemy Brace, equipment defense, and damage mitigation; turn-based pacing remains provisional.
 - game/services/profile.lua: profile, roster capacity, naming, equipment transfer, deployment, character history, extraction/retreat/death, memorial snapshots, and validation.
 - game/services/memorial.lua: defensive queries for memorial entries, individual records, and character history.
 - game/services/recruitment.lua: persistent class-based candidate pools, candidate recruitment costs, and replacement recruitment.
 - game/services/party.lua: four-player cap, creator-led membership order, readiness, top-vote tie resolution by the leader, leadership transfer on departure, and readiness/vote reset after membership changes. These are local prototype rules, not online authority.
 - game/services/hub.lua: available-character selection, a derived UI-facing workflow snapshot (recruitment/roster/prepared/expedition), paid stat training, and fixed-price item purchases.
-- game/services/expedition.lua: room navigation, one-time discovery/loot, key-gated doors, telegraphed hazard inspection/resolution, defeat-enemy, loot-triggered collect-item, and room-discovery objective completion, extraction-gated objective rewards, retreat, permadeath resolution, and operation-keyed outcomes.
+- game/services/expedition.lua: room navigation, one-time discovery/loot, key-gated doors, telegraphed hazard inspection/resolution, defeat-enemy, loot-triggered collect-item, room-discovery, and one-time room-interaction objective completion, extraction-gated objective rewards, retreat, permadeath resolution, and operation-keyed outcomes.
 - game/services/solo_run.lua: application-level encounter integration, equipment bonuses, encounter-gated navigation/looting, room discovery objectives, Bleeding application/cleansing, consumable use, hazard disarm/trigger resolution, combat rewards, and automatic death commitment.
 - scripts/combat_balance.lua: deterministic combat simulation across both Catacombs encounters, classes, equipment loadouts, starting health, supplies, Bleeding/cleansing, and a guard-response strategy.
 - game/services/application.lua: hub operations, solo expedition lifecycle, UI-facing hub workflow snapshot, save-on-mutation, active-run restoration, and in-memory rollback on reported save failure.
 - game/services/dev_controls.lua: temporary keyboard-driven debug command adapter for a complete non-visual solo playthrough; production presentation will replace this adapter.
-- game/services/save_migrations.lua: explicit version 1 to version 8 profile, active-expedition, recruitment-candidate, character-history, memorial, hazard-state, and discovery-objective migration.
+- game/services/save_migrations.lua: explicit version 1 to version 9 profile, active-expedition, recruitment-candidate, character-history, memorial, hazard-state, and discovery-objective migration.
 - game/services/save_service.lua: validated save/load, previous-good backup, and explicit primary/backup recovery.
 - platform/defold_save.lua: primary and backup sys.save/sys.load adapter.
 - tests/lua/test_gameplay.lua, tests/lua/test_solo_run.lua, tests/lua/test_application.lua, tests/lua/test_save_recovery.lua, tests/lua/test_recruitment.lua, tests/lua/test_memorial.lua, tests/lua/test_hub.lua, tests/lua/test_debug_flow.lua, and tests/lua/test_balance.lua: Lua 5.1 regression, integration, and balance tests.
