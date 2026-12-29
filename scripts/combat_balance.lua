@@ -28,7 +28,9 @@ local function run_scenario(class_id, encounter_room, loadout, health_ratio, ban
     local actions, action_limit, defends, ability_used = 0, 40, 0, false
     while run.state == "active" and run.combat.state ~= "won" and actions < action_limit do
         if run.combat.state == "player_turn" then
-            if not ability_used then
+            local statuses = run.combat.statuses or {}
+            local cleric_ready = hero.class_id ~= "cleric" or hero.health < hero.stats.max_health or statuses.bleeding or statuses.poison or statuses.weakened
+            if not ability_used and cleric_ready then
                 solo.use_ability(profile, run)
                 ability_used = true
                 actions = actions + 1
