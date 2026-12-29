@@ -55,7 +55,8 @@ Build the rules and complete gameplay loop before investing in presentation. Kee
 - [x] Data-driven locked sanctum door, quest key, key consumption, and persisted unlock state.
 - [x] Telegraphed Ossuary shelf hazard with disarm-kit or damage resolution and persisted state.
 - [ ] Additional trap types and environmental events.
-- [ ] Status effects and richer enemy behavior.
+- [x] Richer enemy behavior: Bone Archer can telegraph a Brace that sacrifices its attack to halve the next player hit.
+- [ ] Status effects and further enemy behavior patterns.
 - [x] Objective completion tracking and extraction-gated prototype reward.
 - [ ] Supplies and additional objective reward types.
 - [x] Automated tests for a complete solo expedition success/death path.
