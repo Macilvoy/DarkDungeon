@@ -6,7 +6,7 @@ M.INSTRUCTIONS = {
     "K buy a disarm kit (in the hub)",
     "S start the Catacombs",
     "1 move to the Flooded Crypt; 2 move to the Bone Ossuary; 3 move to the Sanctum",
-    "A attack; G guard; E resolve the enemy turn; H use a bandage",
+    "A attack; G guard; E resolve the enemy turn (enemy intent may attack or brace); H use a bandage",
     "L collect room loot; D disarm a hazard; F trigger a hazard",
     "O unlock the Sanctum door; X extract; T retreat; I print status; Esc quit",
 }

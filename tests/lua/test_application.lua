@@ -93,30 +93,6 @@ test("guard action persists across application reload", function()
 end)
 
 
-test("bleeding death through application clears the active expedition", function()
-    local stored
-    local adapter = {
-        save = function(key, value) stored = copy(value); return true end,
-        load = function() return copy(stored) end
-    }
-    local app = application.new(adapter)
-    local candidates = application.recruitment_candidates(app)
-    local hero = application.recruit_candidate(app, candidates[2].id)
-    application.select_character(app, hero.id)
-    application.start_expedition(app, "catacombs")
-    application.move(app, "ossuary")
-    application.player_attack(app)
-    application.enemy_attack(app)
-    assert(app.active_run.combat.statuses.bleeding)
-    hero = app.profile.roster[1]
-    hero.health = 1
-    application.save(app)
-    local _, state, death = application.player_attack(app)
-    assert(state == "player_down" and death.cause == "Died from bleeding")
-    assert(app.active_run == nil and app.profile.active_expedition == nil)
-    assert(app.profile.memorial[1].cause == "Died from bleeding")
-end)
-
 test("Ossuary discovery objective persists across application reload", function()
     local stored
     local adapter = {

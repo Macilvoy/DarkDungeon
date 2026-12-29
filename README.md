@@ -17,9 +17,9 @@ The repository contains the Defold bootstrap, automated HTML5 build validation, 
 - Persistent candidate-based recruitment, first-hire/later-hire costs, an eight-living-adventurer roster cap, equipment transfer, inventory, deployment, permadeath, character expedition histories, and detailed memorial records.
 - Versioned profile (schema v8), explicit save migration, and primary/backup recovery.
 - Hub workflow state snapshot for onboarding, roster management, prepared deployment, and active expeditions; training and fixed-price purchases.
-- Catacombs navigation with an optional Ossuary/Bone Archer encounter, a provisional primary objective, key-gated sanctum door, telegraphed Ossuary hazard with disarm-kit/damage choices, enemy intent telegraphs, a defensive Guard action, temporary Bleeding status with Bandage cleansing, room-discovery and item-recovery objectives, combat consumables, loot, extraction-gated rewards, retreat, and permadeath integrated in a solo-run application service.
+- Catacombs navigation with an optional Ossuary/Bone Archer encounter, a provisional primary objective, key-gated sanctum door, telegraphed Ossuary hazard with disarm-kit/damage choices, enemy intent telegraphs, a defensive Guard action, room-discovery and item-recovery objectives, combat consumables, loot, extraction-gated rewards, retreat, and permadeath integrated in a solo-run application service.
 - Four-player party cap, ready checks, and dungeon voting (local rules only).
-- Deterministic 270-scenario combat balance simulator across both Catacombs encounters, including defensive responses and Bleeding/cleansing behavior: `lua5.1 scripts/combat_balance.lua` (add `--full` for scenario rows).
+- Deterministic 270-scenario combat balance simulator across both Catacombs encounters, including defensive responses: `lua5.1 scripts/combat_balance.lua` (add `--full` for scenario rows).
 - Lua 5.1 domain, recruitment, save-recovery, application, memorial/history, solo-loop, and combat-balance tests run in CI.
 
 A temporary keyboard-driven debug playthrough is available in the Defold console (see the controls printed at launch). It exercises recruitment, preparation, combat, dungeon interactions, and extraction without adding final art or UI.
