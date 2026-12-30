@@ -1,25 +1,25 @@
-# Decision Log
-
-This file records decisions that materially affect design and architecture. Proposed choices remain explicitly provisional until reviewed.
+# Decision log
 
 ## Confirmed direction
-- **D-001 Engine:** Defold. Confirmed.
-- **D-002 Platform order:** Browser first; native mobile later. Confirmed.
-- **D-003 Player count:** Design for 1–4 players. Confirmed.
-- **D-004 Persistent roster:** First launch recruits a first character; players later expand the roster and select expedition characters. Confirmed.
-- **D-005 Classes/customization:** Characters have classes and can be customized, including names and appearance. Exact class roster remains open.
-- **D-006 Hub:** Persistent hub supports equipping, training, upgrades, and roster management. Confirmed at concept level.
-- **D-007 Party flow:** Solo or multiplayer party; players ready up, then vote on a dungeon when grouped. Confirmed at concept level; matchmaking and tie rules remain open.
-- **D-008 Permadeath:** Character death is permanent and requires replacement recruitment. Confirmed.
-- **D-009 Camera modes:** First-person exploration with no visible hands/weapons; separate combat encounter view behind the active adventurer, facing the threat, with the active character shown full-body. Confirmed.
-- **D-010 Visual direction:** Dramatic illustrated dark fantasy blended with unsettling medieval fantasy atmosphere. Confirmed at direction level.
-- **D-011 Systems before visuals:** Defer all visual and audio production until gameplay systems and the complete loop are implemented and validated. Use plain data and automated tests in the meantime. Confirmed by project owner.
+- D-001 Defold engine.
+- D-002 Browser first, native mobile later.
+- D-003 Design for 1–4 players.
+- D-004 Persistent roster with first-launch recruitment and explicit selection.
+- D-005 Named, customizable characters with classes and skins. Full customization remains unfinished.
+- D-006 Company Refuge provides recruitment, roster, equipment, training, supplies, expeditions and memorial access.
+- D-007 Solo and party flow includes ready checks and dungeon voting.
+- D-008 Death is permanent. A company without survivors can recruit a free replacement.
+- D-009 First-person exploration without hands. Rear combat view shows the full active character facing the threat.
+- D-010 Illustrated dark medieval fantasy atmosphere. Use external licensed art and existing assets. Avoid generated artwork.
+- D-011 Validate gameplay systems and the complete loop before final art and audio production.
+- D-012 Portrait-first 720 × 1280 layout with readable text and visible feedback.
+- D-013 Forward tile progression with junction choices and a reachable exit. Enemy turns resolve automatically.
 
-## Provisional recommendations (not locked)
-- **P-001 One adventurer per player:** Recommended; awaiting gameplay validation.
-- **P-002 Turn-based combat:** Possible prototype direction; not confirmed and must not become a hard architectural dependency.
-- **P-003 Server-authoritative outcomes:** Required architecture for online release.
-- **P-004 Solo-first:** Prove one complete solo expedition before matchmaking.
+## Prototype choices
+- One adventurer per player, turn-based combat, three classes and eight living roster slots.
+- Local party ties are resolved by the leader. Online authority remains future work.
+- Emergency retreat currently keeps loot and forfeits objective gold. Final inclusion is open.
+- Prices, injury thresholds, stats and rewards require playtesting.
 
-## Open questions
-Combat pacing; dungeon topology and exploration movement; downed/rescue and final death timing; gear loss/recovery; multiplayer loot/extraction; disconnect/reconnect; recruitment economy and roster cap; survival meters; account/profile model; dungeon vote tie resolution.
+## Open decisions
+Final combat pacing, downed rescue timing, equipment recovery, multiplayer loot and extraction, reconnect policy, account model, survival meters, final class roster and final balance remain open. Record changes here when agreed.

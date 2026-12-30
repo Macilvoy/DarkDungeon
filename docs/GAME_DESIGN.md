@@ -1,6 +1,6 @@
 # Dark Dungeon — Game Design Document
 
-**Status:** Draft 0.2  
+**Status:** Prototype design, updated for the portrait solo milestone  
 **Purpose:** Shared product definition for the first playable prototype.  
 **Audience:** Design, gameplay, art, and engineering.
 
@@ -192,7 +192,7 @@ The game should reward survival and meaningful accomplishments without making ev
 
 ## 7. Dungeon exploration and content
 
-Dungeon exploration is a forward-moving stack of tiles. The adventurer always advances toward the dungeon exit; the path may pass through corridors, rooms, encounters, hazards, and junctions. A junction offers a choice between forward passages, while optional branches rejoin the route toward the exit. The player does not retreat from an ordinary exploration tile; extraction is an end-of-dungeon action. The initial implementation may use handcrafted tile sequences; procedural generation is not a prerequisite for the first playable build.
+Dungeon exploration is a forward-moving stack of tiles. The adventurer always advances toward the dungeon exit; the path may pass through corridors, rooms, encounters, hazards, and junctions. A junction offers a choice between forward passages, while optional branches rejoin the route toward the exit. The target flow moves forward to an end-of-dungeon extraction. The prototype also offers emergency retreat between encounters through the journal. The initial implementation may use handcrafted tile sequences; procedural generation is not a prerequisite for the first playable build.
 
 Possible interactions:
 - Doors, locks, keys, and hidden passages.
@@ -225,7 +225,7 @@ These are placeholders for setting development, not confirmed final locations.
 
 ## 8. Combat
 
-Combat is a distinct mode with the encounter camera described above. Combat pacing is not yet confirmed. A turn-based tactical model is the current recommended prototype because it supports deliberate decisions, readable class roles, and high-stakes consequences, but real-time or hybrid alternatives remain open until the combat prototype is reviewed.
+Combat is a distinct mode with the encounter camera described above. The current prototype uses turn-based combat. Final pacing remains open to playtesting. A turn-based tactical model is the current recommended prototype because it supports deliberate decisions, readable class roles, and high-stakes consequences, but real-time or hybrid alternatives remain open until the combat prototype is reviewed.
 
 Combat systems to explore:
 - Class-specific actions and abilities.
@@ -238,7 +238,7 @@ Combat systems to explore:
 - Limited healing and consumables.
 - Enemy behavior patterns and boss mechanics.
 
-The current combat fixture gives the Grave Watcher a heavy-strike/strike sequence and the Bone Archer an aimed-shot/strike/brace/poison-shot sequence. Enemy intent is visible before the action. Guard consumes the player's action and halves the next incoming hit; a bracing enemy deals no damage that turn but halves the next player hit. An unguarded aimed shot can inflict Bleeding, which deals one damage at the start of each of the next two player actions. A Bandage both heals and clears Bleeding; guarding prevents the effect. The Bone Archer can also telegraph a poison shot that inflicts Poison for three player actions; an Antidote clears Poison but does not heal, while a Bandage does not cure it. Guarding prevents the poison application. These are provisional tactical rules, not a commitment to turn-based combat. A deterministic balance sweep compares both encounters across the three initial classes, five equipment loadouts, three starting-health levels, zero-to-two bandages, Bleeding/cleansing behavior, and a guard-response strategy (270 scenarios). Its purpose is to expose extreme outcomes and regressions, not to declare final balance.
+The current combat fixture gives the Grave Watcher a heavy-strike/strike sequence and the Bone Archer an aimed-shot/strike/brace/poison-shot sequence. Enemy intent is visible before the action. Guard consumes the player's action and halves the next incoming hit; a bracing enemy deals no damage that turn but halves the next player hit. An unguarded aimed shot can inflict Bleeding, which deals one damage at the start of each of the next two player actions. A Bandage both heals and clears Bleeding; guarding prevents the effect. The Bone Archer can also telegraph a poison shot that inflicts Poison for three player actions; an Antidote clears Poison but does not heal, while a Bandage does not cure it. Guarding prevents the poison application. These are provisional tactical rules, not a final pacing commitment. A deterministic balance sweep compares both encounters across the three initial classes, five equipment loadouts, three starting-health levels, zero-to-two bandages, Bleeding/cleansing behavior, and a guard-response strategy (810 scenarios). Its purpose is to expose extreme outcomes and regressions, not to declare final balance.
 
 ## 9. Survival and supplies
 
@@ -362,9 +362,9 @@ The strongest validation question is: does the player care when their adventurer
 ## 15. Open design decisions
 
 These must be tested or agreed before their implementation becomes a hard dependency:
-- Combat pacing: turn-based, real-time, or hybrid.
+- Final combat pacing after testing the turn-based prototype.
 - Exact combat camera angle and encounter layout.
-- Character movement and interaction model during exploration.
+- Detailed interaction timing and presentation within forward-only exploration.
 - Whether the dungeon is continuous, room-based, or a hybrid.
 - Downed/rescue rules and final death timing.
 - Equipment loss/recovery on death.
@@ -374,3 +374,7 @@ These must be tested or agreed before their implementation becomes a hard depend
 - Recruitment candidate generation, costs, and roster cap.
 - Which survival meters are fun rather than tedious.
 - Local save and online account model.
+
+
+## Portrait milestone
+The reference canvas is 720 × 1280. Company Refuge provides visible access to management and expeditions. See [UI and UX](UI_UX.md), [Player flow](PLAYER_FLOW.md) and [Art direction](ART_DIRECTION.md) for screen and asset requirements. Use licensed external art and existing assets without generating artwork.
