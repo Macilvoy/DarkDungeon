@@ -1,16 +1,22 @@
 local dungeons = require "game.domain.dungeons"
 local hub = require "game.services.hub"
 local items = require "game.domain.items"
+local party_gui = require "game.services.party_gui"
+local town_gui = require "main.town_gui"
+local themed = require "main.themed_controls"
+local gesture = require "main.gesture"
 local C = {
-    bg = vmath.vector4(0.025, 0.027, 0.032, 1),
-    panel = vmath.vector4(0.075, 0.068, 0.066, 1),
-    panel_alt = vmath.vector4(0.105, 0.085, 0.075, 1),
-    line = vmath.vector4(0.34, 0.22, 0.16, 1),
-    gold = vmath.vector4(0.93, 0.73, 0.42, 1),
-    text = vmath.vector4(0.83, 0.78, 0.68, 1),
-    muted = vmath.vector4(0.72, 0.68, 0.61, 1),
-    red = vmath.vector4(0.48, 0.17, 0.16, 1),
-    green = vmath.vector4(0.24, 0.34, 0.25, 1),
+    bg = vmath.vector4(0.035, 0.034, 0.033, 1),
+    panel = vmath.vector4(0.090, 0.081, 0.073, 1),
+    panel_alt = vmath.vector4(0.135, 0.119, 0.098, 1),
+    line = vmath.vector4(0.34, 0.25, 0.16, 1),
+    gold = vmath.vector4(0.78, 0.59, 0.31, 1),
+    ivory = vmath.vector4(0.89, 0.85, 0.76, 1),
+    text = vmath.vector4(0.84, 0.80, 0.72, 1),
+    muted = vmath.vector4(0.59, 0.56, 0.51, 1),
+    red = vmath.vector4(0.39, 0.105, 0.12, 1),
+    danger = vmath.vector4(0.76, 0.31, 0.27, 1),
+    green = vmath.vector4(0.20, 0.29, 0.22, 1),
 }
 
 local function box(x, y, w, h, color, z)
@@ -27,6 +33,14 @@ local function texture_box(x, y, w, h, frame, tint, z)
     return n
 end
 
+local function scene_texture_box(x, y, w, h, texture, frame, z)
+    local n = gui.new_box_node(vmath.vector3(x, y, z or -0.95), vmath.vector3(w, h, 0))
+    gui.set_texture(n, texture)
+    gui.play_flipbook(n, frame)
+    gui.set_color(n, vmath.vector4(1, 1, 1, 1))
+    return n
+end
+
 local function label(x, y, value, color, scale, pivot, z, max_width)
     local n = gui.new_text_node(vmath.vector3(x, y, z or 0.1), value or "")
     gui.set_font(n, "default")
@@ -40,13 +54,54 @@ local function label(x, y, value, color, scale, pivot, z, max_width)
     return n
 end
 
+local function split_fields(value)
+    local fields = {}
+    for field in string.gmatch((value or "") .. "|", "(.-)|") do
+        table.insert(fields, field)
+    end
+    return fields
+end
+
 local function parse(raw)
-    local t = { candidates = {}, members = {}, fallen = {}, counts = {}, loot_list = {}, objectives = {}, facilities = {} }
+    local t = { candidates = {}, members = {}, fallen = {}, counts = {}, loot_list = {}, objectives = {}, facilities = {}, characters = {}, histories = {}, town_candidates = {}, town_characters = {}, town_skills_by_character = {}, town_items = {}, expedition_options = {} }
     for line in string.gmatch(raw or "", "[^\n]+") do
         local k, v = string.match(line, "^([^=]+)=(.*)$")
         if k == "candidate" then table.insert(t.candidates, v)
+        elseif k == "town_candidate" then
+            local f = split_fields(v); table.insert(t.town_candidates, {id=f[1],name=f[2],class_id=f[3],trait=f[4],quirk=f[5],cost=f[6]})
+        elseif k == "town_character" then
+            local f = split_fields(v)
+            local injuries = {}
+            for injury in string.gmatch(f[10] or "", "[^,]+") do
+                local injury_id, permanence = injury:match("^([^:]+):([^:]+)$")
+                if injury_id then table.insert(injuries, {id=injury_id, permanent=permanence == "permanent"}) end
+            end
+            table.insert(t.town_characters, {id=f[1],name=f[2],class_id=f[3],status=f[4],health=tonumber(f[5]) or 0,
+                max_health=tonumber(f[6]) or 0,level=tonumber(f[7]) or 1,stress=tonumber(f[8]) or 0,quirk=f[9],
+                injuries_list=injuries,banked_xp=tonumber(f[11]) or 0,available_in=tonumber(f[12]) or 0,service=f[13],rank=f[14]})
+        elseif k == "town_skill" then
+            local f = split_fields(v)
+            local owner, skill_id = f[1], f[2]
+            t.town_skills_by_character[owner] = t.town_skills_by_character[owner] or {}
+            table.insert(t.town_skills_by_character[owner], {id=skill_id,name=f[3],rank=tonumber(f[4]) or 0,max=tonumber(f[5]) or 0,cost=f[6]})
+        elseif k == "town_item" then
+            local f = split_fields(v); table.insert(t.town_items, {id=f[1],name=f[2],slot=f[3],price=tonumber(f[4]) or 0,owned=tonumber(f[5]) or 0})
+        elseif k == "town_equipment" then
+            local f = split_fields(v); t.town_equipment = t.town_equipment or {}; t.town_equipment[f[1]] = {weapon=f[2],armor=f[3],weapon_upgrade=f[4],armor_upgrade=f[5]}
+        elseif k == "expedition_option" then
+            local f = split_fields(v); table.insert(t.expedition_options, {id=f[1],label=f[2],dungeon_id=f[3],finish_type=f[4]})
         elseif k == "member" then table.insert(t.members, v)
         elseif k == "fallen" then table.insert(t.fallen, v)
+        elseif k == "character" then
+            local f = split_fields(v)
+            if f[1] then t.characters[f[1]] = {
+                id=f[1], name=f[2], class_id=f[3], trait=f[4], trait_description=f[5], level=f[6],
+                experience=f[7], next_experience=f[8], health=f[9], max_health=f[10], power=f[11],
+                defense=f[12], speed=f[13], weapon=f[14], armor=f[15], status=f[16], injuries=f[17]
+            } end
+        elseif k == "history" then
+            local id, summary = string.match(v, "^([^|]+)|(.+)$")
+            if id then t.histories[id] = t.histories[id] or {}; table.insert(t.histories[id], summary) end
         elseif k == "inventory" then
             local id, count = v:match("^([%w_]+) x(%d+)$")
             if id then t.counts[id] = tonumber(count) end
@@ -73,33 +128,33 @@ local function add_label(self, x, y, value, color, scale, pivot, z, max_width)
 end
 
 local function add_button(self, x, y, w, h, title, command, tint)
-    local bg = box(x, y, w, h, tint or C.panel_alt, 0.05)
-    local edge = box(x - w / 2 + 3, y, 4, h - 8, C.gold, 0.06)
-    local top = box(x, y + h / 2 - 2, w - 8, 2, C.line, 0.06)
-    local txt = label(x + 5, y - 4, title, C.text, 0.68, gui.PIVOT_CENTER, 0.1, w - 24)
-    table.insert(self.buttons, { node = bg, command = command })
-    table.insert(self.screen_nodes, bg)
-    table.insert(self.screen_nodes, edge)
-    table.insert(self.screen_nodes, top)
-    table.insert(self.screen_nodes, txt)
+    -- Layered flat plates give actions a worn metal rim and inset stone face.
+    local plate = box(x, y - 2, w, h, C.bg, 0.04)
+    local bg = box(x, y, w - 4, h - 4, tint or C.panel_alt, 0.05)
+    local rim = box(x, y + h / 2 - 4, w - 10, 2, C.line, 0.06)
+    local edge = box(x - w / 2 + 8, y, 3, h - 13, C.gold, 0.07)
+    local inner = box(x, y - h / 2 + 7, w - 18, 1, vmath.vector4(0.67, 0.53, 0.34, 0.48), 0.07)
+    local txt = label(x + 4, y - 4, title, C.ivory, 0.68, gui.PIVOT_CENTER, 0.1, w - 30)
+    table.insert(self.buttons, { node = bg, command = command, title = title })
+    for _, n in ipairs({plate, bg, rim, edge, inner, txt}) do table.insert(self.screen_nodes, n) end
 end
 
 local function add_page_header(self, title, subtitle)
-    add_button(self, 140, 1110, 210, 68, "< REFUGE", "screen:refuge")
-    add_label(self, 360, 1050, title, C.gold, 0.92, gui.PIVOT_CENTER)
-    add_label(self, 360, 1008, subtitle or "", C.muted, 0.48, gui.PIVOT_CENTER)
+    add_button(self, 133, 1110, 194, 66, "<  REFUGE", "screen:refuge")
+    add_label(self, 360, 1048, string.upper(title), C.ivory, 0.94, gui.PIVOT_CENTER)
+    add_label(self, 360, 1006, subtitle or "", C.muted, 0.48, gui.PIVOT_CENTER)
 end
 
 local function build_corridor(self)
     self.corridor_nodes = {}
     self.corridor_backdrop = box(360, 835, 640, 640, C.panel, -0.7)
     gui.set_enabled(self.corridor_backdrop, false)
-    -- SBS edges fill the outer quarters. The next ring fits the central half.
+    -- Successive SBS rings frame a vanishing point and preserve a clear center.
     self.rings = {}
     for depth = 1, 3 do
         local size = 640 / 2 ^ (depth - 1)
         local d = size * 3 / 8
-        local tint = 1 - depth * 0.18
+        local tint = 1 - depth * 0.19
         for _, part in ipairs({
             {-d, 0, size/4, size, "Brick_01-Layer_1_Left-64x256"},
             { d, 0, size/4, size, "Brick_01-Layer_1-Right-64x256"},
@@ -113,13 +168,18 @@ local function build_corridor(self)
     end
     table.insert(self.corridor_nodes, texture_box(360, 835, 80, 80, "Brick_01-Layer_1_Center-128x128"))
     table.insert(self.corridor_nodes, box(360, 827, 42, 64, C.bg))
+    table.insert(self.corridor_nodes, box(360, 835, 78, 80, vmath.vector4(0.012, 0.011, 0.012, 0.82), -0.48))
+    for i = 1, 3 do
+        table.insert(self.corridor_nodes, box(360, 788 + i * 17, 54 + i * 15, 2,
+            vmath.vector4(0.36, 0.27, 0.18, 0.48), -0.35))
+    end
     for _, side in ipairs({-1, 1}) do
         local x = 360 + side * 239
         table.insert(self.corridor_nodes, box(x, 820, 13, 68, C.panel))
         table.insert(self.corridor_nodes, box(x, 853, 33, 12, C.line))
         for i = 1, 4 do
-            local glow = gui.new_pie_node(vmath.vector3(x, 877, 0), vmath.vector3(200/i, 220/i, 0))
-            gui.set_color(glow, vmath.vector4(1, 0.46, 0.10, 0.065))
+            local glow = gui.new_pie_node(vmath.vector3(x, 877, -0.2 + i * 0.01), vmath.vector3(210/i, 230/i, 0))
+            gui.set_color(glow, vmath.vector4(0.94, 0.48, 0.20, 0.055))
             table.insert(self.corridor_nodes, glow)
         end
         local flame = box(x, 876, 17, 38, vmath.vector4(1, 0.54, 0.12, 1))
@@ -127,6 +187,16 @@ local function build_corridor(self)
             0.21 + side * 0.04, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
         table.insert(self.corridor_nodes, flame)
         table.insert(self.corridor_nodes, box(x, 871, 9, 24, vmath.vector4(1, 0.94, 0.69, 1)))
+    end
+    self.corridor_vignette = {
+        box(44, 835, 88, 640, vmath.vector4(0.012, 0.011, 0.014, 0.78), -0.08),
+        box(676, 835, 88, 640, vmath.vector4(0.012, 0.011, 0.014, 0.78), -0.08),
+        box(360, 1150, 640, 90, vmath.vector4(0.012, 0.011, 0.014, 0.55), -0.08),
+        box(360, 520, 640, 100, vmath.vector4(0.012, 0.011, 0.014, 0.55), -0.08),
+    }
+    for _, n in ipairs(self.corridor_vignette) do
+        table.insert(self.corridor_nodes, n)
+        gui.set_enabled(n, false)
     end
     self.corridor_shade = box(360, 835, 640, 640, vmath.vector4(0.025, 0.027, 0.032, 0.12), -0.1)
     gui.set_enabled(self.corridor_shade, false)
@@ -155,14 +225,19 @@ local function set_corridor(self, enabled, cave)
 end
 
 local function walk(self)
+    -- Keep all four edges on one transform so stone courses stay joined
+    -- throughout the push forward. The backdrop seals any texture edge.
+    local start = 0.62
     for _, part in ipairs(self.rings) do
         local node = part.node
-        gui.cancel_animation(node, "position")
-        gui.cancel_animation(node, "scale")
-        gui.set_position(node, vmath.vector3(360 + part.dx/2, 835 + part.dy/2, 0))
-        gui.set_scale(node, vmath.vector3(0.5, 0.5, 1))
-        gui.animate(node, "position", vmath.vector3(360 + part.dx, 835 + part.dy, 0), gui.EASING_INOUTSINE, 0.44)
-        gui.animate(node, "scale", vmath.vector3(1, 1, 1), gui.EASING_INOUTSINE, 0.44)
+        if gui.cancel_animation then
+            gui.cancel_animation(node, "position")
+            gui.cancel_animation(node, "scale")
+        end
+        gui.set_position(node, vmath.vector3(360 + part.dx * start, 835 + part.dy * start, 0))
+        gui.set_scale(node, vmath.vector3(start, start, 1))
+        gui.animate(node, "position", vmath.vector3(360 + part.dx, 835 + part.dy, 0), gui.EASING_OUTQUAD, 0.52)
+        gui.animate(node, "scale", vmath.vector3(1, 1, 1), gui.EASING_OUTQUAD, 0.52)
     end
 end
 
@@ -198,33 +273,83 @@ local function set_refuge_scene(self, enabled)
     for _, node in ipairs(self.refuge_nodes or {}) do gui.set_enabled(node, enabled) end
 end
 
+local function tracked_box(self, x, y, w, h, color, z)
+    local node = box(x, y, w, h, color, z)
+    table.insert(self.screen_nodes, node)
+    return node
+end
+
+-- Display a source-pixel crop from a 1024-square sheet through a stencil window.
+-- The source sheets stay intact in the atlas; only the child texture node is scaled.
+local function illustration(self, frame, x, y, w, h, src_x, src_y, src_w, src_h)
+    local window = gui.new_box_node(vmath.vector3(x, y, 0.02), vmath.vector3(w, h, 0))
+    gui.set_color(window, vmath.vector4(1, 1, 1, 1))
+    gui.set_clipping_mode(window, gui.CLIPPING_MODE_STENCIL)
+    gui.set_clipping_visible(window, false)
+    local texture = gui.new_box_node(vmath.vector3(0, 0, 0.03), vmath.vector3(1024, 1024, 0))
+    gui.set_texture(texture, "dungeon")
+    gui.play_flipbook(texture, frame)
+    gui.set_color(texture, vmath.vector4(1, 1, 1, 1))
+    gui.set_scale(texture, vmath.vector3(w / src_w, h / src_h, 1))
+    gui.set_position(texture, vmath.vector3(
+        (512 - (src_x + src_w / 2)) * w / src_w,
+        (src_y + src_h / 2 - 512) * h / src_h,
+        0.01))
+    gui.set_parent(texture, window)
+    table.insert(self.screen_nodes, window)
+    return window
+end
+
+local character_art = {
+    knight = {"knight_sheet", 35, 90, 465, 810}, -- front view, left half of sheet 13
+    rogue = {"rogue_sheet", 480, 45, 535, 910}, -- front view, right half of sheet 14
+    cleric = {"pilgrim_sheet", 12, 25, 460, 930}, -- rear view, left half of sheet 15
+}
+
 local function render_refuge(self, s)
-    add_label(self, 360, 827, "COMPANY REFUGE", C.gold, 0.94, gui.PIVOT_CENTER)
+    -- The hub is a decision board: company state, services, then the next run.
+    add_label(self, 360, 868, "COMPANY REFUGE", C.gold, 0.94, gui.PIVOT_CENTER)
+    add_label(self, 360, 832, "THE LAST SAFE LIGHT BEFORE THE DESCENT", C.muted, 0.48, gui.PIVOT_CENTER)
+    tracked_box(self, 360, 795, 632, 2, C.line, 0.02)
     if s.identity then
-        add_label(self, 360, 780, s.identity:upper() .. "   /   HP " .. s.health, C.text, 0.72, gui.PIVOT_CENTER)
-        add_label(self, 360, 741, s.stats, C.gold, 0.65, gui.PIVOT_CENTER)
-        add_label(self, 360, 706, s.injury and "WOUNDED   /   VISIT THE INFIRMARY" or s.gear:upper(), C.muted, 0.54, gui.PIVOT_CENTER)
+        tracked_box(self, 360, 741, 632, 92, vmath.vector4(0.08, 0.068, 0.058, 0.96), -0.02)
+        local art = character_art[(s.class or ""):lower()] or character_art.knight
+        illustration(self, art[1], 94, 741, 44, 88, art[2], art[3], art[4], art[5])
+        add_label(self, 132, 765, "CURRENT LEADER", C.gold, 0.48, gui.PIVOT_W, 0.1)
+        add_label(self, 132, 738, s.identity:upper(), C.text, 0.76, gui.PIVOT_W, 0.1, 350)
+        add_label(self, 132, 711, s.gear:upper(), C.muted, 0.46, gui.PIVOT_W, 0.1, 370)
+        add_label(self, 555, 758, "HP", C.muted, 0.48, gui.PIVOT_CENTER)
+        add_label(self, 555, 731, s.health, C.text, 0.67, gui.PIVOT_CENTER)
+        add_label(self, 555, 708, s.injury and "WOUNDED" or "READY", s.injury and C.gold or C.green, 0.46, gui.PIVOT_CENTER)
+        add_label(self, 72, 680, s.stats, C.gold, 0.45, gui.PIVOT_W, 0.1, 440)
+        add_button(self, 570, 680, 156, 46, "DOSSIER", "dossier:" .. s.selected_id)
     else
-        add_label(self, 360, 752, s.roster == "0" and "Recruit your first adventurer." or "Select a leader in the roster.", C.text, 0.72, gui.PIVOT_CENTER)
+        tracked_box(self, 360, 741, 632, 92, vmath.vector4(0.08, 0.068, 0.058, 0.96), -0.02)
+        add_label(self, 360, 750, s.roster == "0" and "THE COMPANY WAITS FOR ITS FIRST NAME" or "CHOOSE WHO CARRIES THE COMPANY'S STANDARD", C.text, 0.60, gui.PIVOT_CENTER)
+        add_label(self, 360, 720, "Recruit a soul or select a living adventurer to begin.", C.muted, 0.46, gui.PIVOT_CENTER)
     end
+    add_label(self, 72, 653, "COMPANY SERVICES", C.gold, 0.52, gui.PIVOT_W)
+    add_label(self, 648, 653, "G " .. tostring(s.gold or "0"), C.text, 0.52, gui.PIVOT_E)
     local tiles = {
-        { "ROSTER", "screen:roster" },
-        { "RECRUITMENT", "screen:recruitment", s.can_recruit == "true" },
-        { "ARMORY", "screen:armory" }, { "TRAINING", "screen:training" },
-        { "INFIRMARY", "screen:care" }, { "MARKET", "screen:market" },
-        { "BUILDINGS", "screen:buildings" }, { "MEMORIAL", "screen:memorial" },
+        { "01  ROSTER", "screen:roster" },
+        { "02  RECRUIT", "screen:recruitment", s.can_recruit == "true" },
+        { "03  ARMORY", "screen:armory" }, { "04  TRAINING", "screen:training" },
+        { "05  INFIRMARY", "screen:care" }, { "06  SUPPLIES", "screen:market" },
+        { "07  BUILDINGS", "screen:buildings" }, { "08  MEMORIAL", "screen:memorial" },
     }
     local visible_index = 0
     for _, tile in ipairs(tiles) do
         if tile[3] ~= false then
             local col = visible_index % 2
             local row = math.floor(visible_index / 2)
-            add_button(self, 185 + col * 350, 640 - row * 86, 310, 72, tile[1], tile[2])
+            local x, y = 185 + col * 350, 608 - row * 76
+            tracked_box(self, x, y, 306, 2, C.line, 0.02)
+            add_button(self, x, y - 1, 306, 64, tile[1], tile[2])
             visible_index = visible_index + 1
         end
     end
     if s.selected_character == "true" then
-        add_button(self, 360, 270, 650, 88, "CHOOSE EXPEDITION", "screen:expeditions", C.green)
+        add_button(self, 360, 270, 650, 88, "PREPARE EXPEDITION", "screen:expeditions", C.green)
     elseif s.roster == "0" then
         add_button(self, 360, 270, 650, 88, "RECRUIT FOR FREE", "screen:recruitment", C.green)
     else
@@ -234,31 +359,38 @@ end
 
 local function render_recruitment(self, s)
     local first = s.first_recruitment == "true"
-    add_button(self, 360, 260, 570, 76, "BACK TO REFUGE", "screen:refuge")
-    add_label(self, 360, 1090, first and "CHOOSE YOUR FIRST ADVENTURER" or "RECRUITMENT HALL", C.gold, 0.90, gui.PIVOT_CENTER)
-    add_label(self, 360, 1045,
-        first and "Choose a class. Your first adventurer costs nothing." or "The company needs a new soul to carry its lantern.",
-        C.muted, 0.62, gui.PIVOT_CENTER)
+    add_button(self, 360, 260, 570, 76, "RETURN TO REFUGE", "screen:refuge")
+    add_label(self, 360, 1090, first and "CHOOSE YOUR FIRST ADVENTURER" or "THE RECRUITMENT HALL", C.gold, 0.84, gui.PIVOT_CENTER)
+    add_label(self, 360, 1045, first and "Three paths stand open. Choose the one you will remember." or "Read each candidate's calling and burden before hiring.", C.muted, 0.54, gui.PIVOT_CENTER)
+    tracked_box(self, 360, 1009, 610, 2, C.line, 0.02)
     if #s.candidates == 0 then
         add_label(self, 360, 650, "No candidates are currently available.", C.muted, 0.72, gui.PIVOT_CENTER)
     else
         local roles = {
-            knight = "FRONT LINE  ·  HIGH VITALITY",
-            rogue = "SCOUT  ·  HIGH POWER AND SPEED",
-            cleric = "SUPPORT  ·  HEALING AND WARDS",
+            knight = "GUARDS",
+            rogue = "PRECISION",
+            cleric = "HEALS",
         }
         for i, candidate in ipairs(s.candidates) do
             local id, name, class_id, trait, cost = string.match(candidate, "^([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)$")
             if id then
                 local y = 850 - (i - 1) * 215
-                local card = box(360, y, 640, 170, C.panel, -0.05)
+                local card = box(360, y, 640, 178, vmath.vector4(0.078, 0.068, 0.061, 0.98), -0.05)
                 table.insert(self.screen_nodes, card)
-                local edge = box(46, y, 4, 154, C.gold, 0.02)
+            local edge = box(46, y, 4, 162, C.gold, 0.02)
+            local crest = box(681, y + 68, 22, 22, vmath.vector4(0.31, 0.23, 0.14, 1), 0.01)
+            local rule = box(360, y - 78, 594, 2, C.line, 0.02)
                 table.insert(self.screen_nodes, edge)
-                add_label(self, 78, y + 40, string.upper(name) .. "  ·  " .. string.upper(class_id), C.text, 0.78, gui.PIVOT_W, 0.1, 360)
-                add_label(self, 78, y + 5, roles[class_id] or string.upper(class_id), C.gold, 0.56, gui.PIVOT_W, 0.1, 360)
-                add_label(self, 78, y - 32, string.upper(trait), C.muted, 0.56, gui.PIVOT_W, 0.1, 360)
-                add_button(self, 550, y - 5, 190, 72, first and "CHOOSE" or ("HIRE  ·  " .. cost .. " G"),
+            table.insert(self.screen_nodes, crest)
+            table.insert(self.screen_nodes, rule)
+                local art = character_art[class_id] or character_art.knight
+                illustration(self, art[1], 88, y, 76, 150, art[2], art[3], art[4], art[5])
+                add_label(self, 146, y + 51, "CANDIDATE  0" .. i, C.muted, 0.42, gui.PIVOT_W, 0.1)
+                add_label(self, 146, y + 20, string.upper(name), C.text, 0.76, gui.PIVOT_W, 0.1, 340)
+                add_label(self, 146, y - 12, string.upper(class_id) .. "  /  " .. (roles[class_id] or "ADVENTURER"), C.gold, 0.50, gui.PIVOT_W, 0.1, 285)
+                add_label(self, 146, y - 43, "MARKED BY: " .. string.upper(trait), C.muted, 0.48, gui.PIVOT_W, 0.1, 370)
+                add_label(self, 550, y - 52, first and "AVAILABLE  /  FREE" or ("AVAILABLE  /  " .. cost .. " G"), C.gold, 0.40, gui.PIVOT_CENTER, 0.1, 205)
+                add_button(self, 550, y - 10, 190, 62, first and "CHOOSE" or ("HIRE  /  " .. cost .. " G"),
                     "recruit_candidate:" .. id, C.green)
             end
         end
@@ -266,7 +398,10 @@ local function render_recruitment(self, s)
 end
 
 local function render_roster(self, s)
-    add_page_header(self, "ADVENTURER ROSTER", s.selected_character == "true" and "Choose who will lead the next expedition." or "Select an adventurer before entering the dungeon.")
+    add_page_header(self, "THE COMPANY ROSTER", s.selected_character == "true" and "Select the name you trust to lead the next descent." or "No leader is selected. Choose a living adventurer.")
+    add_label(self, 60, 966, "NAME / CALLING", C.gold, 0.46, gui.PIVOT_W)
+    add_label(self, 442, 966, "VITALS / STATUS", C.gold, 0.42, gui.PIVOT_E)
+    add_label(self, 620, 966, "ACTIONS", C.gold, 0.42, gui.PIVOT_CENTER)
     if s.roster == "0" then
         add_label(self, 360, 650, "Your company has no living adventurers.", C.muted, 0.72, gui.PIVOT_CENTER)
     else
@@ -274,21 +409,64 @@ local function render_roster(self, s)
         for _, member in ipairs(s.members) do
             local id, name, class_id, status, hp, max_hp, level, selected = string.match(member, "^([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)$")
             if id and status ~= "dead" then
-                local y = 870 - row * 82
+                local y = 914 - row * 82
                 row = row + 1
-                local state = selected == "true" and "  ·  CURRENT" or ""
-                local panel = box(360, y - 12, 640, 68, C.panel, -0.05)
+                local state = selected == "true" and "  /  LEADER" or ""
+                local panel = box(360, y - 12, 640, 70, selected == "true" and vmath.vector4(0.105, 0.083, 0.064, 1) or C.panel, -0.05)
                 table.insert(self.screen_nodes, panel)
-                add_label(self, 55, y + 5, string.upper(name) .. "  ·  " .. string.upper(class_id) .. state, C.text, 0.62, gui.PIVOT_W, 0.1, 435)
-                add_label(self, 55, y - 22, "LEVEL " .. level .. "   ·   HP " .. hp .. "/" .. max_hp .. "   ·   " .. string.upper(status), C.muted, 0.48, gui.PIVOT_W, 0.1, 435)
+                if selected == "true" then tracked_box(self, 44, y - 12, 4, 62, C.gold, 0.03) end
+                -- Keep the name and leader marker clear of the HP column at x=442.
+                add_label(self, 60, y + 5, string.upper(name) .. state, C.text, 0.60, gui.PIVOT_W, 0.1, 330)
+                add_label(self, 60, y - 23, "LV " .. level .. "  /  " .. string.upper(class_id), C.muted, 0.45, gui.PIVOT_W, 0.1, 400)
+                add_label(self, 442, y + 3, hp .. "/" .. max_hp .. " HP", C.text, 0.48, gui.PIVOT_E, 0.1)
+                add_label(self, 442, y - 24, string.upper(status), status == "available" and C.green or C.gold, 0.40, gui.PIVOT_E, 0.1)
+                add_button(self, 500, y - 10, 102, 52, "DOSSIER", "dossier:" .. id)
                 if status == "available" and selected ~= "true" then
-                    add_button(self, 570, y - 10, 160, 52, "SELECT", "select_character:" .. id)
+                    add_button(self, 620, y - 10, 102, 52, "SELECT", "select_character:" .. id)
                 elseif status == "available" and selected == "true" then
-                    add_label(self, 570, y - 10, "SELECTED", C.gold, 0.56, gui.PIVOT_CENTER)
+                    add_label(self, 620, y - 10, "SELECTED", C.gold, 0.46, gui.PIVOT_CENTER)
                 end
             end
         end
     end
+end
+
+local function render_dossier(self, s)
+    local hero = s.characters[self.dossier_id or s.selected_id]
+    add_page_header(self, "ADVENTURER DOSSIER", "A name, a history, and the marks carried between expeditions.")
+    if not hero then
+        add_label(self, 360, 700, "This adventurer is no longer in the living roster.", C.muted, 0.58, gui.PIVOT_CENTER)
+        add_button(self, 360, 260, 570, 76, "BACK TO ROSTER", "screen:roster")
+        return
+    end
+    tracked_box(self, 360, 835, 632, 256, vmath.vector4(0.08, 0.068, 0.058, 0.98), -0.04)
+    add_label(self, 72, 932, hero.name:upper(), C.text, 0.78, gui.PIVOT_W, 0.1, 440)
+    add_label(self, 72, 898, string.upper(hero.class_id) .. "  /  LEVEL " .. hero.level .. "  /  " .. string.upper(hero.status), C.gold, 0.48, gui.PIVOT_W, 0.1, 520)
+    add_label(self, 72, 860, "TRAIT  /  " .. string.upper(hero.trait), C.text, 0.50, gui.PIVOT_W, 0.1, 560)
+    add_label(self, 72, 833, hero.trait_description, C.muted, 0.42, gui.PIVOT_W, 0.1, 570)
+    add_label(self, 72, 802, "HP " .. hero.health .. "/" .. hero.max_health .. "     POWER " .. hero.power .. "     DEFENSE " .. hero.defense .. "     SPEED " .. hero.speed, C.text, 0.46, gui.PIVOT_W, 0.1, 590)
+    add_label(self, 72, 773, "XP " .. hero.experience .. "/" .. hero.next_experience .. "     " .. hero.weapon .. "  /  " .. hero.armor, C.gold, 0.46, gui.PIVOT_W, 0.1, 590)
+    add_label(self, 72, 744, hero.injuries ~= "" and ("INJURIES  /  " .. hero.injuries) or "NO LASTING INJURIES", hero.injuries ~= "" and C.red or C.muted, 0.42, gui.PIVOT_W, 0.1, 590)
+
+    add_label(self, 72, 697, "RENAME  /  CHOOSE A CALLING NAME", C.gold, 0.46, gui.PIVOT_W)
+    local names = { "Mara", "Dain", "Neris", "Vey" }
+    for i, name in ipairs(names) do
+        local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
+        add_button(self, 185 + col * 350, 640 - row * 62, 300, 52, name, "rename:" .. hero.id .. "|" .. name)
+    end
+    add_label(self, 72, 507, "RECENT COMPANY HISTORY", C.gold, 0.46, gui.PIVOT_W)
+    local events = s.histories[hero.id] or {}
+    if #events == 0 then
+        add_label(self, 72, 470, "No recorded events yet.", C.muted, 0.44, gui.PIVOT_W)
+    else
+        local first = math.max(1, #events - 4)
+        local row = 0
+        for i = #events, first, -1 do
+            add_label(self, 72, 470 - row * 32, events[i], C.text, 0.42, gui.PIVOT_W, 0.1, 580)
+            row = row + 1
+        end
+    end
+    add_button(self, 360, 260, 570, 76, "BACK TO ROSTER", "screen:roster")
 end
 
 local function hero_summary(self, s)
@@ -297,9 +475,13 @@ local function hero_summary(self, s)
             s.roster == "0" and "screen:recruitment" or "screen:roster", C.green)
         return false
     end
-    add_label(self, 360, 925, s.identity:upper() .. "   /   HP " .. s.health, C.text, 0.75, gui.PIVOT_CENTER)
-    add_label(self, 360, 875, s.stats, C.gold, 0.68, gui.PIVOT_CENTER)
-    add_label(self, 360, 830, s.gear:upper(), C.muted, 0.6, gui.PIVOT_CENTER)
+    tracked_box(self, 360, 927, 632, 94, vmath.vector4(0.08, 0.068, 0.058, 0.96), -0.02)
+    add_label(self, 72, 953, "SELECTED ADVENTURER", C.gold, 0.44, gui.PIVOT_W)
+    add_label(self, 72, 925, s.identity:upper(), C.text, 0.66, gui.PIVOT_W, 0.1, 430)
+    add_label(self, 72, 899, s.gear:upper(), C.muted, 0.44, gui.PIVOT_W, 0.1, 430)
+    add_label(self, 640, 938, s.health, C.text, 0.58, gui.PIVOT_E)
+    add_label(self, 640, 910, "HP", C.muted, 0.42, gui.PIVOT_E)
+    add_label(self, 360, 864, s.stats, C.gold, 0.50, gui.PIVOT_CENTER)
     return true
 end
 
@@ -322,8 +504,10 @@ local function render_armory(self, s)
 end
 
 local function render_training(self, s)
-    add_page_header(self, "TRAINING HALL", "Each lesson permanently improves one stat.")
+    add_page_header(self, "TRAINING HALL", "One lesson. One lasting improvement. Choose with care.")
     if not hero_summary(self, s) then return end
+    add_label(self, 72, 794, "LESSONS", C.gold, 0.50, gui.PIVOT_W)
+    add_label(self, 360, 286, "The price rises with experience. Improvements follow this adventurer into every descent.", C.muted, 0.43, gui.PIVOT_CENTER, 0.1, 600)
     for i, lesson in ipairs({{"POWER", "power"}, {"DEFENSE", "defense"}, {"MAX HP", "max_health"}}) do
         add_button(self, 360, 830 - i * 128, 570, 90, "+1 " .. lesson[1] .. "    /    " .. s.training .. " G", "train:" .. lesson[2])
     end
@@ -331,10 +515,12 @@ local function render_training(self, s)
 end
 
 local function render_care(self, s)
-    add_page_header(self, "INFIRMARY", "Treat wounds before restoring health.")
+    add_page_header(self, "THE INFIRMARY", "Tend lasting wounds first, then restore missing health.")
     if not hero_summary(self, s) then return end
     if s.injury then
-        add_label(self, 360, 742, "WOUNDED   /   -4 MAX HP", C.gold, 0.7, gui.PIVOT_CENTER)
+        tracked_box(self, 360, 742, 600, 74, vmath.vector4(0.16, 0.075, 0.06, 0.9), -0.02)
+        add_label(self, 360, 752, "WOUNDED  /  -4 MAX HP", C.gold, 0.64, gui.PIVOT_CENTER)
+        add_label(self, 360, 727, "The damage will remain until treatment.", C.muted, 0.42, gui.PIVOT_CENTER)
         add_button(self, 360, 665, 580, 82, "TREAT WOUND   /   " .. s.treatment .. " G", "treat", C.green)
     else
         add_label(self, 360, 685, "NO LASTING INJURIES", C.muted, 0.68, gui.PIVOT_CENTER)
@@ -348,9 +534,15 @@ local function render_care(self, s)
 end
 
 local function render_market(self, s)
-    add_page_header(self, "MARKET", "Trade one stored item at a time. Equipped gear stays safe.")
+    add_page_header(self, "SUPPLY MARKET", "Buy what the expedition needs. Sell one stored item at a time.")
+    add_label(self, 360, 1004, "STOCK IS AVAILABLE WHILE SHOWN  /  NO SERVICE WAIT", C.gold, 0.42, gui.PIVOT_CENTER)
+    tracked_box(self, 360, 975, 632, 2, C.line, 0.02)
+    add_label(self, 52, 950, "GOODS / STORED", C.gold, 0.44, gui.PIVOT_W)
+    add_label(self, 395, 950, "BUY", C.gold, 0.44, gui.PIVOT_CENTER)
+    add_label(self, 610, 950, "SELL", C.gold, 0.44, gui.PIVOT_CENTER)
     for i, id in ipairs({"bandage", "antidote", "disarm_kit", "rusty_sword", "iron_sword", "leather_armor"}) do
         local y = 900 - (i - 1) * 115
+        tracked_box(self, 360, y - 43, 632, 1, C.line, -0.04)
         add_label(self, 38, y + 15, items.get(id).name:upper(), C.text, 0.68, gui.PIVOT_W, 0.1, 224)
         add_label(self, 38, y - 20, "STOCK  " .. (s.counts[id] or 0), C.muted, 0.56)
         add_button(self, 368, y, 185, 76, "BUY " .. s["price_" .. id] .. " G", "buy:" .. id)
@@ -361,7 +553,8 @@ local function render_market(self, s)
 end
 
 local function render_buildings(self, s)
-    add_page_header(self, "REFUGE BUILDINGS", "Permanent discounts for the whole company.")
+    add_page_header(self, "REFUGE BUILDINGS", "Improve a service once, and the whole company benefits.")
+    add_label(self, 45, 962, "FACILITY / EFFECT", C.gold, 0.44, gui.PIVOT_W)
     for i, row in ipairs({{"infirmary","Care",10}, {"training_hall","Lessons",10},
         {"blacksmith","Purchases",5}, {"recruitment_hall","Hiring",10}}) do
         local id = row[1]
@@ -380,6 +573,7 @@ end
 
 local function render_memorial(self, s)
     add_page_header(self, "THE MEMORIAL", "Names carved here are never returned to the roster.")
+    add_label(self, 360, 986, "GRAVEYARD REGISTER  /  PERMANENT RECORD", C.gold, 0.42, gui.PIVOT_CENTER)
     if #s.fallen == 0 then
         add_label(self, 360, 650, "No adventurers have fallen. Keep it that way.", C.muted, 0.62, gui.PIVOT_CENTER)
     else
@@ -391,8 +585,13 @@ local function render_memorial(self, s)
             local id, name, class_id, cause, dungeon, room = string.match(record, "^([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)$")
             if id then
                 local y = 930 - (i - 1) * 80
-                add_label(self, 65, y, string.upper(name) .. "  ·  " .. string.upper(class_id), C.text, 0.6)
-                add_label(self, 65, y - 28, "LOST TO " .. string.upper(cause) .. "  ·  " .. string.upper(dungeon) .. " / " .. string.upper(room), C.muted, 0.44)
+                tracked_box(self, 360, y - 16, 632, 68, vmath.vector4(0.07, 0.058, 0.054, 0.96), -0.04)
+                tracked_box(self, 48, y - 16, 3, 56, C.gold, 0.02)
+                tracked_box(self, 90, y - 47, 48, 1, C.line, 0.02)
+                add_label(self, 68, y + 2, string.upper(name), C.text, 0.55, gui.PIVOT_W, 0.1, 360)
+                add_label(self, 68, y - 22, string.upper(class_id) .. "  /  LOST TO " .. string.upper(cause), C.gold, 0.40, gui.PIVOT_W, 0.1, 400)
+                add_label(self, 653, y + 2, string.upper(dungeon), C.muted, 0.40, gui.PIVOT_E, 0.1, 190)
+                add_label(self, 653, y - 22, string.upper(room), C.muted, 0.38, gui.PIVOT_E, 0.1, 190)
             end
         end
         if self.page > 1 then add_button(self, 190, 255, 290, 70, "NEWER", "newer") end
@@ -401,29 +600,46 @@ local function render_memorial(self, s)
 end
 
 local function render_expeditions(self, s)
-    add_page_header(self, "EXPEDITION BOARD", "Choose a destination. Extraction is never guaranteed.")
+    add_page_header(self, "EXPEDITION BOARD", "Read the route. Commit to the descent. Find your way home.")
     if s.workflow == "expedition" then
         add_button(self, 360, 690, 570, 100, "RESUME ACTIVE EXPEDITION", "screen:expedition", C.green)
-        add_label(self, 360, 530, "An expedition is already underway. Resume it or leave it saved for later.", C.muted, 0.52, gui.PIVOT_CENTER)
+        tracked_box(self, 360, 535, 600, 110, vmath.vector4(0.08, 0.068, 0.058, 0.96), -0.02)
+        add_label(self, 360, 560, "YOUR PARTY IS STILL BELOW", C.gold, 0.50, gui.PIVOT_CENTER)
+        add_label(self, 360, 526, "Resume the saved journey when you are ready.", C.muted, 0.46, gui.PIVOT_CENTER)
+    elseif #s.expedition_options > 0 then
+        add_label(self, 360, 900, "AVAILABLE CONTRACTS", C.gold, 0.56, gui.PIVOT_CENTER)
+        for index, option in ipairs(s.expedition_options) do
+            local y = 790 - (index - 1) * 176
+            tracked_box(self, 360, y, 632, 142, vmath.vector4(0.08,0.068,0.058,0.96), -0.04)
+            add_label(self, 72, y + 35, string.upper(option.label), C.text, 0.58, gui.PIVOT_W, 0.1, 430)
+            add_label(self, 72, y + 5, string.upper(option.dungeon_id:gsub("_", " ")) .. "  /  " .. string.upper(option.finish_type), C.gold, 0.42, gui.PIVOT_W, 0.1, 430)
+            add_button(self, 555, y, 180, 68, "DESCEND", "start_mode:" .. option.id, C.green)
+        end
+        if s.identity then add_label(self, 360, 278, s.identity:upper() .. "  /  HP " .. s.health, C.muted, 0.48, gui.PIVOT_CENTER) end
     else
-        add_button(self, 360, 820, 570, 100, "THE CATACOMBS  ·  BURIED DEAD", "start", C.green)
-        add_button(self, 360, 665, 570, 100, "THE DROWNED CHAPEL  ·  SUNKEN FAITH", "start_chapel", C.green)
-        add_label(self, 360, 490, s.identity:upper() .. "   /   HP " .. s.health, C.gold, 0.72, gui.PIVOT_CENTER)
-        add_label(self, 360, 435, s.gear:upper(), C.text, 0.66, gui.PIVOT_CENTER)
-        add_label(self, 360, 370, "Death is permanent. Retreat between fights.", C.muted, 0.65, gui.PIVOT_CENTER)
+        tracked_box(self, 360, 841, 632, 2, C.line, 0.02)
+        add_label(self, 65, 808, "AVAILABLE ROUTES", C.gold, 0.48, gui.PIVOT_W)
+        tracked_box(self, 360, 712, 632, 152, vmath.vector4(0.08, 0.068, 0.058, 0.96), -0.04)
+        add_label(self, 72, 756, "I  /  THE CATACOMBS", C.text, 0.62, gui.PIVOT_W, 0.1)
+        add_label(self, 72, 724, "BURIAL VAULTS  /  UNDEAD, NARROW STONEWAYS", C.muted, 0.42, gui.PIVOT_W, 0.1, 410)
+        add_button(self, 555, 712, 180, 68, "DESCEND", "start", C.green)
+        tracked_box(self, 360, 532, 632, 152, vmath.vector4(0.08, 0.068, 0.058, 0.96), -0.04)
+        add_label(self, 72, 576, "II  /  DROWNED CHAPEL", C.text, 0.60, gui.PIVOT_W, 0.1)
+        add_label(self, 72, 544, "FLOODED SANCTUM  /  WATER, RITUAL REMNANTS", C.muted, 0.42, gui.PIVOT_W, 0.1, 410)
+        add_button(self, 555, 532, 180, 68, "DESCEND", "start_chapel", C.green)
+        tracked_box(self, 360, 350, 632, 132, vmath.vector4(0.075, 0.062, 0.056, 0.94), -0.04)
+        add_label(self, 72, 378, "BEFORE YOU LEAVE", C.gold, 0.46, gui.PIVOT_W, 0.1)
+        add_label(self, 72, 350, s.identity:upper() .. "  /  HP " .. s.health, C.text, 0.48, gui.PIVOT_W, 0.1, 340)
+        add_label(self, 72, 324, s.gear:upper(), C.muted, 0.38, gui.PIVOT_W, 0.1, 480)
+        add_label(self, 640, 365, "G " .. tostring(s.gold or "0"), C.gold, 0.50, gui.PIVOT_E)
+        add_label(self, 640, 340, "DEATH IS PERMANENT", C.red, 0.38, gui.PIVOT_E, 0.1, 205)
     end
-end
-
-local function tracked_box(self, x, y, w, h, color, z)
-    local node = box(x, y, w, h, color, z)
-    table.insert(self.screen_nodes, node)
-    return node
 end
 
 local function action_button(self, index, title, command, tint, base_y)
     local col = (index - 1) % 2
     local row = math.floor((index - 1) / 2)
-    add_button(self, 190 + col * 340, (base_y or 390) - row * 72, 300, 58, title, command, tint)
+    add_button(self, 190 + col * 340, (base_y or 390) - row * 66, 300, 54, title, command, tint)
 end
 
 -- Small pixel silhouettes. Each horizontal color run is a single GUI node.
@@ -484,12 +700,15 @@ local function figure(self, x, foot, unit, role, enemy)
 end
 
 local function render_combat(self, s, enemy_name, enemy_hp, intent, enemy_state)
-    tracked_box(self, 360, 835, 640, 640, vmath.vector4(0.025, 0.018, 0.02, 0.36))
-    tracked_box(self, 360, 1070, 640, 170, vmath.vector4(0.025, 0.018, 0.02, 0.83))
-    figure(self, 500, 617, 17, s.room_id, true)
-    figure(self, 202, 541, 20, s.class, false)
+    tracked_box(self, 360, 835, 640, 640, vmath.vector4(0.025, 0.018, 0.02, 0.30))
+    tracked_box(self, 360, 605, 565, 7, vmath.vector4(0.34, 0.23, 0.16, 0.34), -0.01)
+    for i = 1, 5 do
+        tracked_box(self, 360, 585 - i * 33, 480 + i * 22, 2,
+            vmath.vector4(0.26, 0.18, 0.14, 0.24), -0.01)
+    end
+    tracked_box(self, 360, 1072, 640, 176, vmath.vector4(0.025, 0.018, 0.02, 0.88))
+    require("main.battle_art").draw(self, s.class, s.room_id, 202, 525, 500, 622)
     local hp, max_hp = string.match(s.adventurer or "", "HP (%d+)/(%d+)")
-    add_label(self, 202, 470, "HP " .. (hp or "?") .. "/" .. (max_hp or "?"), C.text, 0.82, gui.PIVOT_CENTER)
     if hp and max_hp then
         tracked_box(self, 202, 500, 180, 12, C.bg, 0.03)
         local width = 180 * math.max(0, math.min(1, tonumber(hp) / math.max(1, tonumber(max_hp))))
@@ -498,68 +717,90 @@ local function render_combat(self, s, enemy_name, enemy_hp, intent, enemy_state)
     local width = 180 * tonumber(enemy_hp) / math.max(1, tonumber(s.enemy_max) or tonumber(enemy_hp))
     tracked_box(self, 500, 500, 180, 12, C.bg)
     tracked_box(self, 410 + width/2, 500, width, 10, C.red)
-    add_label(self, 500, 470, "HP " .. enemy_hp .. "/" .. s.enemy_max, C.text, 0.82, gui.PIVOT_CENTER)
-    add_label(self, 360, 1110, "ENCOUNTER", C.gold, 1.05, gui.PIVOT_CENTER)
-    add_label(self, 360, 1065, string.upper(enemy_name or "HOSTILE PRESENCE") .. "  ·  " .. tostring(enemy_hp or "?") .. " HP", C.text, 0.72, gui.PIVOT_CENTER)
-    add_label(self, 360, 1025, "INTENT  ·  " .. string.upper(intent or "UNKNOWN"):gsub("_"," "), C.gold, 0.62, gui.PIVOT_CENTER)
-    tracked_box(self, 360, 318, 700, 244, C.panel, -0.02)
-    add_label(self, 360, 417, s.effects ~= "" and s.effects:upper() or "YOUR TURN", C.gold, 0.65, gui.PIVOT_CENTER)
+    add_label(self, 360, 1120, "THE ENCOUNTER", C.gold, 0.88, gui.PIVOT_CENTER)
+    add_label(self, 360, 1085, string.upper(enemy_name or "HOSTILE PRESENCE"), C.text, 0.72, gui.PIVOT_CENTER)
+    local intent_text = string.upper(intent or "UNKNOWN"):gsub("_", " ")
+    tracked_box(self, 360, 1047, 392, 43,
+        enemy_state == "enemy_turn" and vmath.vector4(0.34, 0.045, 0.035, 0.96) or vmath.vector4(0.10, 0.075, 0.06, 0.96), 0.02)
+    add_label(self, 360, 1047, (enemy_state == "enemy_turn" and "ACTING NOW / " or "INTENT / ") .. intent_text,
+        enemy_state == "enemy_turn" and C.ivory or C.gold, 0.62, gui.PIVOT_CENTER, 0.1, 370)
+    tracked_box(self, 360, 320, 700, 250, C.panel, -0.02)
+    -- Recreate these labels after the panel so no later plate can cover them.
+    add_label(self, 202, 476, string.upper(s.identity or "ADVENTURER"), C.text, 0.60, gui.PIVOT_CENTER, 0.1, 230)
+    add_label(self, 202, 454, "HP " .. (hp or "?") .. "/" .. (max_hp or "?"), C.ivory, 0.54, gui.PIVOT_CENTER, 0.1, 230)
+    add_label(self, 500, 476, string.upper(enemy_name or "HOSTILE"), C.text, 0.60, gui.PIVOT_CENTER, 0.1, 230)
+    add_label(self, 500, 454, "HP " .. enemy_hp .. "/" .. s.enemy_max, C.ivory, 0.54, gui.PIVOT_CENTER, 0.1, 230)
+    add_label(self, 360, 425, s.effects ~= "" and s.effects:upper() or (enemy_state == "player_turn" and "CHOOSE YOUR ACTION" or "THE FOE MOVES"), C.gold, 0.62, gui.PIVOT_CENTER)
     if enemy_state == "player_turn" then
-        action_button(self, 1, "ATTACK", "attack", C.red, 355)
+        action_button(self, 1, "STRIKE", "attack", C.red, 360)
         local next_action = 2
         if s.ability_available == "true" then
-            action_button(self, next_action, s.skill:upper(), "ability", nil, 355)
+            action_button(self, next_action, s.skill:upper(), "ability", nil, 360)
             next_action = next_action + 1
         end
-        action_button(self, next_action, "GUARD", "guard", nil, 355)
+        action_button(self, next_action, "GUARD", "guard", nil, 360)
         next_action = next_action + 1
         if s.bandage_available == "true" then
-            action_button(self, next_action, "BANDAGE", "bandage", nil, 355)
+            action_button(self, next_action, "BANDAGE", "bandage", nil, 360)
             next_action = next_action + 1
         end
         if s.antidote_available == "true" then
-            action_button(self, next_action, "ANTIDOTE", "use_antidote", nil, 355)
+            action_button(self, next_action, "ANTIDOTE", "use_antidote", nil, 360)
         end
     else
-        action_button(self, 1, "ENEMY TURN", "enemy", C.red, 355)
+        action_button(self, 1, "WAIT FOR THE BLOW", "enemy", C.red, 360)
     end
 end
 
 local function render_exploration(self, s, room_id, room_name)
-    tracked_box(self, 360, 1098, 640, 115, vmath.vector4(0.025,0.02,0.018,0.85))
-    tracked_box(self, 360, 563, 640, 96, vmath.vector4(0.025,0.02,0.018,0.85))
-    add_label(self, 360, 580, s.identity:upper() .. "   /   HP " .. s.health, C.text, 0.66, gui.PIVOT_CENTER)
+    local full_bleed = self.full_bleed_scene == true
+    if not full_bleed then
+        tracked_box(self, 360, 1098, 640, 115, vmath.vector4(0.025,0.02,0.018,0.85))
+        tracked_box(self, 360, 563, 640, 104, vmath.vector4(0.025,0.02,0.018,0.88))
+        tracked_box(self, 360, 596, 522, 2, C.line)
+    end
+    add_label(self, 360, 614, string.upper(s.identity or "ADVENTURER") .. "   /   HP " .. (s.health or "?"), C.text, 0.62, gui.PIVOT_CENTER)
     -- Small landmarks sit in the passage until the matching action changes it.
-    if room_id == "cells" or (room_id == "crypt" and s.door_unlocked ~= "true") then
+    if not full_bleed and (room_id == "cells" or (room_id == "crypt" and s.door_unlocked ~= "true")) then
         for i = -3, 3 do tracked_box(self, 360+i*19, 829, 7, 143, C.bg) end
         for _, y in ipairs({780,875}) do tracked_box(self, 360, y, 135, 9, C.panel_alt) end
         tracked_box(self, 360, 816, 21, 25, C.gold)
         tracked_box(self, 360, 816, 5, 13, C.bg)
-    elseif room_id == "sanctuary" and s.bell_silenced ~= "true" then
+    elseif not full_bleed and room_id == "sanctuary" and s.bell_silenced ~= "true" then
         tracked_box(self, 360, 965, 6, 148, C.line)
         tracked_box(self, 360, 880, 65, 72, C.line)
         tracked_box(self, 360, 847, 94, 12, C.gold)
         tracked_box(self, 360, 833, 15, 17, C.gold)
-    elseif room_id == "sanctum" and s.reliquary_sealed ~= "true" then
+    elseif not full_bleed and room_id == "sanctum" and s.reliquary_sealed ~= "true" then
         tracked_box(self, 360, 786, 83, 101, C.panel)
         tracked_box(self, 360, 839, 112, 12, C.line)
         tracked_box(self, 360, 866, 37, 42, C.red)
         tracked_box(self, 360, 866, 8, 42, C.gold)
     end
-    if s.loot_available == "true" then
+    if not full_bleed and room_id == "entrance" then
+        -- Supplied iron gate focal anchors the first Catacombs tile.
+        illustration(self, "gates_sheet", 360, 858, 272, 240, 0, 0, 340, 300)
+    end
+    if not full_bleed and s.loot_available == "true" then
         tracked_box(self, 483, 686, 126, 76, C.bg)
         tracked_box(self, 483, 686, 116, 66, C.line)
         tracked_box(self, 483, 695, 116, 6, C.bg)
         for _, x in ipairs({446,520}) do tracked_box(self, x, 686, 7, 66, C.gold) end
         tracked_box(self, 483, 692, 15, 20, C.gold)
     end
-    local warning = s.hazard and s.hazard:match("^(.-) state=armed damage=(%d+)")
-    local hint = warning and (warning:upper() .. "   /   " .. s.hazard:match("damage=(%d+)") .. " DAMAGE")
-        or (s.loot_available == "true" and "UNCLAIMED LOOT" or "OPEN JOURNAL FOR OBJECTIVES")
-    add_label(self, 360, 541, hint, C.gold, 0.58, gui.PIVOT_CENTER)
+    local warning = s.hazard and s.hazard:match("warning=(.+)$")
+    local hint = warning and ("DANGER  /  " .. warning:upper() .. "  ·  " .. s.hazard:match("damage=(%d+)") .. " DAMAGE")
+        or (s.exit_locked == "true" and "EXIT SEALED  /  MEET THE EXPEDITION REQUIREMENT")
+        or (s.loot_available == "true" and "UNCLAIMED LOOT" or "TAP TO ADVANCE  /  JOURNAL FOR OBJECTIVES")
+    if warning then
+        tracked_box(self, 360, 548, 600, 35, vmath.vector4(0.34, 0.045, 0.035, 0.96), 0.02)
+    end
+    add_label(self, 360, 548, hint, warning and C.ivory or C.gold, 0.54, gui.PIVOT_CENTER, 0.1, 590)
+    if s.exit_locked == "true" then
+        add_label(self, 360, 500, string.upper(s.finish_requirement or s.finish_reason or "EXPEDITION REQUIREMENT NOT MET"), C.ivory, 0.50, gui.PIVOT_CENTER, 0.1, 620)
+    end
     add_label(self, 360, 1120, string.upper(room_name or "UNKNOWN CHAMBER"), C.gold, 0.90, gui.PIVOT_CENTER)
     add_label(self, 360, 1070, "DEPTH " .. tostring(s.depth or "1") .. "  ·  " .. (s.dungeon == "catacombs" and "CATACOMBS" or "DROWNED CHAPEL"), C.text, 0.78, gui.PIVOT_CENTER)
-    tracked_box(self, 360, 255, 720, 500, C.bg, -0.02)
     local hazard_state = string.match(s.hazard or "", "state=([^ ]+)")
     local exits = {}
     for part in string.gmatch(s.forward_exits or "", "[^,]+") do table.insert(exits, part) end
@@ -571,32 +812,32 @@ local function render_exploration(self, s, room_id, room_name)
             table.insert(available, destination)
         end
     end
-    if #available > 1 and hazard_state ~= "armed" then
-        add_label(self, 360, 465, "THE PATH DIVIDES", C.gold, 0.8, gui.PIVOT_CENTER)
-    else
-        add_label(self, 360, 465, hazard_state == "armed" and "A TRAP BLOCKS THE WAY" or "THE PASSAGE AHEAD", C.gold, 0.8, gui.PIVOT_CENTER)
-    end
     do
         local actions = {}
         local function add(title, command, tint) table.insert(actions, { title, command, tint }) end
-        if s.discovered ~= "true" and hazard_state ~= "armed" and s.inspectable == "true" then add("INSPECT", "discover") end
-        if s.loot_available == "true" and hazard_state ~= "armed" then add("COLLECT LOOT", "loot", C.green) end
+        -- Present one event at a time. Resolving it reveals the next prompt or passage.
         if hazard_state == "armed" then
             local has_kit = s.counts.disarm_kit
             if has_kit then add("DISARM TRAP", "disarm") end
-            add("TRIGGER TRAP", "trigger", C.red)
-        end
-        if hazard_state ~= "armed" and room_id == "crypt" and s.has_crypt_key == "true" and s.door_unlocked ~= "true" then add("UNLOCK SANCTUM", "door", C.green) end
-        if room_id == "sanctum" and s.reliquary_sealed ~= "true" then add("SEAL RELIQUARY", "interact") end
-        if room_id == "cells" and s.prisoner_freed ~= "true" then add("FREE PRISONER", "rescue") end
-        if room_id == "sanctuary" and s.bell_silenced ~= "true" then add("SILENCE THE BELL", "silence_bell") end
-        if hazard_state ~= "armed" then
+            if #actions == 0 then add("TRIGGER TRAP", "trigger", C.red) end
+        elseif s.loot_available == "true" then add("COLLECT LOOT", "loot", C.green)
+        elseif s.discovered ~= "true" and s.inspectable == "true" then add("INSPECT", "discover")
+        elseif room_id == "crypt" and s.has_crypt_key == "true" and s.door_unlocked ~= "true" then add("UNLOCK SANCTUM", "door", C.green)
+        elseif room_id == "sanctum" and s.reliquary_sealed ~= "true" then add("SEAL RELIQUARY", "interact")
+        elseif room_id == "cells" and s.prisoner_freed ~= "true" then add("FREE PRISONER", "rescue")
+        elseif room_id == "sanctuary" and s.bell_silenced ~= "true" then add("SILENCE THE BELL", "silence_bell") end
+        if #actions == 0 and hazard_state ~= "armed" then
             if s.is_exit == "true" then add("EXIT DUNGEON", "extract", C.green)
             elseif #available == 1 then add("GO TO " .. (names[available[1]] or available[1]), available[1], C.green)
             else for _, destination in ipairs(available) do add(names[destination] or string.upper(destination), destination, C.green) end end
         end
+        if #actions > 0 then
+            add_label(self, 360, 465, #available > 1 and "CHOOSE YOUR WAY FORWARD" or "THE PASSAGE AHEAD", C.gold, 0.72, gui.PIVOT_CENTER)
+        else
+            add_label(self, 360, 465, hazard_state == "armed" and "A TRAP BLOCKS THE WAY" or "THE PASSAGE AHEAD", C.gold, 0.72, gui.PIVOT_CENTER)
+        end
         add("JOURNAL", "screen:journal")
-        for i, item in ipairs(actions) do action_button(self, i, item[1], item[2], item[3], 390) end
+        for i, item in ipairs(actions) do action_button(self, i, item[1], item[2], item[3], full_bleed and 335 or 390) end
         if hazard_state == "armed" then
             local has_kit = s.counts.disarm_kit
             add_label(self, 360, 215, has_kit and "DISARM THE TRAP OR ACCEPT THE DAMAGE." or "A DISARM KIT IS REQUIRED TO DISARM THIS TRAP.", C.muted, 0.56, gui.PIVOT_CENTER)
@@ -638,6 +879,164 @@ local function render_journal(self, s)
     add_button(self, 360, 272, 520, 76, "RETREAT...", "screen:confirm", C.red)
 end
 
+local function set_scene_art(self, texture, frame)
+    if not self.screen_backdrop then
+        self.screen_backdrop = scene_texture_box(360, 640, 720, 1280, texture, frame, -0.95)
+    else
+        gui.set_texture(self.screen_backdrop, texture)
+        gui.play_flipbook(self.screen_backdrop, frame)
+    end
+end
+
+local function render_founder(self, s)
+    local count = #s.candidates
+    if count == 0 then add_label(self, 360, 190, "NO CANDIDATES AVAILABLE", C.ivory, 0.7, gui.PIVOT_CENTER); return end
+    self.candidate_index = ((self.candidate_index or 1) - 1) % count + 1
+    local id, name, class_id, trait = string.match(s.candidates[self.candidate_index], "^([^|]+)|([^|]+)|([^|]+)|([^|]+)|")
+    if not id then return end
+    local texture = class_id == "cleric" and "picks_b" or "picks_a"
+    set_scene_art(self, texture, "pick_" .. class_id)
+    tracked_box(self, 360, 215, 720, 300, vmath.vector4(0.025,0.02,0.018,0.72), -0.2)
+    add_label(self, 360, 300, string.upper(class_id), C.ivory, 1.18, gui.PIVOT_CENTER)
+    local roles = {knight="GUARDS THE COMPANY", rogue="PIERCES ARMOR", cleric="HEALS THE WOUNDED"}
+    add_label(self, 360, 245, string.upper(trait) .. "  /  " .. (roles[class_id] or ""), C.gold, 0.60, gui.PIVOT_CENTER, 0.1, 660)
+    local plate = box(360, 136, 486, 96, C.bg, 0.04)
+    local face = box(360, 136, 468, 80, C.red, 0.05)
+    local top = box(360, 173, 450, 2, C.gold, 0.06)
+    local bottom = box(360, 99, 450, 2, C.gold, 0.06)
+    local text = label(360, 132, "SELECT", C.ivory, 1.02, gui.PIVOT_CENTER, 0.1, 420)
+    table.insert(self.buttons, {node=face, command="ui:founder_select"})
+    for _, node in ipairs({plate,face,top,bottom,text}) do table.insert(self.screen_nodes,node) end
+end
+
+local function render_name_entry(self, s)
+    local candidate = s.candidates[(self.candidate_index or 1)] or ""
+    local _, candidate_name, class_id = string.match(candidate, "^([^|]+)|([^|]+)|([^|]+)|")
+    set_scene_art(self, class_id == "cleric" and "picks_b" or "picks_a", "pick_" .. tostring(class_id or "knight"))
+    tracked_box(self, 360, 350, 720, 700, vmath.vector4(0.022,0.018,0.016,0.87), -0.2)
+    add_label(self, 360, 645, "NAME YOUR ADVENTURER", C.gold, 0.82, gui.PIVOT_CENTER)
+    tracked_box(self, 360, 526, 570, 68, C.panel_alt, 0.01)
+    add_label(self, 360, 526, self.founder_name ~= "" and self.founder_name or "ENTER A NAME", C.ivory, 0.72, gui.PIVOT_CENTER)
+    local keys = {"A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z"}
+    for i, key in ipairs(keys) do
+        local row, col = math.floor((i-1)/7), (i-1)%7
+        if row == 3 then col = col + 1 end
+        add_button(self, 96 + col*88, 450 - row*68, 74, 56, key, "ui:name:key:" .. key, C.panel_alt)
+    end
+    add_button(self, 180, 155, 158, 54, "SPACE", "ui:name:space", C.panel_alt)
+    add_button(self, 360, 155, 158, 54, "DELETE", "ui:name:delete", C.panel_alt)
+    add_button(self, 540, 155, 158, 54, "CLEAR", "ui:name:clear", C.panel_alt)
+    add_button(self, 360, 75, 420, 70, "CONFIRM", "ui:name:confirm", C.green)
+end
+
+local function render_modern_refuge(self, s)
+    local hero = s.characters[s.selected_id or ""]
+    local class_id = hero and hero.class_id
+    local texture, frame
+    if class_id == "knight" or class_id == "rogue" then texture = "hub_a"; frame = "hub_" .. class_id
+    elseif class_id == "cleric" then texture = "hub_b"; frame = "hub_cleric"
+    else texture = "hub_b"; frame = "hub_empty" end
+    set_scene_art(self, texture, frame)
+    tracked_box(self, 360, 1210, 720, 140, vmath.vector4(0.02,0.017,0.014,0.84), -0.2)
+    add_label(self, 38, 1238, "THE LAST COMPANY", C.gold, 0.66, gui.PIVOT_W, 0.1, 300)
+    add_label(self, 38, 1202, "GOLD  " .. (s.gold or "0"), C.ivory, 0.48, gui.PIVOT_W, 0.1, 220)
+    add_label(self, 682, 1238, "ROSTER  " .. (s.roster or "0") .. " / 8", C.ivory, 0.52, gui.PIVOT_E, 0.1, 250)
+    if hero then
+        local injured = hero.injuries ~= "" and hero.injuries ~= "none"
+        local relief = nil
+        for _, member in ipairs(s.town_characters or {}) do
+            if member.id == hero.id then relief = member; break end
+        end
+        themed.panel(self.ui_proxy, 360, 449, 644, 180)
+        add_label(self, 360, 528, string.upper(hero.name), C.ivory, 0.86, gui.PIVOT_CENTER, 0.1, 600)
+        add_label(self, 360, 486, string.upper(hero.class_id) .. "  /  LEVEL " .. tostring(hero.level), C.gold, 0.52, gui.PIVOT_CENTER)
+        add_label(self, 150, 432, "HEALTH", C.muted, 0.42, gui.PIVOT_W)
+        add_label(self, 150, 400, tostring(hero.health) .. " / " .. tostring(hero.max_health) .. " HP", C.ivory, 0.52, gui.PIVOT_W)
+        themed.meter(self.ui_proxy, 360, 376, 416, hero.health, hero.max_health, injured and C.danger or C.green)
+        add_label(self, 570, 432, "POWER  " .. tostring(hero.power) .. "   /   GUARD  " .. tostring(hero.defense), C.text, 0.44, gui.PIVOT_CENTER, 0.1, 315)
+        local condition = injured and "WOUND NEEDS CARE" or (relief and relief.stress > 0 and "STRAIN NEEDS REST" or "FIT FOR THE ROAD")
+        add_label(self, 360, 342, condition, injured and C.danger or C.gold, 0.44, gui.PIVOT_CENTER, 0.1, 540)
+        if injured then
+            themed.button(self.ui_proxy, 182, 292, 260, 58, "TREAT AT SANITARIUM", "screen:town_sanitarium", C.red, {warm=true, scale=0.5})
+        elseif relief and (relief.stress > 0 or relief.quirk ~= "none") then
+            themed.button(self.ui_proxy, 182, 292, 260, 58, "REST AT THE TAVERN", "screen:town_tavern", C.red, {warm=true, scale=0.51})
+        else
+            themed.button(self.ui_proxy, 182, 292, 260, 58, "VISIT THE TAVERN", "screen:town_tavern", C.panel_alt, {scale=0.51})
+        end
+        themed.button(self.ui_proxy, 465, 292, 260, 58, "VIEW DOSSIER", "dossier:" .. hero.id, C.panel_alt, {scale=0.52})
+    else
+        themed.panel(self.ui_proxy, 360, 449, 644, 180)
+        add_label(self, 360, 460, "NO ADVENTURER SELECTED", C.ivory, 0.68, gui.PIVOT_CENTER)
+        add_label(self, 360, 416, "Choose a living companion before the descent.", C.muted, 0.48, gui.PIVOT_CENTER)
+        themed.button(self.ui_proxy, 360, 365, 420, 62, "CHOOSE FROM THE ROSTER", "screen:roster", C.panel_alt)
+    end
+    themed.button(self.ui_proxy, 186, 198, 274, 72, "MODE  /  " .. string.upper(self.party_mode or "solo"), "ui:mode", C.panel_alt, {scale=0.59})
+    if s.selected_character == "true" then
+        themed.button(self.ui_proxy, 507, 198, 326, 72, "DESCEND  /  EXPEDITION", "ui:launch", C.green, {warm=true, scale=0.57})
+    else
+        themed.button(self.ui_proxy, 507, 198, 326, 72, "SELECT SOMEONE TO BEGIN", nil, C.panel, {disabled=true, scale=0.48})
+    end
+    add_label(self, 360, 62, "SWIPE  /  ROSTER · TOWN", C.ivory, 0.40, gui.PIVOT_CENTER)
+end
+
+local function render_roster_carousel(self, s)
+    local living = {}
+    for _, encoded in ipairs(s.members) do
+        local id,name,class_id,status,hp,max_hp,level,selected = encoded:match("^([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)|([^|]+)$")
+        if id and status ~= "dead" then table.insert(living, {id=id,name=name,class_id=class_id,status=status,hp=hp,max_hp=max_hp,level=level,selected=selected}) end
+    end
+    if #living == 0 then
+        set_scene_art(self, "hub_b", "hub_empty")
+        add_button(self, 360, 170, 420, 84, "STAGECOACH", "screen:recruitment")
+        add_button(self, 360, 70, 320, 70, "REFUGE", "screen:refuge")
+        return
+    end
+    self.roster_index = math.max(1, math.min(#living, self.roster_index or 1))
+    local hero = living[self.roster_index]
+    set_scene_art(self, hero.class_id == "cleric" and "picks_b" or "picks_a", "pick_" .. hero.class_id)
+    add_button(self, 129, 1210, 204, 76, "REFUGE", "screen:refuge")
+    add_label(self, 360, 335, string.upper(hero.name), C.ivory, 0.88, gui.PIVOT_CENTER)
+    add_label(self, 360, 292, string.upper(hero.class_id) .. "  /  LV " .. hero.level .. "  /  HP " .. hero.hp .. "/" .. hero.max_hp, C.gold, 0.56, gui.PIVOT_CENTER)
+    add_label(self, 360, 245, (hero.selected == "true" and "CURRENTLY SELECTED" or string.upper(hero.status)), C.text, 0.48, gui.PIVOT_CENTER)
+    add_label(self, 360, 195, tostring(self.roster_index) .. "  /  " .. tostring(#living) .. "     SWIPE TO BROWSE", C.muted, 0.42, gui.PIVOT_CENTER)
+    add_button(self, 220, 125, 250, 74, hero.selected == "true" and "SELECTED" or "SELECT", "select_character:" .. hero.id, C.green)
+    add_button(self, 500, 125, 250, 74, "DOSSIER", "dossier:" .. hero.id, C.panel_alt)
+end
+
+local town_hotspots = {
+    {"TOWN HALL",376,1060,"screen:town_hall"}, {"CHAPEL",151,925,"screen:town_chapel"}, {"GRAVEYARD",559,920,"screen:memorial"},
+    {"SANITARIUM",155,745,"screen:town_sanitarium"}, {"GUILD",553,720,"screen:town_guild"}, {"TAVERN",149,565,"screen:town_tavern"},
+    {"BLACKSMITH",562,527,"screen:town_blacksmith"}, {"HOTEL",160,310,"screen:town_hotel"}, {"MARKET",555,325,"screen:market"},
+    {"STAGECOACH",145,99,"screen:recruitment"}, {"NOMAD WAGON",552,95,"screen:town_wagon"},
+}
+
+local function render_town(self)
+    set_scene_art(self, "town", "town")
+    for index, spot in ipairs(town_hotspots) do
+        local label_text, x, y, command = spot[1], spot[2], spot[3], spot[4]
+        local frame_color = (index == 2 or index == 3) and vmath.vector4(0.36,0.24,0.20,0.94)
+            or ((index == 5 or index == 7) and vmath.vector4(0.25,0.30,0.24,0.94) or vmath.vector4(0.39,0.29,0.17,0.94))
+        local ribbon = box(x, y, 216, 70, vmath.vector4(0.025,0.019,0.014,0.91), 0.04)
+        local top = box(x, y + 35, 216, 3, frame_color, 0.05)
+        local bottom = box(x, y - 35, 216, 3, frame_color, 0.05)
+        local left = box(x - 105, y, 3, 70, frame_color, 0.05)
+        local right = box(x + 105, y, 3, 70, frame_color, 0.05)
+        local marker = box(x - 91, y, 8, 8, C.gold, 0.07)
+        local text = add_label(self, x + 4, y, label_text, C.ivory, 0.47, gui.PIVOT_CENTER, 0.1, 190)
+        local target = box(x, y, 224, 84, vmath.vector4(0,0,0,0), 0.08)
+        table.insert(self.screen_nodes, ribbon)
+        table.insert(self.screen_nodes, top)
+        table.insert(self.screen_nodes, bottom)
+        table.insert(self.screen_nodes, left)
+        table.insert(self.screen_nodes, right)
+        table.insert(self.screen_nodes, marker)
+        table.insert(self.screen_nodes, target)
+        table.insert(self.buttons, {node=target, command=command})
+        gui.move_above(text, nil)
+    end
+end
+
+
 local function draw(self, raw, feedback)
     local previous = self.snapshot or {}
     self.last_raw = raw or ""
@@ -646,7 +1045,14 @@ local function draw(self, raw, feedback)
     local workflow = s.workflow or "recruitment"
     local expedition = workflow == "expedition"
     if workflow == "recruitment" and not self.screen then
-        self.screen = "recruitment"
+        self.screen = s.first_recruitment == "true" and "founder" or "recruitment"
+    elseif self.pending_founder then
+        self.pending_founder = false
+        if not string.match(feedback or "", "^Action blocked:") and s.selected_character == "true" then
+            self.screen = "refuge"
+        else
+            self.screen = "name_entry"
+        end
     elseif self.pending_recruitment_purchase then
         self.pending_recruitment_purchase = false
         if not string.match(feedback or "", "^Action blocked:") then
@@ -669,19 +1075,36 @@ local function draw(self, raw, feedback)
     if self.screen == "expeditions" and not s.identity then self.screen = "roster" end
     if not self.initialized and s.can_recruit then
         self.initialized = true
-        self.screen = expedition and "expedition" or (workflow == "recruitment" and "recruitment" or "refuge")
+        self.screen = expedition and "expedition" or (workflow == "recruitment"
+            and (s.first_recruitment == "true" and "founder" or "recruitment") or "refuge")
     end
     local moved = self.last_room ~= nil and s.room_id ~= nil and self.last_room ~= s.room_id
     self.last_room = s.room_id
-    local show_corridor = self.screen == "expedition"
+    if moved and self.screen == "expedition" then self.travel_remaining = 0.42 end
+    self.full_bleed_scene = self.screen == "expedition" and (self.travel_remaining or 0) > 0
+    local show_corridor = self.screen == "expedition" and not self.full_bleed_scene
     set_corridor(self, show_corridor, s.dungeon == "drowned_chapel")
+    if self.scene_backdrop then
+        gui.set_enabled(self.scene_backdrop, self.full_bleed_scene)
+        if self.full_bleed_scene then
+            gui.play_flipbook(self.scene_backdrop, s.dungeon == "drowned_chapel" and "drowned_chapel" or "catacombs")
+            if moved then
+                gui.set_scale(self.scene_backdrop, vmath.vector3(1.12, 1.12, 1))
+                gui.animate(self.scene_backdrop, "scale", vmath.vector3(1, 1, 1), gui.EASING_OUTQUAD, 0.42)
+            end
+        end
+    end
     set_refuge_scene(self, self.screen == "refuge")
+    local chrome_visible = not (self.screen == "founder" or self.screen == "name_entry" or self.screen == "refuge"
+        or self.screen == "town" or self.screen == "roster" or self.screen == "expedition" or self.screen == "party")
+    local art_screen = self.screen == "founder" or self.screen == "name_entry" or self.screen == "refuge" or self.screen == "town" or self.screen == "roster"
+    if self.screen_backdrop then gui.set_enabled(self.screen_backdrop, art_screen) end
+    for _, node in ipairs(self.chrome_nodes or {}) do gui.set_enabled(node, chrome_visible) end
     clear_screen(self)
-    if self.screen == "refuge" and s.class then figure(self, 360, 872, 15, s.class, false) end
 
     gui.set_text(self.brand, "THE LAST COMPANY")
     gui.set_text(self.gold, "GOLD  " .. (s.gold or "0"))
-    gui.set_text(self.roster, "ROSTER  " .. (s.roster or "0") .. " / 8")
+    gui.set_text(self.roster, "ROSTER  " .. (s.roster or "0") .. " / " .. (s.town_capacity or "8"))
     local message = feedback or "Choose a department."
     message = message:gsub("game/[%w_/]+%.lua:%d+: ", ""):gsub("_", " ")
     local first, second = message:match("^(.-)  (Enemy .+)$")
@@ -690,30 +1113,47 @@ local function draw(self, raw, feedback)
         local cut = first:sub(1,44):match("^.*() ") or 44
         second, first = first:sub(cut+1), first:sub(1,cut)
     end
+    if second and #second > 44 then second = second:sub(1, 41) .. "..." end
+    if not second and #first > 44 then first = first:sub(1, 41) .. "..." end
     for i, node in ipairs({self.feedback, self.feedback_detail}) do
         local value = i == 1 and first or second or ""
         local scale = math.min(1.55, 650 / (9 * math.max(1, #value)))
         gui.set_scale(node, vmath.vector3(scale, scale, 1))
+        local blocked = string.match(message, "^Action blocked:") ~= nil
+        gui.set_color(node, blocked and C.danger or (i == 1 and C.ivory or C.gold))
         gui.set_text(node, value)
-        gui.set_enabled(node, value ~= "")
+        gui.set_enabled(node, value ~= "" and chrome_visible)
     end
 
-    if self.screen == "report" then
+    if self.screen == "transaction" then
+        local offer = self.offer
+        add_label(self, 360, 885, "CONFIRM ACTION", C.gold, 1.0, gui.PIVOT_CENTER)
+        add_label(self, 360, 775, offer.title, C.ivory, 0.82, gui.PIVOT_CENTER, 0.1, 650)
+        add_label(self, 360, 695, offer.subject, C.gold, 0.72, gui.PIVOT_CENTER, 0.1, 650)
+        add_button(self, 360, 505, 504, 96, "CONFIRM", offer.command, C.green)
+        add_button(self, 360, 377, 504, 96, "CANCEL", "ui:cancel_offer")
+    elseif self.screen == "report" then
         local r = self.report
         local title = r.lost and "FALLEN IN THE DARK" or (r.retreat and "RETREATED" or "EXTRACTED")
-        add_label(self, 360, 1030, title, C.gold, 1, gui.PIVOT_CENTER)
-        add_label(self, 360, 954, r.identity:upper(), C.text, 0.78, gui.PIVOT_CENTER)
+        local frame = r.lost and C.red or C.line
+        local card = box(360, 690, 624, 510, C.panel, 0.01)
+        local top = box(360, 940, 594, 2, frame, 0.02)
+        local bottom = box(360, 440, 594, 2, frame, 0.02)
+        local accent = box(360, 938, 72, 3, C.gold, 0.03)
+        for _, n in ipairs({card, top, bottom, accent}) do table.insert(self.screen_nodes, n) end
+        add_label(self, 360, 1030, title, r.lost and C.danger or C.gold, 1, gui.PIVOT_CENTER)
+        add_label(self, 360, 954, r.identity:upper(), C.ivory, 0.78, gui.PIVOT_CENTER)
         add_label(self, 360, 870, r.lost and "THE COMPANY REMEMBERS" or ("+" .. r.reward .. " GOLD"), C.gold, 0.8, gui.PIVOT_CENTER)
         table.sort(r.loot_list)
         for i, line in ipairs(r.loot_list) do
-            add_label(self, 360, 842 - i * 52, (r.lost and "LOST   " or "STORED   ") .. line, C.text, 0.66, gui.PIVOT_CENTER)
+            if i <= 4 then
+                add_label(self, 360, 806 - i * 48, (r.lost and "LOST   " or "STORED   ") .. line, C.text, 0.66, gui.PIVOT_CENTER)
+            end
         end
         if r.lost then
-            add_button(self, 360, 480, 560, 78, "VISIT MEMORIAL", "screen:memorial")
+            add_button(self, 360, 480, 560, 82, "VISIT MEMORIAL", "screen:memorial", C.red)
         else
             add_label(self, 360, 555, "HP " .. s.health .. (s.injury and "   /   WOUNDED" or ""), C.gold, 0.72, gui.PIVOT_CENTER)
-            add_button(self, 190, 435, 300, 80, "INFIRMARY", "screen:care")
-            add_button(self, 530, 435, 300, 80, "SELL LOOT", "screen:market")
         end
         add_button(self, 360, 280, 640, 82, "BACK TO REFUGE", "screen:refuge", C.green)
     elseif self.screen == "journal" then render_journal(self, s)
@@ -722,9 +1162,12 @@ local function draw(self, raw, feedback)
         add_label(self, 360, 815, "You keep loot but lose all objective gold.", C.text, 0.66, gui.PIVOT_CENTER)
         add_button(self, 360, 655, 560, 90, "KEEP EXPLORING", "screen:expedition", C.green)
         add_button(self, 360, 490, 560, 90, "CONFIRM RETREAT", "retreat", C.red)
-    elseif self.screen == "refuge" then render_refuge(self, s)
+    elseif self.screen == "founder" then render_founder(self, s)
+    elseif self.screen == "name_entry" then render_name_entry(self, s)
+    elseif self.screen == "refuge" then render_modern_refuge(self, s)
+    elseif self.screen == "town" then render_town(self)
     elseif self.screen == "recruitment" then render_recruitment(self, s)
-    elseif self.screen == "roster" then render_roster(self, s)
+    elseif self.screen == "roster" then render_roster_carousel(self, s)
     elseif self.screen == "armory" then render_armory(self, s)
     elseif self.screen == "training" then render_training(self, s)
     elseif self.screen == "market" then render_market(self, s)
@@ -732,7 +1175,15 @@ local function draw(self, raw, feedback)
     elseif self.screen == "care" then render_care(self, s)
     elseif self.screen == "memorial" then render_memorial(self, s)
     elseif self.screen == "expeditions" then render_expeditions(self, s)
-    elseif self.screen == "expedition" then render_expedition(self, s) end
+    elseif self.screen == "dossier" then render_dossier(self, s)
+    elseif self.screen == "expedition" then render_expedition(self, s)
+    elseif self.screen == "party" then
+        party_gui.render(self, self.party_snapshot, self.party_mode, self.ui_proxy)
+        if not self.party_snapshot then add_button(self, 360, 64, 310, 58, "BACK TO REFUGE", "screen:refuge", C.panel_alt) end
+    elseif self.screen == "town" then render_town(self)
+    elseif self.screen == "town_tavern" or self.screen == "town_chapel" or self.screen == "town_hotel"
+        or self.screen == "town_wagon" or self.screen == "town_hall" or self.screen == "town_guild"
+        or self.screen == "town_sanitarium" or self.screen == "town_blacksmith" then town_gui.render(self, s, self.ui_proxy) end
     gui.move_above(self.feedback, nil)
     gui.move_above(self.feedback_detail, nil)
     if moved and show_corridor then walk(self) end
@@ -740,9 +1191,9 @@ local function draw(self, raw, feedback)
         local function damage(x, before, after)
             local loss = tonumber(before) - tonumber(after)
             if loss <= 0 then return end
-            local flash = tracked_box(self, x, 766, 235, 320, vmath.vector4(1,0.50,0.24,0.18))
+            local flash = tracked_box(self, x, 766, 235, 320, vmath.vector4(0.55,0.06,0.04,0.30))
             gui.animate(flash, "color.w", 0, gui.EASING_OUTQUAD, 0.22)
-            local n = add_label(self, x, 855, "-" .. loss, C.gold, 1, gui.PIVOT_CENTER)
+            local n = add_label(self, x, 855, "-" .. loss, C.ivory, 1, gui.PIVOT_CENTER, 0.1, 180)
             gui.animate(n, "position.y", 959, gui.EASING_OUTQUAD, 0.52)
             gui.animate(n, "color.w", 0, gui.EASING_OUTQUAD, 0.32, 0.34)
         end
@@ -751,19 +1202,54 @@ local function draw(self, raw, feedback)
     end
 end
 
+local function slide_draw(self, destination, direction)
+    local outgoing
+    if self.screen_backdrop and gui.clone then
+        outgoing = gui.clone(self.screen_backdrop)
+        gui.set_enabled(outgoing, true)
+        gui.set_position(outgoing, vmath.vector3(360, 640, -0.96))
+    end
+    self.screen = destination
+    draw(self, self.last_raw, nil)
+    if self.screen_backdrop then
+        gui.set_position(self.screen_backdrop, vmath.vector3(360 + direction * 720, 640, -0.95))
+        self.transition_remaining = 0.24
+        gui.animate(self.screen_backdrop, "position.x", 360, gui.EASING_OUTQUAD or 0, 0.24)
+    end
+    if outgoing then
+        gui.animate(outgoing, "position.x", 360 - direction * 720, gui.EASING_OUTQUAD or 0, 0.24,
+            0, function() gui.delete_node(outgoing) end)
+    end
+end
+
 function init(self)
+    self.browser_pointer = html5 and html5.run and html5.run("typeof window.takeDungeonPointer") == "function"
     self.screen_nodes, self.buttons = {}, {}
-    box(360, 640, 720, 1280, C.bg, -1)
-    box(360, 1225, 720, 110, C.panel, -0.2)
-    box(360, 1168, 720, 2, C.line, -0.1)
-    self.brand = label(30, 1234, "THE LAST COMPANY", C.gold, 0.82, gui.PIVOT_W, 0.1, 300)
-    self.gold = label(690, 1235, "GOLD  100", C.gold, 0.72, gui.PIVOT_E, 0.1, 190)
-    self.roster = label(690, 1192, "ROSTER  0 / 8", C.text, 0.66, gui.PIVOT_E, 0.1, 190)
-    box(360, 155, 720, 82, C.panel, -0.2)
-    box(360, 198, 720, 2, C.line, -0.1)
-    self.feedback = label(30, 175, "Choose a department.", C.text, 0.70, gui.PIVOT_W, 0.1, 650)
-    self.feedback_detail = label(30, 135, "", C.gold, 0.66, gui.PIVOT_W, 0.1, 650)
+    self.chrome_nodes = {}
+    local function chrome(node) table.insert(self.chrome_nodes, node); return node end
+    chrome(box(360, 640, 720, 1280, C.bg, -1))
+    chrome(box(360, 1225, 720, 110, C.panel, -0.2))
+    chrome(box(360, 1268, 720, 2, C.line, -0.1))
+    chrome(box(360, 1181, 720, 2, C.line, -0.1))
+    self.scene_backdrop = scene_texture_box(360, 640, 720, 1280, "passages", "catacombs", -0.96)
+    gui.set_enabled(self.scene_backdrop, false)
+    self.brand = chrome(label(30, 1237, "THE LAST COMPANY", C.gold, 0.82, gui.PIVOT_W, 0.1, 300))
+    self.gold = chrome(label(690, 1237, "GOLD  100", C.gold, 0.72, gui.PIVOT_E, 0.1, 190))
+    self.roster = chrome(label(690, 1201, "ROSTER  0 / 8", C.text, 0.66, gui.PIVOT_E, 0.1, 190))
+    chrome(box(360, 155, 720, 82, C.panel, -0.2))
+    chrome(box(360, 196, 720, 2, C.line, -0.1))
+    self.feedback = chrome(label(30, 174, "Choose a department.", C.ivory, 0.70, gui.PIVOT_W, 0.1, 650))
+    self.feedback_detail = chrome(label(30, 137, "", C.gold, 0.66, gui.PIVOT_W, 0.1, 650))
     gui.set_enabled(self.feedback_detail, false)
+    self.ui_proxy = {
+        C = C,
+        label = function(x,y,text,color,scale,pivot,z,max_width) return add_label(self,x,y,text,color,scale,pivot,z,max_width) end,
+        button = function(x,y,w,h,text,command,tint) return add_button(self,x,y,w,h,text,command,tint) end,
+        box = function(x,y,w,h,color,z) return tracked_box(self,x,y,w,h,color,z) end,
+        register = function(node,command) table.insert(self.buttons,{node=node,command=command}) end,
+        refresh = function(feedback) draw(self, self.last_raw or "", feedback) end,
+    }
+    self.party_mode = "solo"
     build_corridor(self)
     build_refuge_scene(self)
     msg.post(".", "acquire_input_focus")
@@ -772,6 +1258,7 @@ function init(self)
 end
 
 function on_message(self, message_id, message, sender)
+    if party_gui.on_message(self, message_id, message, self.ui_proxy) then return end
     if message_id == hash("status_part") then
         self.parts = (self.parts or "") .. message.data
     elseif message_id == hash("refresh") then
@@ -782,30 +1269,297 @@ function on_message(self, message_id, message, sender)
     end
 end
 
-function on_input(self, action_id, action)
-    if self.waiting or action_id ~= hash("touch") or not action.pressed or not action.x then return end
-    for _, item in ipairs(self.buttons) do
-        if gui.pick_node(item.node, action.x, action.y) then
-            if item.command == "older" or item.command == "newer" then
-                self.page = self.page + (item.command == "older" and 1 or -1)
-                draw(self, self.last_raw, "Memorial page " .. self.page)
-            elseif string.sub(item.command, 1, 7) == "screen:" then
-                self.page = 1
-                self.screen = string.sub(item.command, 8)
-                draw(self, self.last_raw, "Opened " .. string.upper(self.screen) .. ".")
+local function fire_button(self, command)
+    if self.screen == "transaction" then
+        local offer = self.offer
+        self.screen, self.offer = offer.screen, nil
+        if command ~= offer.command then return draw(self, self.last_raw, "Cancelled.") end
+    elseif command:match("^buy:") or command:match("^sell:") or command:find(":buy:",1,true)
+        or command:find(":sell:",1,true) or command:match("^sanitarium:") or command:match("^guild:")
+        or command:match("^hotel:") or command:match("^tavern:") or command:match("^chapel:")
+        or command == "town_hall:upgrade" or command:match("^blacksmith:upgrade:") then
+        local subject = command:match("([^:|]+)|") or command:match("([^:]+)$") or ""
+        for _, hero in ipairs(self.snapshot.town_characters or {}) do
+            if hero.id == subject then subject = hero.name end
+        end
+        local title
+        for _, button in ipairs(self.buttons) do
+            if button.command == command then title = button.title end
+        end
+        self.offer = {command=command, screen=self.screen, title=title or "PROCEED?",
+            subject=subject:upper():gsub("_", " ")}
+        self.screen = "transaction"
+        return draw(self, self.last_raw, "Review before confirming.")
+    end
+    if command:match("^service_page:") then
+        self.page = tonumber(command:match("%d+$"))
+        draw(self, self.last_raw, "Adventurers")
+    elseif command == "older" or command == "newer" then
+        self.page = self.page + (command == "older" and 1 or -1)
+        draw(self, self.last_raw, "Memorial page " .. self.page)
+    elseif string.sub(command, 1, 8) == "dossier:" then
+        self.dossier_id = string.sub(command, 9)
+        self.screen = "dossier"
+        draw(self, self.last_raw, "Opened adventurer dossier.")
+    elseif string.sub(command, 1, 7) == "screen:" then
+        self.page = 1
+        self.screen = string.sub(command, 8)
+        draw(self, self.last_raw, "Opened " .. string.upper(self.screen) .. ".")
+    elseif string.sub(command, 1, 6) == "party:" then
+        self.screen = "party"
+        party_gui.handle_command(self, command, self.snapshot, self.party_mode, self.ui_proxy)
+    elseif command == "ui:founder_select" then
+        self.founder_name = ""
+        self.screen = "name_entry"
+        self.native_name = html5 and html5.run and html5.run("typeof window.dungeonNameOpen") == "function"
+        if self.native_name then html5.run("window.dungeonNameOpen('')") end
+        msg.post("#bootstrap", "naming_state", {active=true})
+        draw(self, self.last_raw, "Choose a name for your adventurer.")
+    elseif command == "ui:name:back" then
+        if self.native_name then html5.run("window.dungeonNameClose()") end
+        self.native_name, self.screen = false, "founder"
+        msg.post("#bootstrap", "naming_state", {active=false})
+        draw(self, self.last_raw, "")
+    elseif command:match("^ui:name:key:") then
+        local letter = command:sub(13)
+        if #self.founder_name < 16 then self.founder_name = (self.founder_name or "") .. letter end
+        draw(self, self.last_raw, "Name your adventurer.")
+    elseif command == "ui:name:space" then
+        if #self.founder_name < 16 and self.founder_name ~= "" and self.founder_name:sub(-1) ~= " " then self.founder_name = self.founder_name .. " " end
+        draw(self, self.last_raw, "Name your adventurer.")
+    elseif command == "ui:name:delete" then
+        self.founder_name = (self.founder_name or ""):sub(1, -2)
+        draw(self, self.last_raw, "Name your adventurer.")
+    elseif command == "ui:name:clear" then
+        self.founder_name = ""
+        draw(self, self.last_raw, "Name your adventurer.")
+    elseif command == "ui:name:confirm" then
+        local candidate = self.snapshot.candidates[self.candidate_index or 1]
+        local id = candidate and candidate:match("^([^|]+)|")
+        local name = (self.founder_name or ""):gsub("^%s+", ""):gsub("%s+$", "")
+        if not id or name == "" then draw(self, self.last_raw, "Enter a name before confirming."); return end
+        msg.post("#bootstrap", "naming_state", {active=false})
+        if self.native_name then html5.run("window.dungeonNameClose()") end
+        self.native_name = false
+        self.pending_founder = true
+        self.last_command = "founder:" .. id .. "|" .. name
+        self.waiting = true
+        msg.post("#bootstrap", "ui_command", {command=self.last_command})
+    elseif command == "ui:mode" then
+        local modes = {"solo", "random", "invite"}
+        local index = 1
+        for i, mode in ipairs(modes) do if mode == self.party_mode then index = i end end
+        self.party_mode = modes[index % #modes + 1]
+        draw(self, self.last_raw, "Expedition mode: " .. self.party_mode .. ".")
+    elseif command == "ui:launch" then
+        if self.party_mode == "solo" then
+            self.screen = "expeditions"
+            draw(self, self.last_raw, "Choose a destination.")
+        else
+            self.screen = "party"
+            if self.party_mode == "random" then
+                party_gui.handle_command(self, "party:create_random", self.snapshot, self.party_mode, self.ui_proxy)
+            else draw(self, self.last_raw, "Create or join an invite party.") end
+        end
+    else
+        self.last_command = command
+        if string.sub(command, 1, 18) == "recruit_candidate:" then self.pending_recruitment_purchase = true end
+        if string.sub(command, 1, 17) == "select_character:" then self.pending_character_selection = true end
+        self.waiting = true
+        msg.post("#bootstrap", "ui_command", { command = command })
+    end
+end
+
+local function auto_advance(self)
+    local s = self.snapshot or {}
+    if self.screen ~= "expedition" or s.loot_available == "true"
+        or (s.inspectable == "true" and s.discovered ~= "true") or s.is_exit == "true" then return false end
+    if s.hazard and s.hazard:match("state=armed") then return false end
+    if (s.room_id == "crypt" and s.has_crypt_key == "true" and s.door_unlocked ~= "true")
+        or (s.room_id == "cells" and s.prisoner_freed ~= "true")
+        or (s.room_id == "sanctum" and s.reliquary_sealed ~= "true")
+        or (s.room_id == "sanctuary" and s.bell_silenced ~= "true") then return false end
+    local exits = {}
+    for destination in string.gmatch(s.forward_exits or "", "[^,]+") do table.insert(exits, destination) end
+    if #exits ~= 1 then return false end
+    if exits[1] == "sanctum" and s.room_id == "crypt" and s.door_unlocked ~= "true" then return false end
+    fire_button(self, exits[1])
+    return true
+end
+
+local handle_stroke
+local function preview_art(self, dx)
+    local texture, frame
+    if self.screen == "founder" then
+        local candidates = self.snapshot.candidates or {}
+        local count = #candidates
+        local index = (self.candidate_index or 1) + (dx < 0 and 1 or -1)
+        if count > 0 then index = (index - 1) % count + 1 end
+        local class_id = candidates[index] and candidates[index]:match("^[^|]+|[^|]+|([^|]+)|") or "knight"
+        texture, frame = class_id == "cleric" and "picks_b" or "picks_a", "pick_" .. class_id
+    elseif self.screen == "town" or (self.screen == "refuge" and dx < 0) then
+        texture, frame = "town", "town"
+    elseif self.screen == "refuge" then
+        local hero = self.snapshot.characters[self.snapshot.selected_id or ""]
+        local class_id = hero and hero.class_id or ""
+        texture = (class_id == "knight" or class_id == "rogue") and "hub_a" or "hub_b"
+        frame = "hub_empty"
+        if class_id == "knight" or class_id == "rogue" or class_id == "cleric" then frame = "hub_" .. class_id end
+    elseif self.screen == "roster" then
+        local living = {}
+        for _, encoded in ipairs(self.snapshot.members or {}) do
+            local id, name, class_id, status = encoded:match("^([^|]+)|([^|]+)|([^|]+)|([^|]+)|")
+            if id and status ~= "dead" then living[#living + 1] = class_id end
+        end
+        local index = (self.roster_index or 1) + (dx < 0 and 1 or -1)
+        if #living > 0 then index = (index - 1) % #living + 1 end
+        local class_id = living[index] or ""
+        texture, frame = class_id == "cleric" and "picks_b" or "picks_a", "pick_" .. (class_id ~= "" and class_id or "knight")
+    end
+    return texture, frame
+end
+
+local function gesture_begin(self, x, y)
+    self.gesture_state = self.gesture_state or gesture.new()
+    gesture.begin(self.gesture_state, x, y, self.gesture_clock or 0)
+end
+
+local function gesture_move(self, x, y)
+    local state = self.gesture_state
+    if not state or not gesture.move(state, x, y, self.gesture_clock or 0) then return end
+    local art_screen = self.screen == "founder" or self.screen == "refuge"
+        or self.screen == "town" or self.screen == "roster"
+    if self.waiting or not state.locked or not art_screen or not self.screen_backdrop then return end
+    local dx = state.delta_x or 0
+    local side = dx < 0 and -1 or 1
+    if not self.gesture_preview and gui.clone then
+        self.gesture_preview = gui.clone(self.screen_backdrop)
+        gui.set_enabled(self.gesture_preview, true)
+        self.gesture_preview_side = nil
+    end
+    if self.gesture_preview and self.gesture_preview_side ~= side then
+        self.gesture_preview_side = side
+        local texture, frame = preview_art(self, dx)
+        if texture and frame then
+            gui.set_texture(self.gesture_preview, texture)
+            gui.play_flipbook(self.gesture_preview, frame)
+        end
+    end
+    if self.gesture_preview then
+        gui.set_position(self.screen_backdrop, vmath.vector3(360 + dx, 640, -0.95))
+        gui.set_position(self.gesture_preview, vmath.vector3(360 + (dx < 0 and 720 or -720) + dx, 640, -0.96))
+    end
+end
+
+local function gesture_restore(self)
+    if self.gesture_preview then gui.delete_node(self.gesture_preview); self.gesture_preview = nil; self.gesture_preview_side = nil end
+    if self.screen_backdrop then
+        gui.set_position(self.screen_backdrop, vmath.vector3(360, 640, -0.95))
+    end
+end
+
+local function gesture_end(self, x, y)
+    local result = self.gesture_state and gesture.finish(self.gesture_state, x, y, self.gesture_clock or 0)
+    if not result then return end
+    gesture_restore(self)
+    if self.waiting then return true end
+    return handle_stroke(self, result.start_x, result.start_y, result.x, result.y, result.flick)
+end
+
+function update(self, dt)
+    self.gesture_clock = (self.gesture_clock or 0) + (dt or 0)
+    if self.native_name and self.screen == "name_entry" then
+        local event = html5.run("window.takeDungeonName()") or ""
+        local kind, name = event:match("^(%a+):([A-Za-z ]*)$")
+        if kind == "back" then fire_button(self, "ui:name:back")
+        elseif kind == "submit" or kind == "edit" then
+            self.founder_name = name:upper():sub(1,16)
+            if kind == "submit" then fire_button(self, "ui:name:confirm") end
+        end
+    end
+    if self.browser_pointer then
+        local event = html5.run("window.takeDungeonPointer()")
+        if event and event ~= "" then
+            if event == "cancel" then
+                if self.gesture_state then gesture.cancel(self.gesture_state) end
+                gesture_restore(self)
             else
-                self.last_command = item.command
-                if string.sub(item.command, 1, 18) == "recruit_candidate:" then
-                    self.pending_recruitment_purchase = true
-                elseif string.sub(item.command, 1, 17) == "select_character:" then
-                    self.pending_character_selection = true
+                local phase, sx, sy = event:match("^(%a+),(-?%d+),(-?%d+)$")
+                if phase then
+                    local x, y = tonumber(sx), tonumber(sy)
+                    if phase == "down" then gesture_begin(self, x, y)
+                    elseif phase == "move" then gesture_move(self, x, y)
+                    elseif phase == "up" then gesture_end(self, x, y) end
                 end
-                self.waiting = true
-                msg.post("#bootstrap", "ui_command", { command = item.command })
             end
+        end
+    end
+    if self.transition_remaining then
+        self.transition_remaining = self.transition_remaining - (dt or 0)
+        if self.transition_remaining <= 0 then self.transition_remaining = nil end
+    end
+    if self.travel_remaining then
+        self.travel_remaining = self.travel_remaining - (dt or 0)
+        if self.travel_remaining <= 0 then
+            self.travel_remaining = nil
+            if self.screen == "expedition" and self.last_raw then draw(self, self.last_raw, nil) end
+        end
+    end
+    if self.screen == "party" then party_gui.update(self, dt, self.ui_proxy) end
+end
+
+function on_input(self, action_id, action)
+    if action_id ~= hash("touch") or not action.x then return end
+    if self.browser_pointer then return true end
+    if action.pressed then gesture_begin(self, action.x, action.y); return true end
+    if self.gesture_state and self.gesture_state.active then
+        if action.released then return gesture_end(self, action.x, action.y) end
+        gesture_move(self, action.x, action.y)
+        return true
+    end
+end
+
+handle_stroke = function(self, x, y, last_x, last_y, flick)
+    if self.waiting then return true end
+    local dx, dy = last_x - x, last_y - y
+    if (math.abs(dx) >= 144 or flick) and math.abs(dx) > math.abs(dy) * 1.1 then
+        if self.screen == "founder" then
+            local n = #self.snapshot.candidates
+            if n > 0 then self.candidate_index = ((self.candidate_index or 1) + (dx < 0 and 1 or -1) - 1) % n + 1; slide_draw(self, "founder", dx < 0 and -1 or 1) end
+            return true
+        elseif self.screen == "refuge" then
+            self.roster_index = 1
+            slide_draw(self, dx < 0 and "town" or "roster", dx < 0 and 1 or -1)
+            return true
+        elseif self.screen == "town" and dx > 0 then
+            slide_draw(self, "refuge", 1); return true
+        elseif self.screen == "roster" then
+            local count = 0
+            for _, encoded in ipairs(self.snapshot.members) do
+                local _, _, _, status = encoded:match("^([^|]+)|([^|]+)|([^|]+)|([^|]+)|")
+                if status and status ~= "dead" then count = count + 1 end
+            end
+            if dx < 0 and count <= 1 then slide_draw(self, "refuge", 1); return true end
+            if count > 0 then self.roster_index = ((self.roster_index or 1) + (dx > 0 and -1 or 1) - 1) % count + 1 end
+            slide_draw(self, "roster", dx > 0 and -1 or 1)
+            return true
+        elseif self.screen == "expedition" then return true end
+    end
+    if math.abs(dx) > 40 or math.abs(dy) > 40 then return true end
+    for _, item in ipairs(self.buttons) do
+        if gui.pick_node(item.node, last_x, last_y) then
+            fire_button(self, item.command)
             return true
         end
     end
+    if self.screen == "party" and self.party_snapshot and self.party_snapshot.phase == "exploration"
+        and self.party_snapshot.active_player_id == self.party_snapshot.viewer_id
+        and not self.party_snapshot.combat and not self.party_snapshot.decision
+        and (self.party_snapshot.tile or {}).kind ~= "exit" then
+        party_gui.handle_command(self, "party:advance", self.snapshot, self.party_mode, self.ui_proxy)
+        return true
+    end
+    if auto_advance(self) then return true end
 end
 
 return {}

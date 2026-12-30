@@ -1,6 +1,6 @@
 local dungeons = require "game.domain.dungeons"
 local M = {}
-local CURRENT_VERSION = 18
+local CURRENT_VERSION = 21
 local function migrate_to_v2(profile)
     if profile.next_expedition_id == nil then profile.next_expedition_id = 1 end
     if profile.expedition_results == nil then profile.expedition_results = {} end
@@ -156,6 +156,47 @@ local function migrate_to_v18(profile)
     end
     profile.version = 18
 end
+local function migrate_to_v19(profile)
+    local town = require "game.domain.town"
+    profile.deepest_depth = type(profile.deepest_depth) == "number" and profile.deepest_depth or 0
+    profile.town_rank = town.rank_for_depth(profile.deepest_depth).id
+    profile.facilities = type(profile.facilities) == "table" and profile.facilities or {}
+    if profile.facilities.town_hall == nil then profile.facilities.town_hall = 0 end
+    for _, entry in ipairs(profile.roster or {}) do
+        entry.quirk_id = entry.quirk_id or "homesick"
+        entry.banked_experience = entry.banked_experience or 0
+        entry.stress = entry.stress or 0
+        entry.skills = type(entry.skills) == "table" and entry.skills or {}
+        entry.gear_upgrades = type(entry.gear_upgrades) == "table" and entry.gear_upgrades or {}
+        if entry.status == "resting" and type(entry.unavailable_until) ~= "number" then
+            entry.status = "available"
+        end
+    end
+    profile.version = 19
+end
+local function migrate_to_v20(profile)
+    profile.expedition_choice_cycle = type(profile.expedition_choice_cycle) == "number" and profile.expedition_choice_cycle or 0
+    local run = profile.active_expedition
+    if run then
+        -- Runs created before finish modes keep their original reachable-exit rules.
+        run.mode_id = run.mode_id or "legacy"
+        run.finish_type = run.finish_type or "legacy"
+    end
+    profile.version = 20
+end
+local function migrate_to_v21(profile)
+    -- Existing saves retain their earned rank; future ranks accumulate successful depth.
+    profile.town_progress_depth = type(profile.town_progress_depth) == "number"
+        and profile.town_progress_depth or (profile.deepest_depth or 0)
+    local town = require "game.domain.town"
+    profile.town_rank = town.rank_for_depth(profile.town_progress_depth).id
+    local run = profile.active_expedition
+    if run then
+        run.town_rank = run.town_rank or profile.town_rank
+        run.expedition_number = run.expedition_number or tonumber((run.id or ""):match("(%d+)$")) or 1
+    end
+    profile.version = 21
+end
 function M.migrate(profile)
     assert(type(profile) == "table", "save profile must be a table")
     local changed = false
@@ -177,6 +218,9 @@ function M.migrate(profile)
         elseif profile.version == 15 then migrate_to_v16(profile)
         elseif profile.version == 16 then migrate_to_v17(profile)
         elseif profile.version == 17 then migrate_to_v18(profile)
+        elseif profile.version == 18 then migrate_to_v19(profile)
+        elseif profile.version == 19 then migrate_to_v20(profile)
+        elseif profile.version == 20 then migrate_to_v21(profile)
         else error("unsupported save version: " .. tostring(profile.version)) end
         changed = true
     end

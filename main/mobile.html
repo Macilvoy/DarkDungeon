@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+	<meta name="apple-mobile-web-app-capable" content="yes">
+	<meta name="mobile-web-app-capable" content="yes">
+	<title>{{project.title}}</title>
+	<style>
+		html, body, #app-container, #canvas-container {
+			box-sizing: border-box;
+			width: 100%;
+			height: 100%;
+			margin: 0;
+			padding: 0;
+			background: #000;
+			overflow: hidden;
+		}
+		html, body {
+			width: 100vw;
+			height: 100vh;
+			height: 100dvh;
+			overscroll-behavior: none;
+		}
+		#app-container {
+			position: fixed;
+			inset: 0;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+		}
+		#canvas-container {
+			position: relative;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			aspect-ratio: 9 / 16;
+			width: min(100%, calc(100dvh * 0.5625));
+			height: min(100%, calc(100vw * 1.7777778));
+		}
+		#canvas {
+			display: block;
+			width: 100%;
+			height: 100%;
+			border: 0;
+			outline: 0;
+			touch-action: none;
+			-webkit-tap-highlight-color: transparent;
+			-webkit-touch-callout: none;
+			user-select: none;
+		}
+		#founder-name-input {
+			position: absolute;
+			z-index: 3;
+			left: 50%;
+			top: 58.9%;
+			transform: translate(-50%, -50%);
+			width: 76%;
+			height: 5.4%;
+			box-sizing: border-box;
+			border: 1px solid #98784a;
+			border-radius: 0;
+			background: rgba(34, 29, 24, .96);
+			color: #e3d9c2;
+			font: 18px Georgia, serif;
+			text-align: center;
+			text-transform: uppercase;
+			outline: none;
+			display: none;
+		}
+	</style>
+</head>
+<body>
+	<div id="app-container" class="canvas-app-container">
+		<div id="canvas-container" class="canvas-app-canvas-container">
+			<canvas id="canvas" class="canvas-app-canvas" tabindex="1" width="{{display.width}}" height="{{display.height}}"></canvas>
+			<input id="founder-name-input" type="text" maxlength="16" autocomplete="off" autocapitalize="characters" aria-label="Adventurer name">
+		</div>
+	</div>
+	<script>
+		if (typeof globalThis === 'undefined') window.globalThis = window;
+		// Queue pointer phases so the GUI can follow a finger between engine frames.
+		(() => {
+			const canvas = document.getElementById('canvas');
+			const queue = [];
+			const nameInput = document.getElementById('founder-name-input');
+			let stroke;
+			function point(event) {
+				const rect = canvas.getBoundingClientRect();
+				return [Math.round(720 * (event.clientX - rect.left) / rect.width),
+					Math.round(1280 * (rect.bottom - event.clientY) / rect.height)];
+			}
+			canvas.addEventListener('pointerdown', event => {
+				if (!window.PointerEvent) return;
+				if (!event.isPrimary || event.button !== 0) return;
+				stroke = {id: event.pointerId};
+				queue.push('down,' + point(event).join(','));
+				canvas.setPointerCapture(event.pointerId);
+			}, true);
+			canvas.addEventListener('pointermove', event => {
+				if (!stroke || stroke.id !== event.pointerId) return;
+				queue.push('move,' + point(event).join(','));
+			}, true);
+			canvas.addEventListener('pointerup', event => {
+				if (!stroke || stroke.id !== event.pointerId) return;
+				queue.push('up,' + point(event).join(','));
+				stroke = null;
+			}, true);
+			function cancel(event) {
+				if (stroke && event.pointerId === stroke.id) { queue.push('cancel'); stroke = null; }
+			}
+			canvas.addEventListener('pointercancel', cancel);
+			canvas.addEventListener('lostpointercapture', cancel);
+			window.addEventListener('blur', () => { if (stroke) queue.push('cancel'); stroke = null; });
+			if (!window.PointerEvent) {
+				function touchPoint(event) {
+					const touch = event.changedTouches && event.changedTouches[0];
+					return touch ? point(touch) : null;
+				}
+				canvas.addEventListener('touchstart', event => {
+					const p = touchPoint(event); if (p) { stroke = {id: event.changedTouches[0].identifier}; queue.push('down,' + p.join(',')); }
+					event.preventDefault();
+				}, {passive: false});
+				canvas.addEventListener('touchmove', event => {
+					const p = touchPoint(event); if (stroke && p) queue.push('move,' + p.join(','));
+					event.preventDefault();
+				}, {passive: false});
+				canvas.addEventListener('touchend', event => {
+					const p = touchPoint(event); if (stroke && p) queue.push('up,' + p.join(',')); stroke = null;
+					event.preventDefault();
+				}, {passive: false});
+				canvas.addEventListener('touchcancel', () => { if (stroke) queue.push('cancel'); stroke = null; });
+			}
+			window.takeDungeonPointer = () => {
+				let event = queue.shift() || '';
+				if (event.startsWith('move,')) {
+					while (queue.length && queue[0].startsWith('move,')) event = queue.shift();
+				}
+				return event;
+			};
+			let naming = false;
+			const nameQueue = [];
+			function cleanName(value) { return value.toUpperCase().replace(/[^A-Z ]/g, '').replace(/ {2,}/g, ' ').slice(0, 16); }
+			nameInput.addEventListener('input', () => {
+				const clean = cleanName(nameInput.value);
+				if (clean !== nameInput.value) nameInput.value = clean;
+				if (naming) nameQueue.push('edit:' + clean);
+			});
+			nameInput.addEventListener('keydown', event => {
+				if (event.key === 'Enter') { event.preventDefault(); nameQueue.push('submit:' + cleanName(nameInput.value)); }
+				else if (event.key === 'Escape') { event.preventDefault(); nameQueue.push('back:'); }
+			});
+			window.dungeonNameOpen = value => {
+				naming = true; nameInput.value = cleanName(value || '');
+				nameInput.style.display = 'block'; nameInput.focus(); nameInput.setSelectionRange(nameInput.value.length, nameInput.value.length);
+			};
+			window.dungeonNameClose = () => { naming = false; nameInput.blur(); nameInput.style.display = 'none'; };
+			window.takeDungeonName = () => nameQueue.shift() || '';
+		})();
+	</script>
+	<script id="engine-loader" type="text/javascript" src="dmloader.js"></script>
+	<script id="engine-setup" type="text/javascript"></script>
+	<script id="engine-start" type="text/javascript">
+		EngineLoader.load("canvas", "{{exe-name}}");
+	</script>
+</body>
+</html>

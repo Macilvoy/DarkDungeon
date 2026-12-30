@@ -26,4 +26,3 @@ key_trigger { input: KEY_P action: "interact" }
 key_trigger { input: KEY_V action: "rescue" }
 key_trigger { input: KEY_N action: "silence_bell" }
 mouse_trigger { input: MOUSE_BUTTON_1 action: "touch" }
-touch_trigger { input: TOUCH_MULTI action: "touch" }

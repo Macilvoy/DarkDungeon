@@ -54,7 +54,11 @@ Keep domain rules in plain Lua modules that can be tested without launching Defo
 - [x] Add layered brick and cave passages, moving walls, room landmarks and class silhouettes.
 - [x] Show both health bars, intent, combat effects, objective rewards, retreat confirmation and the return report.
 - [x] Exercise the touch handlers with simulated GUI nodes through extraction, retreat, death and recovery.
+- [x] Wire Refuge services and expedition routes to touch actions; add a roster dossier with history and rename choices.
+- [x] Check simulated portrait button bounds on both axes, button hit-area overlap, non-nil colors, dossier navigation and an isolated full-roster layout.
 
 ## Current next action
+The mobile front end is the current milestone. Review selection, naming, tavern, roster and town on physical phones. Follow with expedition preparation, exploration, combat, results and multiplayer parity in that order.
 
-Playtest the HTML5 bundle at phone widths. Check font fit and legibility, layer seams during travel, damage feedback, and rapid taps. Balance sale and care prices across several runs. Replace temporary combat silhouettes as character art becomes available.
+
+Review the fresh Bob release bundle in a browser at phone and desktop portrait sizes. Check actual font fit, contrast, clipped art, layer seams during travel, damage feedback and rapid taps. The `wasm-web` bundle succeeded with Defold 1.14.2 after the latest atlas and GUI changes; browser QA is still pending. Balance sale and care prices across several runs. Replace temporary combat silhouettes as character art becomes available.

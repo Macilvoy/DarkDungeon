@@ -59,13 +59,16 @@ hero.health = 5
 local result = application.extract(app, "vertical-slice-extraction")
 expect(result.outcome == "extracted" and result.gold_reward == 90, "all Catacombs objectives should reward only after extraction")
 expect(result.objectives.recover_iron_sword and result.objectives.discover_ossuary and result.objectives.rescue_prisoner and result.objectives.seal_reliquary, "all optional objectives should be recorded")
-expect(hero.injuries[1] == "wounded" and hero.stats.max_health == 28, "critical extraction should leave a persistent injury")
+local has_wounded = false
+for _, injury in ipairs(hero.injuries) do if injury == "wounded" then has_wounded = true end end
+expect(has_wounded and hero.stats.max_health == 28, "critical extraction should leave a persistent injury alongside the permanent hazard injury")
 expect(app.profile.gold == 190, "objective rewards should update the profile")
 expect(application.upgrade_facility(app, "infirmary", "vertical-infirmary-upgrade") == 50, "Infirmary upgrade should be replay-safe")
 expect(application.treat_injury(app, hero.id, "wounded", "vertical-injury-treatment") == 27, "Infirmary should discount treatment")
 local resumed = application.new(adapter)
 local restored = resumed.profile.roster[1]
 expect(restored.name == "Mara the Steadfast" and restored.trait_id == hero.trait_id, "identity and trait should persist")
-expect(#restored.injuries == 0 and restored.stats.max_health == 32 and restored.health == 5, "injury treatment should persist without restoring current health")
+expect(#restored.injuries == 1 and restored.injuries[1] == "lost_arm" and restored.stats.max_health == 32 and restored.health == 5,
+    "treatment should remove Wounded while preserving the permanent limb loss and current health")
 expect(resumed.profile.gold == 113 and resumed.profile.facilities.infirmary == 1, "economy and facility progression should persist")
 print("PASS complete Catacombs vertical slice: recruit, prepare, explore, fight, rescue, extract, injure, treat, save, and reload")

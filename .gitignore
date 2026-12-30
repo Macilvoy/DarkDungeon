@@ -19,3 +19,6 @@ Desktop.ini
 /.editor_settings
 /.internal
 /build
+__pycache__/
+/dark_dungeon_profile
+/dark_dungeon_profile_backup

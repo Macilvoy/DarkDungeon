@@ -13,5 +13,33 @@ textures {
   name: "dungeon"
   texture: "/assets/environment/dungeon.atlas"
 }
+textures {
+  name: "picks_a"
+  texture: "/assets/scenes/picks_a.atlas"
+}
+textures {
+  name: "picks_b"
+  texture: "/assets/scenes/picks_b.atlas"
+}
+textures {
+  name: "hub_a"
+  texture: "/assets/scenes/hub_a.atlas"
+}
+textures {
+  name: "hub_b"
+  texture: "/assets/scenes/hub_b.atlas"
+}
+textures {
+  name: "town"
+  texture: "/assets/scenes/town.atlas"
+}
+textures {
+  name: "passages"
+  texture: "/assets/scenes/passages.atlas"
+}
 
+textures {
+  name: "battle"
+  texture: "/assets/scenes/battle.atlas"
+}
 max_nodes: 768

@@ -4,6 +4,7 @@ local dungeons = require "game.domain.dungeons"
 local expedition = require "game.services.expedition"
 local items = require "game.domain.items"
 local characters = require "game.domain.character"
+local skills = require "game.domain.skills"
 local M = {}
 local function character_for(profile, id)
     for _, entry in ipairs(profile.roster) do if entry.id == id then return entry end end
@@ -11,23 +12,39 @@ local function character_for(profile, id)
 end
 local function equipment_bonus(character, field)
     local total = 0
-    for _, item_id in pairs(character.equipment or {}) do
+    for slot, item_id in pairs(character.equipment or {}) do
         local definition = items.get(item_id)
-        if definition then total = total + (definition[field] or 0) end
+        if definition then
+            total = total + (definition[field] or 0)
+            local upgrade_field = (slot == "weapon" and field == "power") or (slot == "armor" and field == "defense")
+            if upgrade_field then total = total + ((character.gear_upgrades or {})[slot] or 0) end
+        end
     end
+    total = total + skills.bonus(character, field)
     return total
 end
-function M.start(profile, character_id, dungeon_id)
-    local session = expedition.start(profile, character_id, dungeon_id)
+function M.start(profile, character_id, dungeon_id, mode)
+    local session = expedition.start(profile, character_id, dungeon_id, mode)
     session.combat, session.encounter_wins, session.experience_awarded = nil, 0, 0
+    session.town_rank = profile.town_rank or "F"
+    session.expedition_number = tonumber((session.id or ""):match("(%d+)$")) or 1
     return session
 end
+function M.finish_status(session) return expedition.finish_status(session) end
 function M.move(session, room_id)
     assert(session.state == "active", "expedition is not active")
     if session.combat then assert(session.combat.state == "won", "must resolve the current encounter first") end
     local room = expedition.move(session, room_id)
     session.defeated_enemies = session.defeated_enemies or {}
-    session.combat = room.enemy and not session.defeated_enemies[room_id] and combat.new(room.enemy) or nil
+    if room.enemy and not session.defeated_enemies[room_id] then
+        local scaled = {}
+        for key, value in pairs(room.enemy) do scaled[key] = value end
+        local challenge = require("game.domain.town").challenge(session.town_rank or "F")
+        scaled.health = scaled.health + challenge.health
+        scaled.power = scaled.power + challenge.power
+        scaled.defense = scaled.defense + challenge.defense
+        session.combat = combat.new(scaled)
+    else session.combat = nil end
     if session.combat and session.pending_statuses then
         for status_id, effect in pairs(session.pending_statuses) do session.combat.statuses[status_id] = effect end
         session.pending_statuses = {}
@@ -74,7 +91,6 @@ local function record_victory(session, encounter, character)
                 expedition.complete_objective(session, objective_id)
             end
         end
-        characters.add_experience(character, 25)
         session.experience_awarded = session.experience_awarded + 25
     end
 end
@@ -106,6 +122,7 @@ function M.enemy_attack(profile, session)
     local encounter = assert(session.combat, "there is no active encounter")
     local character = character_for(profile, session.character_id)
     local damage, state, intent = combat.enemy_attack(encounter, character, equipment_bonus(character, "defense"))
+    characters.add_stress(character, 6)
     if encounter.state == "player_down" then
         session.death_result = expedition.character_died(profile, session, "death-" .. session.id, "Killed by " .. encounter.enemy.name)
     end
@@ -171,6 +188,7 @@ function M.resolve_hazard(profile, session, action)
         session.pending_statuses[hazard.status.id] = { damage = hazard.status.damage, turns = hazard.status.turns }
     end
     local damage = characters.apply_environmental_damage(character, hazard.damage)
+    if hazard.injury then characters.add_injury(character, hazard.injury) end
     local death_result
     if character.health == 0 then
         death_result = expedition.character_died(profile, session, "hazard-" .. session.id, "Killed by " .. hazard.name)

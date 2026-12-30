@@ -1,6 +1,7 @@
 package.path = "./?.lua;./?/init.lua;" .. package.path
 local profiles = require "game.services.profile"
 local solo = require "game.services.solo_run"
+local characters = require "game.domain.character"
 local function test(name, callback)
     local ok, err = pcall(callback)
     if not ok then error(name .. ": " .. tostring(err)) end
@@ -271,6 +272,7 @@ test("triggered Ossuary hazard can cause permanent death", function()
         solo.player_attack(profile, run)
         if run.combat.state == "enemy_turn" then solo.enemy_attack(profile, run) end
     end
+    assert(solo.inspect_hazard(run).warning:match("crush an arm"), "permanent limb loss should be telegraphed before triggering")
     hero.health = 1
     assert(not pcall(solo.resolve_hazard, profile, run, "disarm"))
     local result = solo.resolve_hazard(profile, run, "trigger")
@@ -555,7 +557,9 @@ test("Poison Needle Latch transfers its status into the next encounter", functio
     local run = solo.start(profile, hero.id, "drowned_chapel")
     local hazard = solo.inspect_hazard(run)
     assert(hazard.id == "poison_needle_latch")
+    assert(hazard.warning:match("infect"), "the disease consequence should be telegraphed before triggering")
     local result = solo.resolve_hazard(profile, run, "trigger")
+    assert(characters.has_injury(hero, "infection"), "the telegraphed contaminated needle should cause disease")
     assert(result.pending_status == "poison" and run.pending_statuses.poison.turns == 3)
     solo.move(run, "choir")
     assert(run.combat.statuses.poison.turns == 3 and next(run.pending_statuses) == nil)

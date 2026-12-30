@@ -7,7 +7,7 @@ Use bleak medieval fantasy with worn materials, restrained colors and readable s
 Explore through layered perspective corridors and rooms. Use darkness, torch light, limited sightlines and landmarks. Show forward movement and danger cues. In combat show the full active character and enemy with readable intent and action feedback. Current pixel figures are temporary.
 
 ## Asset policy
-Use existing or externally sourced art with suitable rights. The project owner requested no generated artwork. Record source URL, creator, license, attribution, download date, modifications and runtime paths for each external asset. Check pack licenses before distributing. Keep original source packs and replaceable fallback assets. The repository includes SBS Dungeon Crawler Pack and Cave Walls Addon textures used by assets/environment/dungeon.atlas. The tiny fallback JPEG is a placeholder.
+Reuse the existing full-height starter portraits, matching seated tavern illustrations, town map and handless dungeon backgrounds. Keep the lower part of the portraits dark enough for class details and the Select button. Place the town labels near their illustrated buildings. Preserve SBS source packs and fallback assets. Follow D-010 for new art.
 
 ## Audio
 Plan ambience and action cues after gameplay validation. Use appropriately licensed recordings and track their provenance.

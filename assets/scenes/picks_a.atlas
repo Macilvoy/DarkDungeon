@@ -1,0 +1,12 @@
+animations {
+  id: "pick_knight"
+  images {
+    image: "/assets/scenes/pick_knight.png"
+  }
+}
+animations {
+  id: "pick_rogue"
+  images {
+    image: "/assets/scenes/pick_rogue.png"
+  }
+}

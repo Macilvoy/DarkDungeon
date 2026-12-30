@@ -1,0 +1,12 @@
+animations {
+  id: "hub_cleric"
+  images {
+    image: "/assets/scenes/hub_cleric.png"
+  }
+}
+animations {
+  id: "hub_empty"
+  images {
+    image: "/assets/scenes/hub_empty.png"
+  }
+}

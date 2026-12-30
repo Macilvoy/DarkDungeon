@@ -2,8 +2,11 @@ local character = require "game.domain.character"
 local items = require "game.domain.items"
 local classes = require "game.domain.classes"
 local traits = require "game.domain.traits"
+local quirks = require "game.domain.quirks"
+local town = require "game.domain.town"
+local skills = require "game.domain.skills"
 local M = {}
-local SAVE_VERSION = 18
+local SAVE_VERSION = 21
 local function copy_value(value)
     if type(value) ~= "table" then return value end
     local result = {}
@@ -15,18 +18,21 @@ local function find_character(profile, id)
 end
 function M.new()
     return { version = SAVE_VERSION, next_character_id = 1, next_expedition_id = 1, roster = {}, memorial = {},
-        inventory = { bandage = 2, rusty_sword = 1, leather_armor = 1 }, gold = 100, expedition_results = {},
-        recruitment_cycle = 0, recruitment_candidates = {}, economy_transactions = {}, facilities = { training_hall = 0 } }
+        inventory = { bandage = 2, rusty_sword = 1, leather_armor = 1, food_ration = 2 }, gold = 100, expedition_results = {},
+        recruitment_cycle = 0, recruitment_candidates = {}, economy_transactions = {}, facilities = { training_hall = 0 },
+        deepest_depth = 0, town_progress_depth = 0, town_rank = "F", party_binding = nil, expedition_choice_cycle = 0 }
 end
 function M.roster_count(profile)
     local count = 0
     for _, entry in ipairs(profile.roster) do if entry.status ~= "dead" then count = count + 1 end end
     return count
 end
-function M.recruit(profile, name, class_id, trait_id)
-    assert(M.roster_count(profile) < 8, "roster is full")
+function M.recruit(profile, name, class_id, trait_id, quirk_id)
+    local town = require "game.domain.town"
+    local capacity = town.capacity(profile.town_rank or "F", (profile.facilities or {}).town_hall or 0)
+    assert(M.roster_count(profile) < capacity, "roster is full")
     local id = "adventurer-" .. tostring(profile.next_character_id)
-    local entry = character.create(id, name, class_id, trait_id)
+    local entry = character.create(id, name, class_id, trait_id, quirk_id)
     profile.next_character_id = profile.next_character_id + 1
     table.insert(entry.history, { type = "recruited", class_id = class_id, trait_id = entry.trait_id })
     table.insert(profile.roster, entry)
@@ -78,6 +84,7 @@ function M.return_from_expedition(profile, id, outcome, metadata)
     })
     if outcome == "dead" then
         entry.status = "dead"
+        if profile.selected_character_id == entry.id then profile.selected_character_id = nil end
         table.insert(profile.memorial, {
             id = entry.id, name = entry.name, class_id = entry.class_id, level = entry.level,
             cause = metadata.cause or "Unknown", dungeon_id = metadata.dungeon_id,
@@ -88,6 +95,7 @@ function M.return_from_expedition(profile, id, outcome, metadata)
         })
     else
         entry.status = "available"
+        character.add_experience_to_bank(entry, metadata.experience_awarded or 0)
         if entry.health > 0 and entry.health <= math.floor(entry.stats.max_health * 0.25) then
             character.add_injury(entry, "wounded")
         end
@@ -110,6 +118,19 @@ function M.validate(profile)
     assert(type(profile.economy_transactions) == "table", "invalid economy transaction ledger")
     assert(type(profile.facilities) == "table", "invalid facility state")
     assert(type(profile.facilities.training_hall) == "number" and profile.facilities.training_hall >= 0 and profile.facilities.training_hall <= 2 and profile.facilities.training_hall == math.floor(profile.facilities.training_hall), "invalid training hall level")
+    local hall = profile.facilities.town_hall or 0
+    assert(type(hall) == "number" and hall >= 0 and hall <= town.HALL_MAX_LEVEL and hall == math.floor(hall), "invalid Town Hall level")
+    assert(type(profile.deepest_depth) == "number" and profile.deepest_depth >= 0 and profile.deepest_depth == math.floor(profile.deepest_depth), "invalid deepest depth")
+    assert(type(profile.town_progress_depth) == "number" and profile.town_progress_depth >= 0 and profile.town_progress_depth == math.floor(profile.town_progress_depth), "invalid town progression depth")
+    assert(profile.town_rank == town.rank_for_depth(profile.town_progress_depth).id, "town rank does not match progression depth")
+    assert(type(profile.expedition_choice_cycle or 0) == "number" and (profile.expedition_choice_cycle or 0) >= 0, "invalid expedition choice cycle")
+    if profile.party_binding then
+        assert(not profile.active_expedition, "a party binding and solo expedition cannot coexist")
+        local binding = profile.party_binding
+        assert(type(binding.party_id) == "string" and type(binding.player_id) == "string" and type(binding.character_id) == "string", "invalid party character binding")
+        assert(find_character(profile, binding.character_id), "party binding character is missing")
+        assert(type(binding.committed) == "boolean", "party binding state is missing")
+    end
     for operation_id, transaction in pairs(profile.economy_transactions) do
         assert(type(operation_id) == "string" and operation_id:match("%S"), "invalid economy operation id")
         assert(type(transaction) == "table" and type(transaction.kind) == "string" and type(transaction.request) == "table", "invalid economy transaction")
@@ -130,11 +151,23 @@ function M.validate(profile)
     for _, entry in ipairs(profile.roster) do
         assert(type(entry.id) == "string" and not ids[entry.id], "duplicate or invalid character id")
         ids[entry.id] = true
-        assert(entry.status == "available" or entry.status == "deployed" or entry.status == "dead", "invalid character status")
+        assert(entry.status == "available" or entry.status == "resting" or entry.status == "deployed" or entry.status == "dead", "invalid character status")
         assert(type(entry.history) == "table", "character history is missing")
         assert(traits.get(entry.trait_id), "invalid character trait")
         assert(type(entry.injuries) == "table", "character injuries are missing")
         assert(type(entry.health) == "number" and entry.health >= 0 and entry.health <= entry.stats.max_health, "invalid character health")
+        assert(type(entry.banked_experience) == "number" and entry.banked_experience >= 0 and entry.banked_experience == math.floor(entry.banked_experience), "invalid banked experience")
+        assert(type(entry.stress) == "number" and entry.stress >= 0 and entry.stress <= 100, "invalid character stress")
+        assert(entry.quirk_id == nil or quirks.get(entry.quirk_id), "invalid character quirk")
+        assert(type(entry.skills) == "table" and type(entry.gear_upgrades) == "table", "missing character progression data")
+        for skill_id, rank in pairs(entry.skills) do
+            local definition = assert(skills.get(skill_id), "unknown character skill")
+            assert(type(rank) == "number" and rank >= 0 and rank <= definition.max_rank and rank == math.floor(rank), "invalid character skill rank")
+        end
+        for slot, rank in pairs(entry.gear_upgrades) do
+            assert((slot == "weapon" or slot == "armor" or slot == "accessory") and type(rank) == "number" and rank >= 0 and rank <= 3 and rank == math.floor(rank), "invalid equipment upgrade")
+        end
+        if entry.status == "resting" then assert(type(entry.unavailable_until) == "number", "resting character needs a recovery time") end
         for _, injury_id in ipairs(entry.injuries) do assert(character.injury_definition(injury_id), "unknown character injury") end
     end
     for _, record in ipairs(profile.memorial) do

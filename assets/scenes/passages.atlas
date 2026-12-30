@@ -1,0 +1,12 @@
+animations {
+  id: "catacombs"
+  images {
+    image: "/assets/scenes/catacombs.png"
+  }
+}
+animations {
+  id: "drowned_chapel"
+  images {
+    image: "/assets/scenes/drowned_chapel.png"
+  }
+}

@@ -82,8 +82,8 @@ M.definitions = {
                 enemy = { id = "bone_archer", name = "Bone Archer", health = 14, power = 7, defense = 0, intent_sequence = { "aimed_shot", "strike", "brace", "poison_shot", "sapping_blow" } },
                 hazard = {
                     id = "collapsing_bone_shelf", name = "Collapsing Bone Shelf",
-                    warning = "The stacked bones lean over a cracked floor. One careless step could bring the shelf down.",
-                    damage = 4,
+                    warning = "The stacked bones lean over a cracked floor. One careless step could bring the shelf down and crush an arm.",
+                    damage = 4, injury = "lost_arm",
                 },
                 loot = { iron_sword = 1 },
             },
@@ -113,7 +113,7 @@ M.definitions = {
             entry = {
                 name = "Flooded Narthex", connections = { "choir" }, forward_connections = { "choir" },
                 discovery = "Cold water covers the chapel floor. A bell tolls somewhere below.",
-                hazard = { id = "poison_needle_latch", name = "Poison Needle Latch", warning = "A thin metal pin glints inside the chapel door latch. The mechanism is coated in a dark residue.", damage = 2, status = { id = "poison", damage = 1, turns = 3 } },
+                hazard = { id = "poison_needle_latch", name = "Poison Needle Latch", warning = "A thin metal pin glints inside the chapel door latch. The dark residue can infect anyone it pierces.", damage = 2, injury = "infection", status = { id = "poison", damage = 1, turns = 3 } },
                 loot = { bandage = 1 },
             },
             choir = {

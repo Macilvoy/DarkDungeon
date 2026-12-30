@@ -44,7 +44,9 @@ The hub is the persistent management space. Its initial functions:
 - Visit a memorial for fallen adventurers. Each record preserves the adventurer's trait, final attributes and health, equipment, injuries, cause of death, dungeon, room, enemy (when applicable), and expedition history.
 - Select solo or multiplayer expedition.
 
-The first launch begins with recruitment. The player chooses their first adventurer from a small candidate selection. The current systems prototype presents one Knight, Rogue, and Cleric candidate at a time; the first recruit is free, later recruits cost 50 gold, and the active roster is capped at eight living adventurers. Candidate names rotate through a fixed deterministic pool so saves remain reproducible. These are provisional prototype rules for testing, not locked balance.
+The first launch begins with recruitment. The player chooses and names one of three free candidates, then explicitly selects that adventurer. Later recruits cost 50 gold; the active roster starts capped at eight living adventurers. Candidate names and quirks rotate deterministically. These are provisional prototype rules for testing, not locked balance.
+
+The current town prototype provides a Sanitarium for health and temporary-condition care, Tavern and Chapel for stress and quirk relief, Blacksmith equipment purchase/sale/upgrade, Guild stat and skill training, Hotel rest, a Nomad Wagon for trinkets and artifacts, a Market for supplies, Town Hall capacity upgrades, and a Graveyard memorial. Service use can make an adventurer unavailable for a short duration and clears the selected leader; recovery uses an injected clock. Hotel rest realizes banked expedition experience and stress recovery. These services, restrictions, durations, prices and rank quotas are provisional.
 
 ### Expedition
 
@@ -54,7 +56,7 @@ The first launch begins with recruitment. The player chooses their first adventu
 4. Select a dungeon. In groups, players vote; ties are resolved by a transparent deterministic rule or random selection (to be decided).
 5. Load the expedition and explore.
 6. Encounter enemies, hazards, discoveries, and objectives.
-7. Continue forward through dungeon tiles, choose a passage only at junctions, and extract when the exit is reached.
+7. Continue forward through dungeon tiles, choose a passage only at junctions, and satisfy the selected finish condition before extraction.
 8. Resolve character outcomes, loot, experience, and persistent changes.
 9. Return to the hub and prepare again.
 
@@ -160,7 +162,7 @@ Characters may gain experience, levels, class abilities, equipment specializatio
 
 ### Injuries (prototype)
 
-Surviving an expedition while at or below one quarter of maximum health causes the adventurer to return Wounded. Wounded reduces maximum health by 4 until treated. Duplicate Wounded injuries do not stack. Treatment is available in the hub for a provisional 30 gold and restores maximum health but does not heal current health. Injury state and treatment history persist across saves. The threshold, penalty, and cost are provisional balance values.
+Surviving an expedition while at or below one quarter of maximum health causes the adventurer to return Wounded. Wounded reduces maximum health by 4 until treated. Duplicate Wounded injuries do not stack. Treatment is available in the hub for a provisional 30 gold and restores maximum health but does not heal current health. Injury state and treatment history persist across saves. The Bone Ossuary shelf warns that triggering it can crush an arm; the Drowned Chapel latch warns that its contaminated needle can cause Infection. Both hazards can be disarmed with a kit. Lost limbs are permanent and cannot be treated; Infection is treatable at the Sanitarium. The threshold, penalty, and cost are provisional balance values.
 
 ### Permadeath
 
@@ -377,4 +379,12 @@ These must be tested or agreed before their implementation becomes a hard depend
 
 
 ## Portrait milestone
+New companies browse three full-height portraits, select one and confirm a name. The tavern is the landing screen. Swipe right to inspect and select living adventurers, or left to visit town. Only an available selected adventurer can depart. The eleven town destinations replace the earlier service board.
+
+
+The current solo portrait interface includes recruitment, explicit roster selection, a leader dossier, equipment, training, care, supplies, buildings, memorial, expedition choice, exploration, combat, journal and outcome screens. The Refuge presents company state before services and the next expedition action. Recruitment remains a three-candidate first choice; a living roster is capped at eight. These are implemented prototype values and flows, not final balance commitments. GUI actions route through the application and service layer; display state does not award expedition rewards. Existing textures and replaceable silhouettes are composition aids, not a commitment to final art. See [Company Refuge](COMPANY_REFUGE.md), [Characters](CHARACTERS.md) and [Playable portrait interface](PLAYABLE_PORTRAIT_UI.md) for current details.
+
+The solo expedition selector offers rotating Catacombs normal, Catacombs task (seal the reliquary), and Drowned Chapel boss (defeat the Drowned Prior) modes. Normal requires reaching the exit. Task and boss modes keep extraction unavailable until their required objective is complete. Existing saved runs retain their prior exit behavior. Successful extraction accumulates depth toward provisional F through S thresholds. Each rank sets a roster quota that requires explicit Town Hall upgrades; rank also increases enemy stats and deterministic rare-loot chances. Active services, banked experience, accumulated town depth and party binding are persisted in schema 21.
+
+Automated portrait checks cover simulated button taps, two-axis viewport bounds, button hit-area overlap, non-nil GUI colors, dossier navigation and the maximum roster. They do not establish actual font fit, contrast, layering or input feel in a browser. Browser review remains pending.
 The reference canvas is 720 × 1280. Company Refuge provides visible access to management and expeditions. See [UI and UX](UI_UX.md), [Player flow](PLAYER_FLOW.md) and [Art direction](ART_DIRECTION.md) for screen and asset requirements. Use licensed external art and existing assets without generating artwork.

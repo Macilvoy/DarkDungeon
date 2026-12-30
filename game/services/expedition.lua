@@ -1,7 +1,9 @@
 local dungeons = require "game.domain.dungeons"
 local profiles = require "game.services.profile"
+local town = require "game.services.town"
+local town_domain = require "game.domain.town"
 local M = {}
-function M.start(profile, character_id, dungeon_id)
+function M.start(profile, character_id, dungeon_id, mode)
     local dungeon = assert(dungeons.get(dungeon_id), "unknown dungeon")
     local run_number = profile.next_expedition_id or 1
     local expedition_id = "expedition-" .. tostring(run_number)
@@ -10,9 +12,31 @@ function M.start(profile, character_id, dungeon_id)
     local objectives = {}
     for objective_id in pairs(dungeon.objectives or {}) do objectives[objective_id] = false end
     return { id = expedition_id, character_id = character_id, dungeon_id = dungeon_id,
+        mode_id = mode and mode.id or "legacy", finish_type = mode and mode.finish_type or "legacy",
+        finish_task_id = mode and mode.task_id or nil, finish_boss_id = mode and mode.boss_id or nil,
         room_id = dungeon.start_room, previous_room_id = nil, depth = 1, visited = { [dungeon.start_room] = true },
         discovered = {}, collected_rooms = {}, interactions = {}, loot = {}, objectives = objectives,
         unlocked_doors = {}, hazards = {}, defeated_enemies = {}, pending_statuses = {}, state = "active" }
+end
+
+function M.finish_status(session)
+    local finish_type = session.finish_type or "legacy"
+    if finish_type == "task" then
+        local complete = session.objectives and session.objectives[session.finish_task_id] == true
+        return { type = finish_type, ready = complete, requirement = "Complete " .. tostring(session.finish_task_id), reason = complete and "Task complete" or "Mandatory task incomplete" }
+    elseif finish_type == "boss" then
+        local defeated = false
+        for _, room_id in ipairs(session.defeated_enemies and session.defeated_enemies_order or {}) do
+            local room = dungeons.get(session.dungeon_id).rooms[room_id]
+            if room and room.enemy and room.enemy.id == session.finish_boss_id then defeated = true end
+        end
+        for room_id in pairs(session.defeated_enemies or {}) do
+            local room = dungeons.get(session.dungeon_id).rooms[room_id]
+            if room and room.enemy and room.enemy.id == session.finish_boss_id then defeated = true end
+        end
+        return { type = finish_type, ready = defeated, requirement = "Defeat " .. tostring(session.finish_boss_id), reason = defeated and "Boss defeated" or "Boss remains" }
+    end
+    return { type = finish_type, ready = true, requirement = "Find the exit", reason = "Exit is open" }
 end
 function M.move(session, room_id)
     assert(session.state == "active", "expedition is not active")
@@ -127,6 +151,8 @@ function M.collect_room_loot(session)
     session.loot = session.loot or {}
     if not room.loot or session.collected_rooms[session.room_id] then return false end
     for item, amount in pairs(room.loot) do session.loot[item] = (session.loot[item] or 0) + amount end
+    local rare = town_domain.rare_loot(session.town_rank or "F", session.expedition_number or 1, session.depth or 1)
+    if rare then session.loot[rare] = (session.loot[rare] or 0) + 1 end
     session.collected_rooms[session.room_id] = true
     for objective_id, definition in pairs(dungeons.get(session.dungeon_id).objectives or {}) do
         if definition.type == "collect_item" and not session.objectives[objective_id] then
@@ -151,10 +177,12 @@ local function finish(profile, session, operation_id, outcome, cause)
         if completed and outcome == "extracted" and definition.reward then gold_reward = gold_reward + (definition.reward.gold or 0) end
     end
     if gold_reward > 0 then profile.gold = (profile.gold or 0) + gold_reward end
+    local new_town_rank = town.apply_expedition_depth(profile, session.depth or 1, outcome == "extracted")
     local returned_character = profiles.return_from_expedition(profile, session.character_id, outcome, {
         expedition_id = session.id, dungeon_id = session.dungeon_id, objectives = objective_results,
         gold_reward = gold_reward, cause = cause, room_id = session.room_id,
         enemy_id = session.combat and session.combat.enemy and session.combat.enemy.id or nil,
+        experience_awarded = session.experience_awarded or 0,
     })
     if outcome == "extracted" or outcome == "retreated" then
         for item, amount in pairs(session.loot) do profiles.add_item(profile, item, amount) end
@@ -162,7 +190,8 @@ local function finish(profile, session, operation_id, outcome, cause)
     local result = { operation_id = operation_id, expedition_id = session.id, dungeon_id = session.dungeon_id,
         character_id = session.character_id, outcome = outcome, cause = cause,
         loot = session.loot, objectives = objective_results, gold_reward = gold_reward,
-        injuries = returned_character.injuries }
+        injuries = returned_character.injuries, experience_awarded = session.experience_awarded or 0,
+        deepest_depth = profile.deepest_depth, town_rank = profile.town_rank, rank_changed = new_town_rank }
     profile.expedition_results[operation_id] = result
     session.state = "resolved"
     return result
@@ -170,6 +199,8 @@ end
 function M.extract(profile, session, operation_id)
     local room = dungeons.get(session.dungeon_id).rooms[session.room_id]
     assert(room.exit, "must reach an exit room to extract")
+    local exit_status = M.finish_status(session)
+    assert(exit_status.ready, exit_status.reason)
     return finish(profile, session, operation_id, "extracted")
 end
 function M.retreat(profile, session, operation_id)

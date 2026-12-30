@@ -1,0 +1,6 @@
+animations {
+  id: "town"
+  images {
+    image: "/assets/scenes/town.png"
+  }
+}

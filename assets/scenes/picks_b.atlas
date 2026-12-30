@@ -1,0 +1,6 @@
+animations {
+  id: "pick_cleric"
+  images {
+    image: "/assets/scenes/pick_cleric.png"
+  }
+}

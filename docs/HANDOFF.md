@@ -1,16 +1,20 @@
-# Development handoff
+﻿# Development handoff
 
-## Current state
-The solo portrait prototype connects Refuge services, two handcrafted dungeons, combat, journal, recovery and outcome reports. Saves use schema version 18. Online party rules and intent validation exist locally. Network transport and authoritative sessions remain unimplemented.
+## Mobile playtest on main
+The browser prototype uses schema 21. Successful extraction accumulates town depth toward F–S ranks. Town Hall upgrades explicitly raise the roster quota within each rank. Higher ranks strengthen enemies and improve deterministic rare-loot chances. The three illustrated starters lead to naming and the tavern. Swipe left from the tavern for town and right for the roster. The player approved generated art for this redesign. Keep original source packs and the fallback resources.
 
-## Next milestone
-Playtest the HTML5 build at portrait phone and desktop sizes. Check scene seams, text fit, touch targets, combat transitions, save/resume and loss recovery. Capture screenshots of problems and record the engine and browser versions. Refine character appearance and history UI, then review the roadmap for the next feature.
+The party service in server/loopback.py serves the web build and local JSON API together. Run it with --directory pointing at the folder containing index.html. Use separate browser profiles for two clients. Sessions live in server memory. Public online play still needs authentication and durable session authority.
 
-## Design discrepancies
-The target exploration flow is forward-only. The prototype exposes emergency retreat between encounters and general room connections at the service level. Decide whether emergency retreat belongs in the final design. Combat pacing and final art remain provisional. Character renaming exists in the service but needs a fuller UI. Online matchmaking is unfinished.
+## Verification
+Defold 1.14.2 Bob built the wasm-web release with the editor's bundled JDK 25 in an isolated project copy. The working bundle is under build/mobile-stage/web/DarkDungeon. Edge mobile emulation at 360 × 640 exercised starter switching, naming, tavern, map, and Town Hall. Two independent browser contexts joined by code, completed the ready check and reached voting. Repeat after changes to the party entry screen. The automated HTTP tests cover shared expedition actions. Lua tests use fresh Lua 5.1 runtimes via Lupa.
 
-## Codex CLI
-Open the cloned repository in a terminal and run `codex` from its root. Codex reads the root AGENTS.md. Start with a task such as “Read AGENTS.md and docs/HANDOFF.md, inspect git status, then work on the next roadmap item.” Use git pull --ff-only to update a clean checkout. Preserve uncommitted work.
+## Remaining work
+Play through the full encounter and extraction in two live browsers. Check real touch devices, reconnect after a server restart, town service durations and all three extraction conditions. Rank-specific enemy scaling and rare-loot odds need balance review. Test both telegraphed hazards and confirm players understand that triggering them can cause disease or permanent limb loss. Balance values remain provisional.
 
-## Session notes
-Update this file with the branch, completed changes, tests run and remaining issues at the end of each development milestone.
+## December 30 continuation
+The owner is taking over visuals. Leave artwork, layout, styling and animation to them. Earlier interface edits remain in the working tree without visual acceptance. Browser naming and confirmation work is partially integrated. Check browser input and fallback keyboard on device.
+
+Random matchmaking handles duplicate joins and releases unready seats on timeout. A matching timeout releases the client binding. Departed votes no longer count. Passed 16 Lua 5.1 suites through Lupa, 15 Python tests and a Defold wasm-web release build at build/front-end/web/DarkDungeon. This build has not been playtested in a browser. Next verify live reconnect, full party extraction and solo/party rule parity. Keep the server local.
+
+### Touch input follow-up
+Reproduced a Lua error on release in Edge touch emulation. Removed the dependency on gui.cancel_animation for pointer release and used gui.clone for individual nodes. Verified starter swipe, Select, browser name submission, hub, roster, town and Town Hall in a 360 x 640 emulated viewport. All 16 Lua 5.1 suites passed with a browser pointer queue regression covering cancellation and repeat swipes. Physical phone testing is still pending. Use build/front-end/web/DarkDungeon for this version.

@@ -1,6 +1,7 @@
 local profiles = require "game.services.profile"
 local items = require "game.domain.items"
 local characters = require "game.domain.character"
+local town = require "game.domain.town"
 local M = {}
 local FACILITIES = {
     training_hall = { max_level = 2, upgrade_costs = { 50, 100 }, discount = { 0, 0.10, 0.20 } },
@@ -118,8 +119,11 @@ function M.workflow_snapshot(profile)
     end
     local injured = 0
     for _, entry in ipairs(profile.roster) do if entry.status == "available" and #(entry.injuries or {}) > 0 then injured = injured + 1 end end
+    local rank = town.rank_for_depth(profile.town_progress_depth or profile.deepest_depth or 0)
+    local roster_capacity = town.capacity(rank.id, (profile.facilities or {}).town_hall or 0)
     local state
     if active then state = "expedition"
+    elseif profile.party_binding then state = "party"
     elseif living == 0 then state = "recruitment"
     elseif selected then state = "prepared"
     else state = "roster" end
@@ -127,14 +131,18 @@ function M.workflow_snapshot(profile)
         state = state,
         selected_character_id = selected and selected.id or nil,
         active_expedition_id = active and active.id or nil,
-        can_recruit = not active and living < 8,
-        can_manage_roster = not active and living > 0,
-        can_select_character = not active and living > 0,
-        can_start_expedition = not active and selected ~= nil,
+        can_recruit = not active and not profile.party_binding and living < roster_capacity,
+        can_manage_roster = not active and not profile.party_binding and living > 0,
+        can_select_character = not active and not profile.party_binding and living > 0,
+        can_start_expedition = not active and not profile.party_binding and selected ~= nil,
         can_view_memorial = true,
         injured_characters = injured,
         can_treat_injuries = not active and injured > 0,
         facility_levels = profile.facilities,
+        town_rank = rank.id, deepest_depth = profile.deepest_depth or 0,
+        town_progress_depth = profile.town_progress_depth or profile.deepest_depth or 0,
+        roster_capacity = roster_capacity,
+        party_binding = profile.party_binding,
     }
 end
 function M.purchase_price(profile, item_id)
