@@ -13,3 +13,5 @@ textures {
   name: "dungeon"
   texture: "/assets/environment/dungeon.atlas"
 }
+
+max_nodes: 768

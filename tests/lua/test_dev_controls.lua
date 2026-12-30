@@ -229,3 +229,6 @@ test("keyboard prototype can launch and complete the Drowned Chapel boss objecti
     assert(controls.execute(app, "silence_bell"):match("Silenced"))
     assert(app.active_run.objectives.defeat_drowned_prior == true)
 end)
+
+-- Run the headless touch path in the same CI step as the command tests.
+dofile("tests/lua/test_portrait.lua")
