@@ -1,11 +1,5 @@
-# Asset directories
+# Assets
 
-Final artwork and audio will be produced separately and imported here when available.
+The runtime uses assets/textures/T_Fallback.jpg and assets/environment/dungeon.atlas. The dungeon atlas references the SBS Dungeon Crawler Pack and Cave Walls Addon source textures.
 
-Planned categories:
-- `characters/` — player characters, enemies, portraits, animation frames.
-- `environments/` — first-person exploration scenes, room layers, props, lighting masks.
-- `ui/` — interface textures, icons, frames, fonts where licensing permits.
-- `audio/` — music, ambience, effects, and voice assets.
-
-For every third-party asset, record its source, license, author, and any attribution requirements. Do not commit assets with unclear rights. Prototype placeholders should be clearly identified and replaceable.
+Use existing or appropriately licensed external assets. The project owner requested no generated artwork. Verify distribution rights before shipping. Record source URL, creator, license, attribution, download date, modifications and runtime paths in [the asset register](../docs/ASSETS.md).

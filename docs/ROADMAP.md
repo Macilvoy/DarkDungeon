@@ -1,6 +1,6 @@
 # Development Roadmap
 
-**Status:** Systems-first production with the visual foundation now underway. Final art and audio remain replaceable; gameplay rules must not depend on specific artwork.
+**Status:** Solo portrait prototype implemented. Visual QA and further gameplay work remain. Final art and audio remain replaceable; gameplay rules must not depend on specific artwork.
 
 ## Guiding strategy
 Keep domain rules in plain Lua modules that can be tested without launching Defold. Use the Defold build as a compile/package gate. A compiling project is not a completed playable game. Visual work uses replaceable placeholder resources until the final owned/licensed asset set is selected.
