@@ -107,6 +107,24 @@ function M.treat_injury(app, character_id, injury_id, operation_id)
     end)
 end
 
+function M.heal(app, character_id, operation_id)
+    return mutate(app, function()
+        hub_available(app)
+        return economy_transaction(app, operation_id, "heal", { character_id = character_id }, function()
+            return hub.heal(app.profile, character_id)
+        end)
+    end)
+end
+
+function M.sell_item(app, item_id, operation_id)
+    return mutate(app, function()
+        hub_available(app)
+        return economy_transaction(app, operation_id, "sell_item", { item_id = item_id }, function()
+            return hub.sell_item(app.profile, item_id)
+        end)
+    end)
+end
+
 function M.train(app, character_id, stat, operation_id)
     return mutate(app, function() hub_available(app); return economy_transaction(app, operation_id, "train", { character_id = character_id, stat = stat }, function() return hub.train(app.profile, character_id, stat) end) end)
 end

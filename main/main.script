@@ -9,8 +9,12 @@ end
 
 local function refresh_interface(self)
     if self.app then
+        -- Keep individual messages below Defold's 2 KB payload limit.
+        local status = controls.status(self.app)
+        for offset = 1, #status, 1200 do
+            msg.post("#interface", "status_part", {data = status:sub(offset, offset + 1199)})
+        end
         msg.post("#interface", "refresh", {
-            status = controls.status(self.app),
             feedback = self.last_feedback or "The company awaits its first contract.",
         })
     end
@@ -42,13 +46,14 @@ function init(self)
         [hash("extract")] = "extract",
         [hash("status")] = "status",
     }
-    self.last_feedback = "The company awaits its first contract."
+    self.last_feedback = self.app.active_run and "Expedition resumed." or "Welcome to the Company Refuge."
     print("Dark Dungeon ready. Use the on-screen actions to play; progress is saved locally.")
     refresh_interface(self)
 end
 
 local function run_command(self, command)
     local ok, result = pcall(controls.execute, self.app, command)
+    if ok and command == "status" then result = "Company status refreshed." end
     if ok then self.last_feedback = tostring(result); print("[Dark Dungeon] " .. result)
     else self.last_feedback = "Action blocked: " .. tostring(result); print("[Dark Dungeon] Action blocked: " .. tostring(result)) end
     refresh_interface(self)

@@ -25,13 +25,51 @@ function M.select_character(profile, character_id)
     profile.selected_character_id = character_id
     return found
 end
+function M.training_cost(profile, entry)
+    return math.max(1, math.floor(25 * entry.level * (1 - M.facility_discount(profile, "training_hall"))))
+end
+
+function M.care_cost(profile, entry, injury_id)
+    local base = entry.stats.max_health - entry.health
+    if injury_id then base = assert(characters.injury_definition(injury_id), "unknown injury").recovery_cost end
+    if base <= 0 then return 0 end
+    return math.max(1, math.floor(base * (1 - M.facility_discount(profile, "infirmary"))))
+end
+
+function M.heal(profile, character_id)
+    local entry
+    for _, candidate in ipairs(profile.roster) do
+        if candidate.id == character_id then entry = candidate; break end
+    end
+    assert(entry and entry.status == "available", "available character not found")
+    local cost = M.care_cost(profile, entry)
+    assert(cost > 0, "already at full health")
+    assert(profile.gold >= cost, "not enough gold")
+    profile.gold = profile.gold - cost
+    entry.health = entry.stats.max_health
+    return cost
+end
+
+function M.sale_price(item_id)
+    local item = items.get(item_id)
+    if item and item.cost and item.slot ~= "quest" then return math.floor(item.cost / 2) end
+end
+
+function M.sell_item(profile, item_id)
+    local price = assert(M.sale_price(item_id), "item cannot be sold")
+    local count = profile.inventory[item_id] or 0
+    assert(count >= 1, "item not in storage")
+    profile.inventory[item_id] = count - 1
+    profile.gold = profile.gold + price
+    return price
+end
+
 function M.train(profile, character_id, stat)
     local entry
     for _, candidate in ipairs(profile.roster) do if candidate.id == character_id then entry = candidate end end
     assert(entry and entry.status == "available", "available character not found")
     assert(stat == "power" or stat == "defense" or stat == "max_health", "unsupported training stat")
-    local discount = M.facility_discount(profile, "training_hall")
-    local cost = math.max(1, math.floor(25 * entry.level * (1 - discount)))
+    local cost = M.training_cost(profile, entry)
     assert(profile.gold >= cost, "not enough gold")
     profile.gold = profile.gold - cost
     entry.stats[stat] = entry.stats[stat] + 1
@@ -44,8 +82,7 @@ function M.treat_injury(profile, character_id, injury_id)
     assert(entry and entry.status == "available", "available character not found")
     local definition = assert(characters.injury_definition(injury_id), "unknown injury")
     assert(characters.has_injury(entry, injury_id), "character does not have this injury")
-    local discount = M.facility_discount(profile, "infirmary")
-    local cost = math.max(1, math.floor(definition.recovery_cost * (1 - discount)))
+    local cost = M.care_cost(profile, entry, injury_id)
     assert(profile.gold >= cost, "not enough gold")
     characters.treat_injury(entry, injury_id)
     profile.gold = profile.gold - cost
@@ -100,11 +137,14 @@ function M.workflow_snapshot(profile)
         facility_levels = profile.facilities,
     }
 end
-function M.buy_item(profile, item_id, amount)
+function M.purchase_price(profile, item_id)
     local definition = assert(items.get(item_id), "unknown item")
-    assert(type(amount) == "number" and amount > 0 and amount == math.floor(amount), "amount must be a positive integer")
     assert(type(definition.cost) == "number" and definition.cost > 0, "item is not purchasable")
-    local unit_cost = math.max(1, math.floor(definition.cost * (1 - M.facility_discount(profile, "blacksmith"))))
+    return math.max(1, math.floor(definition.cost * (1 - M.facility_discount(profile, "blacksmith"))))
+end
+function M.buy_item(profile, item_id, amount)
+    assert(type(amount) == "number" and amount > 0 and amount == math.floor(amount), "amount must be a positive integer")
+    local unit_cost = M.purchase_price(profile, item_id)
     local cost = amount * unit_cost
     assert(profile.gold >= cost, "not enough gold")
     profiles.add_item(profile, item_id, amount)

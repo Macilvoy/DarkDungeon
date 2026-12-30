@@ -1,4 +1,7 @@
 local application = require "game.services.application"
+local hub = require "game.services.hub"
+local items = require "game.domain.items"
+local classes = require "game.domain.classes"
 local M = {}
 
 M.INSTRUCTIONS = {
@@ -29,13 +32,15 @@ function M.status(app)
         "first_recruitment=" .. tostring((app.profile.next_character_id or 1) == 1 and #(app.profile.memorial or {}) == 0),
     }
     for _, entry in ipairs(app.profile.roster) do
-        table.insert(lines, "member=" .. table.concat({
-            entry.id, entry.name, entry.class_id, entry.status,
-            tostring(entry.health), tostring(entry.stats.max_health), tostring(entry.level or 1),
-            tostring(entry.id == app.profile.selected_character_id)
-        }, "|"))
+        if entry.status ~= "dead" then
+            table.insert(lines, "member=" .. table.concat({
+                entry.id, entry.name, entry.class_id, entry.status,
+                tostring(entry.health), tostring(entry.stats.max_health), tostring(entry.level or 1),
+                tostring(entry.id == app.profile.selected_character_id)
+            }, "|"))
+        end
     end
-    for _, entry in ipairs(application.memorial_entries(app)) do
+    for _, entry in ipairs(app.profile.memorial) do
         table.insert(lines, "fallen=" .. table.concat({
             entry.id, entry.name, entry.class_id, entry.cause or "Unknown",
             entry.dungeon_id or "Unknown", entry.room_id or "Unknown"
@@ -45,21 +50,37 @@ function M.status(app)
         table.insert(lines, "facility=" .. facility .. "|" .. tostring(level))
     end
     if workflow.can_recruit then
-        for _, candidate in ipairs(application.recruitment_candidates(app)) do
+        local candidates = #app.profile.recruitment_candidates > 0
+            and require("game.services.recruitment").get_candidates(app.profile)
+            or application.recruitment_candidates(app)
+        for _, candidate in ipairs(candidates) do
             table.insert(lines, "candidate=" .. candidate.id .. "|" .. candidate.name .. "|" .. candidate.class_id .. "|" .. candidate.trait_name .. "|" .. tostring(candidate.cost))
         end
     end
     if hero then
-        table.insert(lines, "stats=POWER " .. tostring(hero.stats.power or 0) .. "  |  DEFENSE " .. tostring(hero.stats.defense or 0) .. "  |  LEVEL " .. tostring(hero.level or 1))
+        local weapon = items.get(hero.equipment.weapon) or {}
+        local armor = items.get(hero.equipment.armor) or {}
+        table.insert(lines, "stats=POWER " .. (hero.stats.power + (weapon.power or 0))
+            .. "   /   DEFENSE " .. (hero.stats.defense + (armor.defense or 0)) .. "   /   SPEED " .. hero.stats.speed)
+        table.insert(lines, "identity=" .. hero.name .. "   /   " .. hero.class_id .. "   /   LV " .. hero.level)
+        table.insert(lines, "health=" .. hero.health .. "/" .. hero.stats.max_health)
+        table.insert(lines, "gear=" .. (weapon.name or "Unarmed") .. "   /   " .. (armor.name or "No armor"))
+        table.insert(lines, "class=" .. hero.class_id)
+        table.insert(lines, "skill=" .. classes.get_ability(hero.class_id).name)
+        table.insert(lines, "training=" .. hub.training_cost(app.profile, hero))
+        table.insert(lines, "healing=" .. hub.care_cost(app.profile, hero))
+        table.insert(lines, "treatment=" .. hub.care_cost(app.profile, hero, "wounded"))
         table.insert(lines, "adventurer=" .. hero.name .. " (" .. hero.class_id .. ", " .. tostring(hero.trait_id or "unremarkable") .. ") HP " .. hero.health .. "/" .. hero.stats.max_health .. " status=" .. hero.status)
         for _, injury_id in ipairs(hero.injuries or {}) do table.insert(lines, "injury=" .. injury_id) end
     end
     if app.active_run then
         local run = app.active_run
+        table.insert(lines, "dungeon=" .. run.dungeon_id)
         local room = require("game.domain.dungeons").get(run.dungeon_id).rooms[run.room_id]
         table.insert(lines, "expedition=" .. run.id .. " room=" .. room.name)
         table.insert(lines, "room_id=" .. run.room_id)
         table.insert(lines, "depth=" .. tostring(run.depth or 1))
+        table.insert(lines, "inspectable=" .. tostring(room.discovery ~= nil))
         table.insert(lines, "discovered=" .. tostring(run.discovered and run.discovered[run.room_id] == true))
         local current_room = require("game.domain.dungeons").get(run.dungeon_id).rooms[run.room_id]
         table.insert(lines, "loot_available=" .. tostring(current_room.loot ~= nil and not (run.collected_rooms and run.collected_rooms[run.room_id])))
@@ -80,19 +101,34 @@ function M.status(app)
         end
         table.sort(exits)
         table.insert(lines, "exits=" .. table.concat(exits, ","))
-        local forward_exits = {}
-        for _, room_id in ipairs(room.forward_connections or room.connections or {}) do
-            if room_id ~= run.previous_room_id then table.insert(forward_exits, room_id) end
-        end
-        table.sort(forward_exits)
-        table.insert(lines, "forward_exits=" .. table.concat(forward_exits, ","))
+        table.insert(lines, "forward_exits=" .. table.concat(exits, ","))
         if run.combat then
+            table.insert(lines, "enemy_max=" .. room.enemy.health)
+            local effects = {}
+            if run.combat.enemy.braced then table.insert(effects, "Enemy braced") end
+            for id, effect in pairs(run.combat.statuses or {}) do
+                table.insert(effects, id .. " " .. tostring(effect.turns or ""))
+            end
+            table.sort(effects)
+            table.insert(lines, "effects=" .. table.concat(effects, " / "))
             table.insert(lines, "enemy=" .. run.combat.enemy.name .. " HP " .. run.combat.enemy.health .. " intent=" .. tostring(run.combat.enemy.intent) .. " state=" .. run.combat.state)
         end
         local hazard = application.inspect_hazard(app)
         if hazard then table.insert(lines, "hazard=" .. hazard.name .. " state=" .. hazard.state .. " damage=" .. hazard.damage) end
         for item, amount in pairs(run.loot or {}) do table.insert(lines, "loot=" .. item .. " x" .. tostring(amount)) end
         for objective, complete in pairs(run.objectives or {}) do table.insert(lines, "objective=" .. objective .. " complete=" .. tostring(complete)) end
+    end
+    if not app.active_run then
+        for id, item in pairs(items.definitions) do
+            if item.cost then
+                table.insert(lines, "price_" .. id .. "=" .. hub.purchase_price(app.profile, id))
+            end
+        end
+        for _, id in ipairs({"infirmary", "training_hall", "blacksmith", "recruitment_hall"}) do
+            local price, level = hub.facility_upgrade_cost(app.profile, id)
+            table.insert(lines, "level_" .. id .. "=" .. level)
+            if price then table.insert(lines, "upgrade_" .. id .. "=" .. price) end
+        end
     end
     table.insert(lines, "disarm_kits=" .. tostring(app.profile.inventory.disarm_kit or 0))
     for item, amount in pairs(app.profile.inventory or {}) do
@@ -123,6 +159,25 @@ end
 
 function M.execute(app, command)
     if command == "status" then return M.status(app) end
+    local sale = command:match("^sell:(%w[%w_]*)$")
+    local facility = command:match("^upgrade:([%w_]+)$")
+    if sale then
+        local price = application.sell_item(app, sale)
+        return "Sold " .. items.get(sale).name .. " for " .. price .. " gold."
+    elseif facility then
+        local cost = application.upgrade_facility(app, facility)
+        return "Facility upgraded for " .. cost .. " gold."
+    elseif command == "heal" or command == "treat" then
+        local id = assert(application.hub_workflow(app).selected_character_id, "select an adventurer first")
+        if command == "heal" then
+            return "Health restored for " .. application.heal(app, id) .. " gold."
+        end
+        return "Wound treated for " .. application.treat_injury(app, id, "wounded") .. " gold."
+    elseif command == "retreat" then
+        local run = assert(app.active_run, "there is no active expedition")
+        application.retreat(app, "retreat-" .. run.id)
+        return "Retreated with your loot. No objective gold."
+    end
     local candidate_id = string.match(command, "^recruit_candidate:(.+)$")
     if candidate_id then
         local hero, cost = application.recruit_candidate(app, candidate_id)
@@ -209,7 +264,12 @@ function M.execute(app, command)
         local healed = application.use_bandage(app)
         return resolve_automatic_enemy_turn(app, "Bandage restored " .. healed .. " health.")
     elseif command == "loot" then
-        return application.collect_room_loot(app) and "Collected the room's loot." or "There is no uncollected loot here."
+        local room = application.current_room(app)
+        if not application.collect_room_loot(app) then return "There is no uncollected loot here." end
+        local names = {}
+        for id, count in pairs(room.loot) do table.insert(names, items.get(id).name .. " x" .. count) end
+        table.sort(names)
+        return "Collected " .. table.concat(names, ", ") .. "."
     elseif command == "disarm" then
         local result = application.resolve_hazard(app, "disarm")
         return "Hazard status: " .. result.status .. "."

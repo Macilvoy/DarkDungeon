@@ -48,5 +48,13 @@ Keep domain rules in plain Lua modules that can be tested without launching Defo
 - [ ] Browser compatibility, security, release packaging, and closed playtest.
 - [ ] Touch input, responsive safe areas, native mobile packaging, and QA.
 
+## Portrait solo milestone
+
+- [x] Connect recruitment exit, equipment, training, market, building upgrades, infirmary and memorial pages to the persistent company.
+- [x] Add layered brick and cave passages, moving walls, room landmarks and class silhouettes.
+- [x] Show both health bars, intent, combat effects, objective rewards, retreat confirmation and the return report.
+- [x] Exercise the touch handlers with simulated GUI nodes through extraction, retreat, death and recovery.
+
 ## Current next action
-Validate the visual shell in Defold CI, then deepen the hub and exploration screens while keeping every placeholder asset replaceable.
+
+Playtest the HTML5 bundle at phone widths. Check font fit and legibility, layer seams during travel, damage feedback, and rapid taps. Balance sale and care prices across several runs. Replace temporary combat silhouettes as character art becomes available.

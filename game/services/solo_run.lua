@@ -63,14 +63,7 @@ function M.interact(session, interaction_id)
     if session.combat then assert(session.combat.state == "won", "must resolve the current encounter before interacting") end
     return expedition.interact(session, interaction_id)
 end
-function M.player_attack(profile, session)
-    assert(session.state == "active", "expedition is not active")
-    local encounter = assert(session.combat, "there is no active encounter")
-    assert(encounter.state == "player_turn", "not the player's turn")
-    local character = character_for(profile, session.character_id)
-    local can_act = apply_player_turn_status(profile, session)
-    if not can_act then return 0, encounter.state, session.death_result end
-    local damage = combat.player_attack(encounter, character, equipment_bonus(character, "power"))
+local function record_victory(session, encounter, character)
     if encounter.state == "won" then
         session.defeated_enemies = session.defeated_enemies or {}
         session.defeated_enemies[session.room_id] = true
@@ -84,6 +77,16 @@ function M.player_attack(profile, session)
         characters.add_experience(character, 25)
         session.experience_awarded = session.experience_awarded + 25
     end
+end
+function M.player_attack(profile, session)
+    assert(session.state == "active", "expedition is not active")
+    local encounter = assert(session.combat, "there is no active encounter")
+    assert(encounter.state == "player_turn", "not the player's turn")
+    local character = character_for(profile, session.character_id)
+    local can_act = apply_player_turn_status(profile, session)
+    if not can_act then return 0, encounter.state, session.death_result end
+    local damage = combat.player_attack(encounter, character, equipment_bonus(character, "power"))
+    record_victory(session, encounter, character)
     return damage, encounter.state
 end
 function M.use_ability(profile, session)
@@ -95,14 +98,7 @@ function M.use_ability(profile, session)
     if not can_act then return 0, encounter.state, session.death_result end
     local ability = assert(classes.get_ability(character.class_id), "class ability is not defined")
     local amount, state, result = combat.use_ability(encounter, character, ability, equipment_bonus(character, "power"))
-    if encounter.state == "won" then
-        session.encounter_wins = session.encounter_wins + 1
-        for objective_id, definition in pairs(dungeons.get(session.dungeon_id).objectives or {}) do
-            if definition.type == "defeat_enemy" and definition.enemy_id == encounter.enemy.id then expedition.complete_objective(session, objective_id) end
-        end
-        characters.add_experience(character, 25)
-        session.experience_awarded = session.experience_awarded + 25
-    end
+    record_victory(session, encounter, character)
     return amount, state, result
 end
 function M.enemy_attack(profile, session)
